@@ -358,10 +358,10 @@ export class PropostaView {
       <div class="view-proposta-wrapper ${summary ? 'is-summary' : ''}">
         <header class="proposal-action-bar no-print" role="region" aria-label="Ações Rápidas da Proposta">
           <div class="proposal-bar-left">
-            <a class="proposal-bar-logo" href="./" data-bar-home title="Acessar demo app" aria-label="MaxCode42 - Acessar demo app">
+            <a class="proposal-bar-logo" href="./" data-bar-home title="Acessar demo app" aria-label="MAXCODE42 - Acessar demo app">
               <picture>
-                <source media="(max-width: 767px)" srcset="assets/icon-maxcode42.png" width="180" height="180">
-                <img src="assets/logo-maxcode42-horizontal.png" alt="MaxCode42" class="proposal-bar-logo-img" width="800" height="227" decoding="async">
+                <source media="(max-width: 767px)" srcset="assets/icon-maxcode42.png" width="28" height="28">
+                <img src="assets/logo-maxcode42-horizontal.png" alt="MAXCODE42" class="proposal-bar-logo-img" width="134" height="38" decoding="async">
               </picture>
             </a>
             <span class="proposal-bar-divider" aria-hidden="true"></span>
@@ -377,6 +377,7 @@ export class PropostaView {
               ${lucide('printer', { size: 18, strokeWidth: 2 })}
               <span class="btn-label-full">Salvar Proposta em PDF</span>
               <span class="btn-label-short" aria-hidden="true">Salvar PDF</span>
+              <span class="btn-label-tiny" aria-hidden="true">PDF</span>
             </button>
           </div>
         </header>
@@ -391,6 +392,17 @@ export class PropostaView {
         </div>
 
         ${data && !summary ? '<div class="proposal-toc-overlays no-print" data-toc-slot="overlays"></div>' : ''}
+
+        ${data ? `
+          <div class="proposal-scroll-fab-group no-print" id="proposal-scroll-fabs" aria-label="Navegação rápida de rolagem">
+            <button type="button" class="proposal-scroll-fab" id="btn-scroll-top" title="Voltar ao topo" aria-label="Voltar ao topo">
+              <span class="proposal-scroll-fab-icon" aria-hidden="true">${lucide('chevron-up', { size: 18, strokeWidth: 2.5 })}</span>
+            </button>
+            <button type="button" class="proposal-scroll-fab" id="btn-scroll-bottom" title="Rolar até o rodapé" aria-label="Rolar até o rodapé">
+              <span class="proposal-scroll-fab-icon" aria-hidden="true">${lucide('chevron-down', { size: 18, strokeWidth: 2.5 })}</span>
+            </button>
+          </div>
+        ` : ''}
 
         ${data ? `
           <div class="demo-print-watermark print-only" aria-hidden="true">
@@ -512,7 +524,10 @@ export class PropostaView {
     return `
       <footer class="sum-footer" aria-label="MaxCode42 e contatos">
         <div class="sum-footer-brand">
-          <img src="assets/logo-maxcode42-horizontal.png" alt="MaxCode42" class="sum-footer-logo" width="800" height="227" decoding="async">
+          <picture class="sum-footer-logo-picture">
+            <source media="(max-width: 767px)" srcset="assets/logo-maxcode42-stacked.png">
+            <img src="assets/logo-maxcode42-horizontal.png" alt="MaxCode42" class="sum-footer-logo" width="800" height="227" decoding="async">
+          </picture>
           ${proponent.slogan ? `<p class="sum-footer-slogan">${t(proponent.slogan)}</p>` : ''}
         </div>
         <div class="sum-footer-cards">
@@ -571,7 +586,11 @@ export class PropostaView {
             <li class="sum-deliverable">
               <span class="sum-phase">Fase ${t(it.phase)}</span>
               <span class="sum-deliverable-text">${t(it.text || p?.name || '')}</span>
-              ${p ? `<span class="prop-badge prop-badge--hours"><span class="sr-only-inline">Horas: </span>${num(p.hours)} h</span><span class="prop-badge price prop-badge--price"><span class="sr-only-inline">Valor: </span>${brl(p.price)}</span>` : ''}
+              ${p ? `
+              <div class="sum-deliverable-badges">
+                <span class="prop-badge prop-badge--hours"><span class="sr-only-inline">Horas: </span>${num(p.hours)} h</span>
+                <span class="prop-badge price prop-badge--price"><span class="sr-only-inline">Valor: </span>${brl(p.price)}</span>
+              </div>` : ''}
             </li>
           `;
         }).join('')}
@@ -1197,7 +1216,7 @@ export class PropostaView {
                 <th scope="col" class="num">Ajustes</th>
                 <th scope="col" class="num">Horas</th>
                 <th scope="col" class="num">Valor R$</th>
-                ${hasValidation ? '<th scope="col">Validação</th>' : ''}
+                ${hasValidation ? '<th scope="col" class="text-center">Validação</th>' : ''}
               </tr>
             </thead>
             <tbody>
@@ -1208,8 +1227,8 @@ export class PropostaView {
                   <td class="num is-reused" data-label="Reaproveitado">${neg(r.reused)}</td>
                   <td class="num is-adjust" data-label="Ajustes">${pos(r.adjustments)}</td>
                   <td class="num is-hours" data-label="Horas">${h(r.hours)}</td>
-                  <td class="num" data-label="Valor R$">${brl(r.price)}</td>
-                  ${hasValidation ? `<td data-label="Validação">${validationBadge(r.validation)}</td>` : ''}
+                  <td class="num is-price" data-label="Valor R$">${brl(r.price)}</td>
+                  ${hasValidation ? `<td class="text-center" data-label="Validação">${validationBadge(r.validation)}</td>` : ''}
                 </tr>
               `).join('')}
             </tbody>
@@ -1321,7 +1340,7 @@ export class PropostaView {
                 <thead>
                   <tr>
                     <th scope="col">Área</th>
-                    <th scope="col">Status</th>
+                    <th scope="col" class="text-center">Status</th>
                     ${hasBy ? '<th scope="col">Validado por</th>' : ''}
                     ${hasNote ? '<th scope="col">Observação</th>' : ''}
                   </tr>
@@ -1330,7 +1349,7 @@ export class PropostaView {
                   ${validationRows.map(r => `
                     <tr>
                       <th scope="row" data-label="Área">${t(r.area)}</th>
-                      <td data-label="Status">${validationBadge(r.status)}</td>
+                      <td class="text-center" data-label="Status">${validationBadge(r.status)}</td>
                       ${hasBy ? `<td data-label="Validado por">${r.by ? renderValue(r.by) : '-'}</td>` : ''}
                       ${hasNote ? `<td data-label="Observação">${r.note ? renderValue(r.note) : '-'}</td>` : ''}
                     </tr>
@@ -1408,7 +1427,7 @@ export class PropostaView {
             <thead>
               <tr>
                 <th>Item</th>
-                <th class="text-center" style="width: 110px;">Horas</th>
+                <th class="text-right" style="width: 110px;">Horas</th>
                 <th class="text-right" style="width: 140px;">Valor (R$)</th>
               </tr>
             </thead>
@@ -1416,16 +1435,16 @@ export class PropostaView {
               ${rows.map(r => `
                 <tr>
                   <td class="cell-name" data-label="Item">${r.label}</td>
-                  <td class="text-center" data-label="Horas">${num(tad[r.key].hours)} h</td>
-                  <td class="text-right" data-label="Valor (R$)">${brl(tad[r.key].price)}</td>
+                  <td class="text-right is-hours" data-label="Horas">${num(tad[r.key].hours)} h</td>
+                  <td class="text-right is-price" data-label="Valor (R$)">${brl(tad[r.key].price)}</td>
                 </tr>
               `).join('')}
             </tbody>
             <tfoot>
               <tr>
                 <td class="text-center cell-total-title">TOTAL TESTES / AJUSTES / DEPLOY</td>
-                <td class="text-center" data-label="Horas">${num(total.hours)} h</td>
-                <td class="text-right total-price" data-label="Valor">${brl(total.price)}</td>
+                <td class="text-right is-hours" data-label="Horas">${num(total.hours)} h</td>
+                <td class="text-right total-price is-price" data-label="Valor">${brl(total.price)}</td>
               </tr>
             </tfoot>
           </table>
@@ -1816,8 +1835,8 @@ export class PropostaView {
               <tr>
                 <th style="width: 70px;" class="text-center">Fase</th>
                 <th>Etapa / Módulo de Entrega</th>
-                <th class="text-center" style="width: 90px;">Horas</th>
-                <th class="text-center" style="width: 140px;">Prazo (dias úteis)</th>
+                <th class="text-right" style="width: 90px;">Horas</th>
+                <th class="text-right" style="width: 140px;">Prazo (dias úteis)</th>
                 <th class="text-right" style="width: 130px;">Valor (R$)</th>
               </tr>
             </thead>
@@ -1828,9 +1847,9 @@ export class PropostaView {
                   <tr class="row-group" data-delivered-row>
                     <td class="text-center cell-group" data-label="Fase">${this.renderDeliveredRowToggle(arr.filter(isExisting).map(p => `delivered-row-${t(p.phase)}`).join(' '), this.deliveredRange(arr.filter(isExisting).map(p => p.phase)))}</td>
                     <td class="cell-group cell-group-name" data-label="Etapa / Módulo"><span class="delivered-group-icon" aria-hidden="true">${lucide('circle-check', { size: 16, strokeWidth: 2.4 })}</span>${this.deliveredGroupLabel(arr.filter(isExisting).map(p => p.phase))}</td>
-                    <td class="text-center cell-group-num" data-label="Horas">0 h</td>
-                    <td class="text-center cell-group-num" data-label="Prazo (dias úteis)">—</td>
-                    <td class="text-right cell-group-num" data-label="Valor (R$)">${brl(0)}</td>
+                    <td class="text-right cell-group-num is-hours" data-label="Horas">0 h</td>
+                    <td class="text-right cell-group-num is-days" data-label="Prazo (dias úteis)">—</td>
+                    <td class="text-right cell-group-num is-price" data-label="Valor (R$)">${brl(0)}</td>
                   </tr>` : '';
                 return `${groupRow}
                   <tr class="${existing ? `row-existing ${this.deliveredExpanded ? '' : 'is-group-collapsed'}` : ''}" ${existing ? `data-delivered-body id="delivered-row-${t(item.phase)}"` : ''}>
@@ -1842,9 +1861,9 @@ export class PropostaView {
                     ${existing ? `
                       <td class="text-center cell-existing" data-label="Situação" colspan="3">${existingBadge()}</td>
                     ` : `
-                      <td class="text-center" data-label="Horas">${num(item.hours)} h</td>
-                      <td class="text-center" data-label="Prazo (dias úteis)">${num(item.businessDays)} d</td>
-                      <td class="text-right" data-label="Valor (R$)">${brl(item.price)}</td>
+                      <td class="text-right is-hours" data-label="Horas">${num(item.hours)} h</td>
+                      <td class="text-right is-days" data-label="Prazo (dias úteis)">${num(item.businessDays)} d</td>
+                      <td class="text-right is-price" data-label="Valor (R$)">${brl(item.price)}</td>
                     `}
                   </tr>
                 `;
@@ -1853,9 +1872,9 @@ export class PropostaView {
             <tfoot>
               <tr>
                 <td class="text-center cell-total-title" colspan="2">TOTAL CONSOLIDADO DA PROPOSTA</td>
-                <td class="text-center" data-label="Horas">${num(totals.hours)} h</td>
-                <td class="text-center" data-label="Prazo">${num(totals.businessDays)} dias úteis${weeks ? ` (~${num(weeks)} semana${weeks > 1 ? 's' : ''})` : ''}</td>
-                <td class="text-right total-price" data-label="Valor Total">${brl(totals.price)}</td>
+                <td class="text-right is-hours" data-label="Horas">${num(totals.hours)} h</td>
+                <td class="text-right is-days" data-label="Prazo">${num(totals.businessDays)} dias úteis${weeks ? ` (~${num(weeks)} semana${weeks > 1 ? 's' : ''})` : ''}</td>
+                <td class="text-right total-price is-price" data-label="Valor Total">${brl(totals.price)}</td>
               </tr>
             </tfoot>
           </table>
@@ -1948,9 +1967,9 @@ export class PropostaView {
                   <div class="sprints-group-totals">
                     <span class="prop-badge">${g.list.length} sprint${g.list.length > 1 ? 's' : ''}</span>
                     ${isEx ? existingBadge() : `
-                      <span class="prop-badge">${num(hours)} h</span>
-                      <span class="prop-badge">${num(days)} dias úteis</span>
-                      <span class="prop-badge price">${brl(price)}</span>
+                      <span class="prop-badge prop-badge--hours">${num(hours)} h</span>
+                      <span class="prop-badge prop-badge--days">${num(days)} dias úteis</span>
+                      <span class="prop-badge price prop-badge--price">${brl(price)}</span>
                     `}
                   </div>
                 </header>
@@ -2050,6 +2069,16 @@ export class PropostaView {
   /* ------------------------------- Marca / Foto ----------------------------- */
 
   renderMaxcodeLogo(modifier = '') {
+    if (modifier.includes('banner')) {
+      return `
+        <span class="brand-maxcode-logo-plate ${modifier}">
+          <picture>
+            <source media="(max-width: 767px)" srcset="assets/logo-maxcode42-stacked.png">
+            <img src="assets/logo-maxcode42-horizontal.png" alt="MAXCODE42" class="brand-maxcode-logo" width="800" height="227" decoding="async">
+          </picture>
+        </span>
+      `;
+    }
     return `
       <span class="brand-maxcode-logo-plate ${modifier}">
         <img src="assets/logo-maxcode42-horizontal.png" alt="MAXCODE42" class="brand-maxcode-logo" width="800" height="227" decoding="async">
@@ -2831,5 +2860,84 @@ export class PropostaView {
 
     // 4. Navegação por tópicos (índice lateral, chips, FAB/sheet, voltar ao topo, scrollspy)
     this.setupToc();
+
+    // 5. Botão flutuante de scroll (rodapé / topo)
+    this.setupScrollFab();
+  }
+
+  teardownScrollFab() {
+    if (this.scrollFabAbort) {
+      this.scrollFabAbort.abort();
+      this.scrollFabAbort = null;
+    }
+  }
+
+  setupScrollFab() {
+    this.teardownScrollFab();
+    const group = this.container.querySelector('#proposal-scroll-fabs');
+    if (!group) return;
+
+    const btnTop = group.querySelector('#btn-scroll-top');
+    const btnBottom = group.querySelector('#btn-scroll-bottom');
+
+    const abort = new AbortController();
+    this.scrollFabAbort = abort;
+    const { signal } = abort;
+
+    const updateFab = () => {
+      if (!group.isConnected) {
+        this.teardownScrollFab();
+        return;
+      }
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      const docHeight = Math.max(
+        document.documentElement.scrollHeight,
+        document.body.scrollHeight
+      );
+      const winHeight = window.innerHeight;
+      const scrollable = docHeight > winHeight + 100;
+
+      if (scrollable && scrollY > 100) {
+        group.classList.add('is-visible');
+      } else {
+        group.classList.remove('is-visible');
+      }
+    };
+
+    let ticking = false;
+    const onScrollOrResize = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        updateFab();
+      });
+    };
+
+    window.addEventListener('scroll', onScrollOrResize, { passive: true, signal });
+    window.addEventListener('resize', onScrollOrResize, { passive: true, signal });
+
+    const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (btnTop) {
+      btnTop.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: reduce() ? 'auto' : 'smooth' });
+        const titleEl = this.container.querySelector('.proposal-main-title-box h1, .sum-hero h1');
+        if (titleEl) titleEl.focus({ preventScroll: true });
+      }, { signal });
+    }
+
+    if (btnBottom) {
+      btnBottom.addEventListener('click', () => {
+        const footer = this.container.querySelector('.sum-footer, #topico-contato, .proposal-footer');
+        if (footer) {
+          footer.scrollIntoView({ behavior: reduce() ? 'auto' : 'smooth', block: 'start' });
+        } else {
+          window.scrollTo({ top: document.documentElement.scrollHeight, behavior: reduce() ? 'auto' : 'smooth' });
+        }
+      }, { signal });
+    }
+
+    updateFab();
   }
 }

@@ -117,7 +117,8 @@
   white-space: nowrap;
 }
 
-.btn-save-pdf .btn-label-short {
+.btn-save-pdf .btn-label-short,
+.btn-save-pdf .btn-label-tiny {
   display: none;
 }
 
@@ -166,8 +167,8 @@
   background-color: var(--prop-info-bg);
   border-left: 4px solid var(--prop-royal);
   border-radius: 0 8px 8px 0;
-  padding: 12px 18px;
-  margin-bottom: 30px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -195,6 +196,7 @@
 }
 
 .proposal-header-brands {
+  --brand-icon-size: 48px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -212,13 +214,14 @@
 }
 
 .brand-alvenius-logo {
-  height: 48px;
-  width: auto;
+  height: var(--brand-icon-size);
+  width: var(--brand-icon-size);
+  flex-shrink: 0;
   object-fit: contain;
 }
 
 .brand-alvenius-info h2 {
-  font-size: 20px;
+  font-size: calc(var(--brand-icon-size) * 0.42);
   font-weight: 800;
   color: var(--prop-navy);
   margin: 0;
@@ -226,7 +229,8 @@
 }
 
 .brand-alvenius-info p {
-  font-size: 12px;
+  font-size: calc(var(--brand-icon-size) * 0.27);
+  line-height: 1.35;
   color: var(--prop-gray);
   margin: 2px 0 0 0;
   max-width: 320px;
@@ -255,8 +259,8 @@
 }
 
 .brand-maxcode-icon {
-  height: 48px;
-  width: 48px;
+  height: var(--brand-icon-size);
+  width: var(--brand-icon-size);
   flex-shrink: 0;
   object-fit: contain;
   -webkit-print-color-adjust: exact;
@@ -276,7 +280,7 @@
 }
 
 .brand-maxcode-name {
-  font-size: 22px;
+  font-size: calc(var(--brand-icon-size) * 0.42);
   font-weight: 900;
   color: var(--prop-navy);
   letter-spacing: 0.5px;
@@ -292,7 +296,8 @@
 }
 
 .brand-maxcode-slogan {
-  font-size: 12px;
+  font-size: calc(var(--brand-icon-size) * 0.27);
+  line-height: 1.35;
   color: var(--prop-gray);
   margin-top: 4px;
   max-width: 380px;
@@ -355,14 +360,14 @@
    5. Bloco 2: Sumário Executivo & Metas de Negócio
    ========================================================================== */
 .proposal-section {
-  margin-bottom: 40px;
+  margin-bottom: 24px;
 }
 
 .proposal-section-header {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 18px;
+  margin-bottom: 12px;
   border-bottom: 2px solid var(--prop-border-subtle);
   padding-bottom: 8px;
 }
@@ -591,7 +596,7 @@
 .features-list {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
 }
 
 .proposal-feature-card {
@@ -668,7 +673,7 @@
 }
 
 .feature-card-body {
-  padding: 20px;
+  padding: 16px 20px;
 }
 
 .feature-goal-box {
@@ -805,7 +810,7 @@
 }
 
 .proposal-table th {
-  padding: 12px 16px;
+  padding: 8px 12px;
   font-weight: 700;
   font-size: 12.5px;
   letter-spacing: 0.3px;
@@ -813,7 +818,7 @@
 }
 
 .proposal-table td {
-  padding: 12px 16px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--prop-border-subtle);
   color: #334155;
 }
@@ -843,11 +848,22 @@
   white-space: nowrap;
 }
 
-.text-right {
+.text-right,
+.num,
+th.text-right,
+th.num,
+td.is-price,
+td.is-hours,
+td.is-days,
+.feature-total-values,
+.sum-invest-value {
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
-.text-center {
+.text-center,
+th.text-center,
+td.text-center {
   text-align: center;
 }
 
@@ -1048,8 +1064,8 @@
   background-color: #FFFFFF;
   border: 1px solid var(--prop-border);
   border-radius: 10px;
-  padding: 24px;
-  margin-top: 32px;
+  padding: 20px 24px;
+  margin-top: 24px;
 }
 
 .signatures-title {
@@ -1059,13 +1075,13 @@
   color: var(--prop-navy);
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .signatures-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 32px;
+  gap: 20px;
 }
 
 .signature-card {
@@ -1106,10 +1122,10 @@
 
 .proposal-footer {
   text-align: center;
-  margin-top: 36px;
-  padding-top: 20px;
+  margin-top: 24px;
+  padding-top: 16px;
   border-top: 1px solid var(--prop-border-subtle);
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--prop-gray);
 }
 
@@ -1152,7 +1168,7 @@
 }
 
 .brand-maxcode-logo-plate--banner .brand-maxcode-logo {
-  height: 44px;
+  height: 47px;
 }
 
 .brand-maxcode-logo-plate--sm {
@@ -1209,7 +1225,9 @@
 }
 
 .brand-maxcode-logo-plate--footer .brand-maxcode-logo--stacked {
-  height: clamp(64px, 20vw, 88px);
+  height: 110px;
+  max-width: 100%;
+  object-fit: contain;
 }
 
 .signature-party--logo {
@@ -1365,27 +1383,11 @@
   }
 
   .proposal-header-brands {
+    --brand-icon-size: 40px;
     flex-direction: column;
     align-items: flex-start;
     gap: 14px;
     margin-bottom: 18px;
-  }
-
-  .brand-alvenius-logo {
-    height: clamp(36px, 10vw, 48px);
-  }
-
-  .brand-maxcode-icon {
-    height: clamp(36px, 10vw, 48px);
-    width: clamp(36px, 10vw, 48px);
-  }
-
-  .brand-alvenius-info h2 {
-    font-size: clamp(16px, 4.5vw, 20px);
-  }
-
-  .brand-maxcode-name {
-    font-size: clamp(18px, 5vw, 22px);
   }
 
   .brand-maxcode-title {
@@ -1396,17 +1398,47 @@
     height: clamp(26px, 8vw, 36px);
   }
 
+  .brand-maxcode-logo-plate--banner {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    background: #0B2545;
+    border-radius: 8px;
+    padding: 10px 14px;
+  }
+
+  .brand-maxcode-logo-plate--banner picture {
+    display: inline-flex;
+    justify-content: center;
+  }
+
   .brand-maxcode-logo-plate--banner .brand-maxcode-logo {
-    height: clamp(30px, 9vw, 44px);
+    height: 98px;
+    width: auto;
+    object-fit: contain;
+  }
+
+  .brand-maxcode-logo-plate--footer .brand-maxcode-logo--stacked {
+    height: 98px;
   }
 
   .maxcode-intro-banner {
-    gap: 10px;
-    padding: 14px;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 14px;
+    padding: 16px 14px;
   }
 
   .maxcode-intro-slogan {
-    font-size: 12.5px;
+    flex: 0 0 auto !important;
+    height: auto !important;
+    margin: 0 auto !important;
+    width: 100%;
+    max-width: 360px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.45;
   }
 
   .dev-avatar--lg {
@@ -1637,8 +1669,8 @@
   }
 
   .signatures-box {
-    padding: clamp(14px, 4vw, 24px);
-    margin-top: 24px;
+    padding: 14px 16px;
+    margin-top: 20px;
   }
 
   .signatures-grid {
@@ -1656,24 +1688,25 @@
   }
 
   .proposal-footer {
+    margin-top: 20px;
+    padding-top: 14px;
     overflow-wrap: anywhere;
+  }
+
+  .brand-maxcode-logo-plate--footer {
+    padding: 8px 12px;
+  }
+
+  .brand-maxcode-logo-plate--footer .brand-maxcode-logo--stacked {
+    height: 70px;
+  }
+
+  .feature-card-body {
+    padding: 12px 14px;
   }
 }
 
 @media screen and (max-width: 480px) {
-  .btn-save-pdf .btn-label-full {
-    display: none;
-  }
-
-  .btn-save-pdf .btn-label-short {
-    display: inline;
-  }
-
-  .btn-save-pdf {
-    padding: 8px 12px;
-    gap: 6px;
-  }
-
   .sprints-grid {
     grid-template-columns: 1fr;
   }
@@ -1682,10 +1715,6 @@
 @media screen and (max-width: 359px) {
   .metrics-grid {
     grid-template-columns: 1fr;
-  }
-
-  .proposal-bar-tag {
-    display: none;
   }
 }
 
@@ -1696,14 +1725,14 @@
   /* 1. Reset de margens e fundo */
   @page {
     size: A4 portrait;
-    margin: 12mm 10mm 12mm 10mm;
+    margin: 10mm 10mm 10mm 10mm;
   }
 
   body {
     background: #FFFFFF !important;
     color: #1A1A1A !important;
-    font-size: 10.5pt;
-    line-height: 1.4;
+    font-size: 9.5pt;
+    line-height: 1.35;
     margin: 0 !important;
     padding: 0 !important;
   }
@@ -1743,32 +1772,95 @@
     padding: 0 !important;
     margin: 0 !important;
     border-radius: 0 !important;
+    page-break-inside: auto !important;
+    break-inside: auto !important;
   }
 
-  /* 4. Evitar quebras de página em blocos críticos */
+  /* 4. Densidade tipográfica e espaçamentos no print */
+  h1 { font-size: 16pt !important; }
+  h2, .proposal-section-header h2 { font-size: 13pt !important; }
+  h3, .feature-title, .sprints-group-title, .sprints-title { font-size: 11pt !important; }
+  h4, .calc-legend h4, .estimation-method h4 { font-size: 10pt !important; }
+
+  .proposal-section {
+    page-break-inside: auto !important;
+    break-inside: auto !important;
+    margin-bottom: 10pt !important;
+  }
+
+  .proposal-section-header {
+    margin-bottom: 5pt !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+
+  .feature-card-header,
+  .area-sheet-header,
+  .sprints-title,
+  .sprints-group-header,
+  .payment-title,
+  .signatures-title {
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+
+  /* 5. Containers extensos: quebra fluida natural (sem buracos em branco) */
   .proposal-feature-card,
-  .table-wrapper,
+  .features-list,
+  .sprints-grid,
   .sprints-container,
+  .payment-cards-grid,
   .payment-milestones-box,
   .warranty-grid,
   .assumptions-grid,
-  .signatures-box,
-  .lead-profile-card,
-  .proposal-goals-grid,
-  .metrics-grid {
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
-    margin-bottom: 12pt !important;
+  .table-wrapper,
+  .area-sheets-group,
+  .area-sheet,
+  .feature-breakdown,
+  .feature-prints-list {
+    page-break-inside: auto !important;
+    break-inside: auto !important;
   }
 
-  /* 5. Tabela com repetição de cabeçalho ao quebrar página */
+  .proposal-feature-card {
+    margin-bottom: 8pt !important;
+  }
+
+  .feature-card-body {
+    padding: 8pt 10pt !important;
+  }
+
+  .proposal-scope-notice,
+  .feature-note-box,
+  .calc-legend,
+  .validation-legend,
+  .notice-box {
+    margin-bottom: 6pt !important;
+  }
+
+  /* 6. Unidades atômicas indivisíveis: evitar quebra interna */
+  tr,
+  .feature-card-header,
+  .feature-total-box,
+  .sprint-card,
+  .payment-card,
+  .warranty-card,
+  .assumptions-card,
+  .print-item,
+  .lead-profile-card,
+  .metric-card,
+  .proposal-goal-card,
+  .calc-legend,
+  .validation-legend,
+  .estimation-method,
+  .signatures-box {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  /* 7. Tabela com repetição de cabeçalho ao quebrar página e padding compacto */
   table {
     page-break-inside: auto;
-  }
-
-  tr {
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
   }
 
   thead {
@@ -1779,7 +1871,14 @@
     display: table-footer-group !important;
   }
 
-  /* 6. Cores seguras para impressão de alto contraste */
+  .proposal-table th,
+  .proposal-table td,
+  .area-sheet-table th,
+  .area-sheet-table td {
+    padding: 4.5pt 7pt !important;
+  }
+
+  /* 8. Cores seguras para impressão de alto contraste */
   .prop-badge,
   .metric-card,
   .sprint-card,
@@ -2172,14 +2271,15 @@
 }
 
 @media print {
-  .feature-breakdown .table-wrapper,
   .visual-annotations,
   .feature-total-box {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
 
-  .proposal-feature-card.is-new {
+  .feature-breakdown,
+  .feature-breakdown .table-wrapper,
+  .proposal-feature-card {
     page-break-inside: auto !important;
     break-inside: auto !important;
   }
@@ -2255,9 +2355,19 @@
   letter-spacing: 0.3px;
   text-transform: uppercase;
   text-align: left;
-  padding: 9px 12px;
+  padding: 8px 12px;
   border-bottom: 2px solid var(--prop-royal);
   white-space: nowrap;
+}
+
+.area-sheet-table thead th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.area-sheet-table thead th.text-center,
+.area-sheet-table td.text-center {
+  text-align: center;
 }
 
 .area-sheet-table tbody th,
@@ -2282,6 +2392,7 @@
 
 .area-sheet-table .num {
   text-align: right;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -2339,7 +2450,7 @@
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  margin: 0 0 20px;
+  margin: 0 0 14px;
   padding: 10px 14px;
   background-color: #ECFDF3;
   border: 1px solid #A6F4C5;
@@ -2528,15 +2639,24 @@
 }
 
 @media print {
-  .area-sheet,
+  .area-sheet {
+    page-break-inside: auto !important;
+    break-inside: auto !important;
+  }
+
   .estimation-method,
   .area-sheet-table tr {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
 
+  .area-sheet-header {
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+
   .area-sheet-scroll { overflow: visible !important; border: 1px solid #CCCCCC !important; }
-  .area-sheet-table { min-width: 0 !important; font-size: 9pt; }
+  .area-sheet-table { min-width: 0 !important; font-size: 8.5pt; }
 
   .area-sheet-table thead th {
     background-color: #0B2545 !important;
@@ -4001,14 +4121,67 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
 }
 
 @media print {
+  .signatures-box {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    padding: 10pt 14pt !important;
+    margin-top: 10pt !important;
+  }
+
+  .signatures-title {
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+    margin-bottom: 8pt !important;
+  }
+
   .signatures-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     grid-template-rows: repeat(5, auto) !important;
     column-gap: 20px !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
   }
+
   .signature-card + .signature-card { margin-top: 0 !important; }
-  .signature-card { break-inside: avoid; page-break-inside: avoid; }
-  .signatures-box { break-inside: avoid !important; page-break-inside: avoid !important; }
+  .signature-card {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    padding: 10pt 12pt !important;
+  }
+
+  .signature-party-row {
+    min-height: 44pt !important;
+  }
+
+  .signature-line {
+    height: 24pt !important;
+    margin-bottom: 4pt !important;
+  }
+
+  .signature-card .signature-field {
+    min-height: 20pt !important;
+    line-height: 1.25 !important;
+  }
+
+  .proposal-footer {
+    page-break-before: avoid !important;
+    break-before: avoid !important;
+    margin-top: 10pt !important;
+    padding-top: 8pt !important;
+  }
+
+  .proposal-footer-brand {
+    margin-bottom: 6pt !important;
+  }
+
+  .brand-maxcode-logo-plate--footer {
+    padding: 6pt 10pt !important;
+  }
+
+  .brand-maxcode-logo-plate--footer .brand-maxcode-logo--stacked {
+    height: 77pt !important;
+    max-height: 77pt !important;
+  }
 }
 
 /* ==========================================================================
@@ -4195,10 +4368,11 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
 .delivered-group-toggle {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 12px;
   width: 100%;
   min-height: 44px;
-  padding: 14px 20px;
+  padding: 12px 18px;
   border: 1px solid #D0D5DD;
   border-radius: 10px;
   background: #F2F4F7;
@@ -4215,6 +4389,14 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
 .delivered-group-label { flex: 1 1 auto; min-width: 0; }
 .delivered-group-price { margin-left: auto; flex-shrink: 0; color: #475467; }
 .delivered-group-pill { pointer-events: none; }
+.delivered-group-toggle .feature-toggle,
+.delivered-group-toggle .delivered-group-pill,
+.delivered-group-pill {
+  position: static !important;
+  width: auto !important;
+  min-height: 32px !important;
+  flex-shrink: 0 !important;
+}
 .delivered-group-action { font-size: 12.5px; font-weight: 600; flex-shrink: 0; }
 .delivered-group-chevron { display: inline-flex; flex-shrink: 0; transition: transform 0.25s ease; }
 .delivered-group-toggle[aria-expanded="false"] .delivered-group-chevron { transform: rotate(-90deg); }
@@ -4302,6 +4484,49 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
 }
 
 @media screen and (max-width: 767px) {
+  .delivered-group-toggle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 40px;
+    padding: 10px 14px;
+  }
+
+  .delivered-group-label {
+    width: 100%;
+    flex: 1 0 calc(100% - 28px);
+  }
+
+  .delivered-group-toggle .delivered-group-price {
+    margin-left: 0 !important;
+    margin-right: auto !important;
+    flex-shrink: 0 !important;
+  }
+
+  .delivered-group-toggle .feature-toggle,
+  .delivered-group-toggle .delivered-group-pill,
+  .delivered-group-pill {
+    position: static !important;
+    width: auto !important;
+    min-height: 32px !important;
+    padding: 4px 10px !important;
+    margin-left: auto !important;
+    margin-right: 0 !important;
+    flex-shrink: 0 !important;
+  }
+
+  .delivered-group-toggle .feature-toggle-label,
+  .delivered-group-toggle .delivered-group-action {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    clip: auto !important;
+    white-space: nowrap !important;
+  }
+
   .proposal-table tbody tr.row-group { display: grid; grid-template-columns: auto 1fr; align-items: center; }
   .proposal-table tbody tr.row-group td.cell-group { display: flex; align-items: center; justify-content: flex-start; }
   .proposal-table tbody tr.row-group td.cell-group::before { content: none; }
@@ -4314,7 +4539,7 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
   .delivered-group-body { display: flex !important; }
 }
 
-/* Logo MaxCode42 na barra superior: 40px (desktop) / ícone 32px (mobile), proporção preservada, centralizada */
+/* Logo MaxCode42 na barra superior: 38px (desktop, âncora ícone 32px) / 28px (mobile) */
 .proposal-action-bar { min-height: 64px; padding-top: 8px; padding-bottom: 8px; }
 .proposal-bar-left { gap: 16px; }
 .proposal-bar-logo {
@@ -4330,9 +4555,8 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
 .proposal-bar-logo:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
 .proposal-bar-logo-img {
   display: block;
-  height: 40px;
+  height: 38px;
   width: auto;
-  max-width: none;
   object-fit: contain;
 }
 .view-proposta-wrapper { --prop-bar-h: 64px; }
@@ -4340,7 +4564,17 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
 @media screen and (max-width: 767px) {
   .proposal-action-bar { min-height: 56px; }
   .proposal-bar-left { gap: 12px; }
-  .proposal-bar-logo-img { height: 32px; width: 32px; border-radius: 6px; }
+  .proposal-bar-logo {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+  .proposal-bar-logo-img {
+    height: 28px;
+    width: 28px;
+    border-radius: 6px;
+  }
   .view-proposta-wrapper { --prop-bar-h: 56px; }
 }
 
@@ -4395,7 +4629,7 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
 .view-switch {
   display: inline-flex;
   padding: 3px;
-  border-radius: 10px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
@@ -4406,7 +4640,7 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
   min-height: 32px;
   padding: 4px 14px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 6px;
   background: transparent;
   color: #E0E7FF;
   font: inherit;
@@ -4420,21 +4654,37 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
 .view-switch-btn[aria-pressed="true"] { background: #FFFFFF; color: var(--prop-navy); }
 .view-switch-btn:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
 
+@media screen and (max-width: 1079px) {
+  .btn-save-pdf .btn-label-full { display: none; }
+  .btn-save-pdf .btn-label-short { display: inline; }
+  .btn-save-pdf { padding: 8px 14px; font-size: 13.5px; }
+}
+
 @media screen and (max-width: 767px) {
   .proposal-bar-right { gap: 8px; }
   .proposal-bar-link { font-size: 13px; padding: 8px 2px; }
   .view-switch-btn { padding: 4px 10px; font-size: 12.5px; }
+  .btn-save-pdf { padding: 8px 12px; font-size: 13px; }
 }
 
 @media screen and (max-width: 480px) {
   .proposal-bar-divider { display: none; }
-  .proposal-bar-left { gap: 8px; }
+  .proposal-bar-left { gap: 8px; min-width: 0; }
   .proposal-bar-right { gap: 6px; }
+  .proposal-bar-tag { padding: 4px 8px; font-size: 11.5px; max-width: 120px; }
   .btn-save-pdf .btn-label-full,
   .btn-save-pdf .btn-label-short { display: none; }
-  .btn-save-pdf { padding: 8px 10px; }
+  .btn-save-pdf .btn-label-tiny { display: inline; }
+  .btn-save-pdf { padding: 8px 10px; min-height: 36px; gap: 4px; font-size: 12.5px; }
+  .view-switch { border-radius: 8px; padding: 2px; }
   .view-switch-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
-  .view-switch-btn { min-width: 34px; justify-content: center; padding: 4px 8px; }
+  .view-switch-btn { min-width: 34px; min-height: 32px; justify-content: center; padding: 4px 6px; }
+}
+
+@media screen and (max-width: 359px) {
+  .proposal-bar-tag { max-width: 80px; }
+  .btn-save-pdf .btn-label-tiny { display: none; }
+  .btn-save-pdf { min-width: 44px; min-height: 44px; padding: 8px 10px; justify-content: center; }
 }
 
 /* ==========================================================================
@@ -4502,6 +4752,12 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
 }
 .sum-deliverable-text { flex: 1 1 260px; min-width: 0; font-size: 14px; color: #334155; }
 .sum-deliverable .prop-badge { flex-shrink: 0; }
+.sum-deliverable-badges {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
 
 .sum-invest {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px;
@@ -4550,10 +4806,46 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
 
 @media screen and (max-width: 767px) {
   .sum-hero h1 { font-size: 21px; }
-  .sum-invest { padding: 16px; flex-direction: column; align-items: flex-start; }
-  .sum-invest-cols { margin-left: 0; gap: 24px; }
-  .sum-invest-col { padding: 0; }
-  .sum-invest-col--hours, .sum-invest-col--price { width: auto; align-items: flex-start; }
+  .sum-deliverable-badges {
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+  }
+  .sum-invest {
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+  }
+  .sum-invest-rate {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .sum-invest-cols {
+    width: 100%;
+    margin-left: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  .sum-invest-col {
+    padding: 0;
+  }
+  .sum-invest-col--hours {
+    width: auto;
+    align-items: flex-start;
+    text-align: left;
+  }
+  .sum-invest-col--price {
+    width: auto;
+    align-items: flex-end;
+    text-align: right;
+  }
 }
 
 @media print {
@@ -4593,11 +4885,17 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
 .prop-badge--price {
   box-sizing: border-box;
   font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
   justify-content: center;
 }
 .prop-badge--hours { min-width: 72px; }
 .prop-badge--days { min-width: 116px; }
-.prop-badge--price { min-width: 120px; justify-content: flex-end; }
+.prop-badge--price { min-width: 120px; justify-content: flex-end; text-align: right; }
 
 @media screen and (max-width: 480px) {
   .prop-badge--hours { min-width: 64px; }
@@ -4637,9 +4935,44 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
 .sum-avatar-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 @media screen and (max-width: 767px) {
-  .sum-footer { padding: 16px; }
-  .sum-footer-cards { grid-template-columns: 1fr; }
-  .sum-footer-logo { height: 40px; }
+  .sum-footer { padding: 14px 16px; gap: 12px; }
+  .sum-footer-brand {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+    width: 100%;
+  }
+  .sum-footer-logo-picture {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .sum-footer-logo {
+    display: block;
+    height: 88px;
+    width: 128px;
+    margin: 0 auto;
+    object-fit: contain;
+  }
+  .sum-footer-slogan {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    width: 100%;
+    max-width: 340px;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #B8C4DB;
+  }
+  .sum-footer-cards {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 0;
+  }
 }
 
 @media print {
@@ -4670,3 +5003,101 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
   .sum-person-name { font-size: 13px; }
   .sum-avatar, .sum-client-logo { width: 44px; height: 44px; }
 }
+
+/* ==========================================================================
+   Botões Flutuantes de Scroll para Ambos os Sentidos (.proposal-scroll-fab-group)
+   Dois botões empilhados verticalmente: topo (▲) e rodapé (▼)
+   ========================================================================== */
+.toc-top-fab {
+  display: none !important;
+}
+
+.proposal-scroll-fab-group {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.proposal-scroll-fab-group.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.proposal-scroll-fab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: #FFFFFF;
+  color: #0B2545;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.proposal-scroll-fab:focus-visible {
+  outline: 2px solid #1F4FD8;
+  outline-offset: 2px;
+}
+
+.proposal-scroll-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+}
+
+.proposal-scroll-fab:active {
+  transform: translateY(0);
+}
+
+.proposal-scroll-fab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+@media screen and (max-width: 767px) {
+  .proposal-scroll-fab-group {
+    bottom: calc(18px + var(--toc-ribbon-h, 0px) + env(safe-area-inset-bottom, 0px));
+    right: max(16px, env(safe-area-inset-right, 16px));
+    gap: 6px;
+    z-index: 130;
+  }
+
+  .view-proposta-wrapper:not(.is-summary) .proposal-scroll-fab-group {
+    bottom: calc(16px + 44px + 10px + var(--toc-ribbon-h, 0px) + env(safe-area-inset-bottom, 0px));
+    right: 18px;
+  }
+
+  .proposal-scroll-fab {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proposal-scroll-fab-group,
+  .proposal-scroll-fab {
+    transition: none;
+  }
+}
+
+@media print {
+  .proposal-scroll-fab-group {
+    display: none !important;
+  }
+}
+
