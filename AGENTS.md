@@ -8,6 +8,7 @@ Este repositório utiliza governança estrita de agentes de IA para desenvolvime
 |---|---|
 | `alvenius-orchestrator` | Coordenação, planejamento, delegação e integração. Não edita código ou testes nem roda comandos. |
 | `alvenius-frontend` | `src/web/**` e `src/pages/**` (exceto `api/**` e `middleware.js`). HTML, CSS, JS, componentes e integração web. |
+| `alvenius-backend` | `src/server/**`, `api/**`, `middleware.js`, `.env.example` e testes de backend. API, autenticação/sessão, validação, segurança e hospedagem. Não edita `src/web/**`, `docs/designer/**` nem `docs/architecture/**`. |
 | `alvenius-designer` | `docs/designer/com_nome_que_representa_layout`. Apenas layouts conceituais; não edita produção em `src/**`. |
 | `alvenius-task-board` | Documentação contínua em `docs/architecture/**` e gestão de tarefas via requisição HTTP à API externa. |
 
