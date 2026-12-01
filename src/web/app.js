@@ -8,6 +8,7 @@
 import { api } from './services/api-client.js';
 import { shellToast } from './shell/toast.js';
 import { GateView } from './shell/gate-view.js';
+import { captureSharedAccess, clearCredentials, shareAccessLink } from './shell/share-link.js';
 import { PropostaView, configurePropostaView } from './proposta/proposta-view.js';
 
 /**
@@ -33,6 +34,7 @@ const RIBBON_HTML = `
 
 class Shell {
   constructor() {
+    captureSharedAccess(); // lê e limpa #acesso= antes de qualquer roteamento
     this.root = document.getElementById('app-view');
     this.runtime = null; // { DemoApp } após o bundle
     this.demo = null;
@@ -45,6 +47,7 @@ class Shell {
     });
     this.proposta = new PropostaView('app-view', {
       onNavigate: (route) => { if (route === APP_DEMO) this.showDemo(); },
+      onShareLink: () => shareAccessLink(shellToast),
       onExitAccess: () => this.exitAccess()
     });
   }
@@ -140,7 +143,6 @@ class Shell {
   /* ------------------------------- telas ------------------------------- */
 
   resetChrome() {
-    document.querySelector('.demo-topbar')?.remove();
     document.querySelector('.demo-ribbon')?.remove();
     document.body.classList.remove('route-proposta', 'route-demo-shell', 'is-demo');
     this.proposta.closePrintLightbox?.();
@@ -150,6 +152,7 @@ class Shell {
 
   /** Home de acesso (nível 1). notice: 'expired' | 'left' | 'unavailable' | null */
   showHome({ notice = null, resume = false } = {}) {
+    if (!resume) clearCredentials(); // todo encerramento do acesso (Sair, expiração, 401): limpa memória + posição do FAB
     this.view = 'home';
     this.hideLoader();
     this.resetChrome();
@@ -197,6 +200,17 @@ class Shell {
     else this.showProposta({ fromUrl: true });
   }
 
+  /** Faixa de rodapé "Ambiente de demonstração" (sem link Sair; a saída fica nos headers). */
+  mountRibbon(ariaLabel) {
+    document.querySelector('.demo-ribbon')?.remove();
+    const ribbon = document.createElement('div');
+    ribbon.className = 'demo-ribbon';
+    ribbon.setAttribute('role', 'note');
+    ribbon.setAttribute('aria-label', ariaLabel);
+    ribbon.innerHTML = RIBBON_HTML;
+    document.body.appendChild(ribbon);
+  }
+
   async showProposta({ fromUrl = false } = {}) {
     this.view = 'proposta';
     if (!fromUrl) this.syncUrl('proposta', { push: true });
@@ -206,12 +220,7 @@ class Shell {
     const header = document.getElementById('app-header');
     if (header) { header.style.display = 'none'; header.innerHTML = ''; }
 
-    const ribbon = document.createElement('div');
-    ribbon.className = 'demo-ribbon';
-    ribbon.setAttribute('role', 'note');
-    ribbon.setAttribute('aria-label', 'Ambiente de demonstração. Proposta comercial MAXCODE42 para Alvenius. Dados fictícios.');
-    ribbon.innerHTML = RIBBON_HTML;
-    document.body.appendChild(ribbon);
+    this.mountRibbon('Ambiente de demonstração. Proposta comercial MAXCODE42 para Alvenius. Dados fictícios.');
 
     await this.proposta.render();
     window.scrollTo({ top: 0 });
@@ -235,15 +244,7 @@ class Shell {
     document.body.classList.add('is-demo', 'route-demo-shell');
     document.title = 'Rastreio de Produtos | Alvenius';
 
-    const bar = document.createElement('div');
-    bar.className = 'demo-topbar';
-    bar.innerHTML = `
-      <span class="demo-topbar__label"><i class="demo-topbar__dot" aria-hidden="true"></i>Ambiente de demonstração</span>
-      <button type="button" class="demo-topbar__exit" id="btn-sair-acesso-demo" aria-label="Sair do acesso" title="Sair do acesso">
-        <svg class="gate-ic" aria-hidden="true" focusable="false"><use href="#i-log-out"/></svg>Sair
-      </button>`;
-    document.getElementById('app').prepend(bar);
-    bar.querySelector('button').addEventListener('click', () => this.exitAccess());
+    this.mountRibbon('Ambiente de demonstração. MAXCODE42 para Alvenius. Dados fictícios.'); // rodapé (substitui a faixa superior)
 
     if (!this.demo) {
       this.demo = new this.runtime.DemoApp({
