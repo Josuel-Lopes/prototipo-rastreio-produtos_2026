@@ -29,3 +29,8 @@
 - **Decisão:** É expressamente proibido realizar qualquer operação de `merge` ou integração diretamente na branch `main` no ambiente local. Toda e qualquer integração de código originada de branches de features/ajustes deve ocorrer exclusivamente via Pull Request no GitHub, após entrega de diff/evidências e aprovação explícita do usuário. A branch `main` local serve estritamente para leitura e sincronização via `pull`/`fetch`, nunca para consolidação manual ou merge local.
 - **Consequências:** Eliminação de riscos de contaminação acidental da branch principal localmente, garantia de histórico auditável via GitHub PRs e cumprimento rigoroso do rito de validação e aceite prévio pelo usuário.
 
+## ADR 006: Gate de acesso, backend Node privado e link compartilhável
+- **Contexto:** a proposta e o Demo App devem ser acessíveis só com empresa + identificador válidos; frontend no GitHub Pages.
+- **Decisão:** backend Node privado valida (`POST /api/acesso/validar`) e emite token Bearer (sessionStorage); gate antes de qualquer rota; Demo App via bundle protegido (`/api/demo/bundle`). Empresa aceita nome completo ou primeiro nome (≥3 caracteres) via `companyAliases()`. Rate limit `ACCESS_RATE_LIMIT_*` (precedência sobre `RATE_LIMIT_*`). Link `?route=proposta#acesso=<base64url JSON>` apenas pré-preenche o gate (sem submeter; hash removido; par só em memória).
+- **Consequências:** o link expõe o par de forma legível a quem o receber (risco aceito); token em sessionStorage sujeito a XSS (ADR de hospedagem). Detalhes: `docs/architecture/home-acesso-proposta/`.
+

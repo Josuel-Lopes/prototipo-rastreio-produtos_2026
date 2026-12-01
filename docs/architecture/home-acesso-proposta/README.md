@@ -1,7 +1,17 @@
 # Planejamento: Home de acesso à proposta (gate) + proteção do Demo App
 
-Status: **PLANEJAMENTO (somente documentação), decisões do usuário incorporadas (D1, backend, hospedagem, tarefas)**. Nenhuma tarefa criada na API (**adiado por decisão do usuário**), nenhum código/teste/build/commit executado.
-Dono: `spool-management-by-project-task-board` (`docs/architecture/**`). Branch: corrente (`main`).
+Status: **IMPLEMENTADO (backend Node privado + frontend no GitHub Pages)**; este README preserva o planejamento original com decisões incorporadas. Ver "Estado atual" abaixo. Nenhuma tarefa criada na API por este documento.
+Dono: `spool-management-by-project-task-board` (`docs/architecture/**`). Branch de referência da última atualização: `feat/home-acesso-link-compartilhar`.
+
+## Estado atual (resumo)
+- **Backend:** Node privado (`src/server/index.js`, handlers em `src/server/handlers/**`). Rotas: `POST /api/acesso/validar`, `GET /api/acesso/sessao`, `POST /api/acesso/sair`, `GET /api/proposta`, `GET /api/proposta/prints/*`, `GET /api/demo/bundle` (ver [contrato-api.md](./contrato-api.md)).
+- **Frontend:** estático no **GitHub Pages**; token **Bearer em `sessionStorage`**; sem cookie no fluxo atual. `window.APP_CONFIG.apiBaseUrl` aponta para a API.
+- **Gate antes de qualquer rota**; Demo App só após N1, via bundle protegido (`fetch` → `Blob` → `import()`).
+- **Rotas:** `?route=app-demo` (e `/app-demo`); legadas → `app-demo`; desconhecida/sem rota → `proposta`.
+- **Empresa:** nome completo ou primeiro nome (≥3 caracteres), insensível a caixa/acentos/espaços (`companyAliases()`).
+- **Rate limit:** `ACCESS_RATE_LIMIT_*` (precedência sobre `RATE_LIMIT_*`); `429` + bloqueio de cliente (`acesso_bloqueio_ate`).
+- **Link compartilhável:** `?route=proposta#acesso=<base64url JSON>` pré-preenche o gate (sem submeter); botão "Compartilhar link" no header da proposta; "Salvar PDF" como FAB ([fluxo-acesso.md](./fluxo-acesso.md)).
+- **Dev:** `npm run dev` carrega `.env.development`; produção `npm start`.
 Documentos: este README · [contrato-api.md](./contrato-api.md) · [fluxo-acesso.md](./fluxo-acesso.md) · [adr-backend-hospedagem.md](./adr-backend-hospedagem.md) (**ADR aceito**: servidor privado Node + frontend no Pages com Bearer; ver §6.3).
 
 > Convenção: `<EMPRESA>` e `<ID>` são placeholders do par esperado; **nunca** escrever os valores reais em docs, exemplos ou código público.
@@ -29,7 +39,7 @@ Requisito do usuário (íntegra):
 | 4 | **Uma proposta por sessão**; token/contrato preparados para **versões** | Claims `pid`+`pv`; futuro `GET /api/proposta/versoes`; nada implementado agora |
 | 5 | Rate limit **5 tentativas / 10 min / IP** | Defaults das variáveis |
 | 6 | Demo App **também tem tela de login** | Dois níveis de acesso (§3.6) |
-| 7 | Hospedagem: **GitHub Pages agora**; Vercel ou servidor privado depois | Conflito com backend (§6) |
+| 7 | Hospedagem: **GitHub Pages (frontend) + backend Node privado** (Vercel descartado; código portável) | Ver §6.3 |
 | 8 | **Agente backend** decide a execução do backend, usando o demo como referência | Agente `spool-management-by-project-backend` criado (`.github/agents/alvenius-backend.agent.md`); spike + ADR (§6.3, §11.0) ficam com ele |
 | D1 | **Não** adicionar terceiro campo agora. Os dados válidos (empresa + identificador) virão futuramente de um **DATABASE** | Backend acessa a fonte só por camada de repositório (`ProposalRepository`: implementação JSON hoje, DB depois); sem leitura do JSON espalhada. Risco residual aceito (§8, §10) |
 | 9 | Repositório hoje **público**, será **privado**; futuramente **domínio próprio** | Foco no que existe hoje: GitHub Pages + backend externo. Impacto em §6.4. Com domínio próprio, cookie same-site passa a ser viável |
@@ -37,7 +47,7 @@ Requisito do usuário (íntegra):
 
 ## 3. Arquitetura proposta
 
-### 3.1 Situação atual (fatos do repositório)
+### 3.1 Situação atual (fatos do repositório) — **histórico do diagnóstico inicial**; o estado vigente está em "Estado atual" no topo
 | Fato | Evidência |
 |---|---|
 | Backend do demo: Node `http` puro, **um arquivo**, sem dependências/framework/`/api/**`; só serve `src/web/` + SSE `/live-reload` (`ACAO: *`); `startsWith(WEB_DIR)` frágil. Os "dados" do demo são **mocks JS no frontend** (`src/web/mocks/**`), não há backend de dados. | `src/server/index.js` (112 linhas), `package.json` |
@@ -49,7 +59,7 @@ Requisito do usuário (íntegra):
 | `index.html` da raiz redireciona para `src/web/` (GitHub Pages). **Pages publica o repositório inteiro** (inclui `proposals/` e `docs/`). Não há `.github/workflows`. | `index.html`, `README.md` |
 | Backend base existe em `src/server/index.js` (Node `http`, serve `src/web/` estático). Não havia agente backend; foi criado `spool-management-by-project-backend` (`.github/agents/alvenius-backend.agent.md`), dono de `src/server/**`, `api/**`, `middleware.js`, `.env.example` e testes de backend. `alvenius-frontend` só edita `src/web/**`. | `AGENTS.md`, `.github/copilot-instructions.md` |
 
-**Consequência central:** com JSON e `.js` do demo como estáticos públicos, guard só no frontend não protege nada. Além disso, o par esperado hoje está no JSON versionado: **qualquer um com acesso ao repositório/Pages publicado lê o par**. A proteção real exige que o conteúdo protegido **não seja publicado** no host estático (§6.4).
+**Consequência central (histórico, antes da implementação):** com JSON e `.js` do demo como estáticos públicos, guard só no frontend não protege nada. Além disso, o par esperado hoje está no JSON versionado: **qualquer um com acesso ao repositório/Pages publicado lê o par**. A proteção real exige que o conteúdo protegido **não seja publicado** no host estático (§6.4).
 
 ### 3.2 Validação (backend)
 `POST /api/acesso/validar` com `{company, proposalId}` (ver contrato). Normalização insensível (decisão 1); fonte = **`ProposalRepository`** (abstração; hoje implementação JSON lida uma vez e cacheada, futuramente DATABASE; ver §3.2.1); comparação por hash + `timingSafeEqual`, avaliando todos os campos; resposta genérica única; rate limit 5/10 min/IP (configurável). Anti-enumeração: mesmo status/mensagem/tempo; mensagens sem citar campos nem refletir entrada.
@@ -62,12 +72,12 @@ Os dados válidos (empresa + identificador) e a proposta protegida virão futura
 
 ### 3.3 Credencial e versões (decisões 3 e 4)
 - Token HMAC-SHA256 (`crypto` nativo) `{v, pid, pv, cn, iat, exp, jti}`; **uma proposta por sessão**; `pv` = versão (hoje `meta.version`). Futuro: `GET /api/proposta/versoes` e `?versao=`; token com `pv`/`pvs`; clientes ignoram claims desconhecidas. **Não implementar agora.**
-- Transporte: cookie `__Host-acesso` (same-origin) **ou** `Authorization: Bearer` (cross-origin, Pages). Ver contrato.
+- Transporte atual: `Authorization: Bearer` com token em **`sessionStorage`** (cross-origin, Pages → API privada). Cookie `__Host-acesso` só como modo opcional same-origin (`ACCESS_TRANSPORT=cookie`). Ver contrato.
 - TTL por `ACCESS_TOKEN_TTL_SECONDS` (padrão 8 h, absoluto, sem refresh no MVP). Segredo só por ambiente, sem default no código, rotação via `_PREV`. Revogação individual fora do MVP.
-- `sessionStorage` só como cache de UX (flag+exp), nunca autoridade; no modo Bearer o token fica em memória (não em `localStorage`).
+- `sessionStorage` guarda o token (nunca `localStorage`); autoridade continua no backend (HMAC + exp).
 
 ### 3.4 Guard no backend
-`requireAccess(req)` antes de qualquer recurso protegido; sem credencial: `401` JSON (ou `302 /` em HTML no modo cookie).
+`requireAccess(req)` antes de qualquer recurso protegido; sem credencial: `401` JSON.
 
 | Recurso | Política |
 |---|---|
@@ -103,8 +113,8 @@ Ver [fluxo-acesso.md](./fluxo-acesso.md).
 ACCESS_TOKEN_SECRET=
 # ACCESS_TOKEN_SECRET_PREV=
 ACCESS_TOKEN_TTL_SECONDS=28800
-ACCESS_RATE_LIMIT_MAX=5
-ACCESS_RATE_LIMIT_WINDOW_SECONDS=600
+ACCESS_RATE_LIMIT_MAX=5          # precedência sobre RATE_LIMIT_MAX
+ACCESS_RATE_LIMIT_WINDOW_SECONDS=600   # precedência sobre RATE_LIMIT_WINDOW_SECONDS
 ACCESS_TRANSPORT=bearer          # bearer (Pages cross-site, atual) | cookie (same-origin futuro)
 ALLOWED_ORIGINS=                 # modo bearer/cross-origin: origem do frontend, sem *
 TRUST_PROXY=0
@@ -113,9 +123,9 @@ PORT=3000
 ```
 | Hospedagem | Onde configurar |
 |---|---|
-| Local/dev | `.env` na raiz (fora do git), `node --env-file=.env` (Node ≥20.6) ou export no shell |
-| **GitHub Pages** | **Sem runtime**: não há segredo no Pages (nem em Actions secrets para runtime). Só config **pública** do frontend (ex.: `API_BASE_URL` em `config.js`). Segredos ficam no host do backend |
-| Vercel | Project Settings → Environment Variables (por ambiente) |
+| Local/dev | `npm run dev` (`--env-file-if-exists=.env.development`); `.env` na raiz também é lido (fora do git) |
+| **GitHub Pages** | **Sem runtime**: não há segredo no Pages. Só config **pública** do frontend (`window.APP_CONFIG.apiBaseUrl`). Segredos ficam no host do backend |
+| Vercel | (descartado; histórico) Project Settings → Environment Variables |
 | Cloudflare Workers | `wrangler secret put` / variáveis do Worker |
 | Servidor privado | `EnvironmentFile=` do systemd (ou `.env` `chmod 600`) fora do diretório publicado |
 
@@ -168,7 +178,8 @@ Ordem: `Designer (A) ‖ Backend spike→ADR (B0)` → Backend implementação (
 | Enumeração | Mensagem/status/tempo únicos; sem citar campos; sem listagem |
 | Brute force | 5/10 min/IP configurável, `429`+`Retry-After`, atraso mínimo ~300 ms. Serverless: store externo |
 | Timing | `timingSafeEqual` em hashes; avalia todos os campos |
-| Credencial | Cookie: HttpOnly, Secure, SameSite=Lax, `__Host-`. Bearer: token em memória, TTL curto, CSP restritiva |
+| Credencial | Bearer: token em `sessionStorage` (risco XSS aceito, ADR §2.9), TTL curto, CSP restritiva. Cookie (opcional): HttpOnly, Secure, SameSite=Lax, `__Host-` |
+| Link compartilhável | Par `{empresa,id}` legível no link (base64url ≠ cifra); hash removido via `replaceState`; par só em memória; sem auto-submit |
 | CSRF | Modo cookie: `sair` exige JSON + same-origin; Bearer não sofre CSRF clássico |
 | CORS | Allowlist exata (nunca `*`); remover `*` do SSE |
 | Headers | `no-store` em `/api/**`, `nosniff`, `Referrer-Policy: no-referrer`, `frame-ancestors 'none'`, CSP revisada |
@@ -208,7 +219,7 @@ Ordem: `Designer (A) ‖ Backend spike→ADR (B0)` → Backend implementação (
 
 **D1 — decidida pelo usuário:** **não** adicionar terceiro campo agora. Os dados válidos (empresa + identificador) virão futuramente de um DATABASE; o backend os acessa por `ProposalRepository` (§3.2.1). **Risco residual aceito:** o par é segredo fraco (empresa é adivinhável). Mitigações: rate limit, mensagem genérica única, segredo/dados só no backend e não-exposição do JSON público (§6.4, §8). Reavaliar o código/PIN se o risco deixar de ser aceitável.
 
-**Governança (backend): resolvida.** Criado o agente `spool-management-by-project-backend` (`.github/agents/alvenius-backend.agent.md`) e atualizados `AGENTS.md` e `.github/copilot-instructions.md`. O spike de hospedagem (§11.0) e o ADR ficam com ele.
+**Governança (backend): parcial.** O agente `spool-management-by-project-backend` (`.github/agents/alvenius-backend.agent.md`) existe, mas `.github/prompts/backend.prompt.md` **não existe** (pendência registrada em `governanca-papeis-agentes.md`; fora do escopo de `docs/architecture/**`).
 
 **Tarefas na API externa: adiado por decisão do usuário** (não criar por ora; ao retomar, informar servidor HTTP e confirmar payload).
 

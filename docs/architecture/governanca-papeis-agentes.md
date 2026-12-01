@@ -44,6 +44,8 @@ Cada diretório e tipo de artefato possui um único agente responsável ("Owner"
 | `alvenius-designer` | Especialista UX/UI & Layouts | `docs/designer/**` (layouts conceituais, protótipos de interface, mockups visuais) | Proibido alterar código de produção em `src/**`. Seus entregáveis são conceituais. |
 | `alvenius-task-board` | Especialista Arquitetura & Tarefas | `docs/architecture/**` e comunicação HTTP com API de tarefas (`/api/tasks`) | Não edita código de aplicação `src/**` nem layouts de design `docs/designer/**`. |
 
+> **Pendência:** o agente `spool-management-by-project-backend` (dono de `src/server/**`) existe em `.github/agents/alvenius-backend.agent.md`, mas **`.github/prompts/backend.prompt.md` não existe** (há prompts só de task-board, comercial, frontend, designer, orchestrator). Criar fora de `docs/architecture/**`, por quem tem ownership de `.github/**`.
+
 ---
 
 ## 4. Fluxo de Trabalho e Protocolo de Delegação

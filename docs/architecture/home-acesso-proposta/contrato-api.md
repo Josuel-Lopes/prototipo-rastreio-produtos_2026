@@ -1,6 +1,16 @@
 # Contrato da API: acesso à proposta
 
-Status: proposto (planejamento), **decisões do usuário incorporadas**. Respostas JSON com `Cache-Control: no-store`. Erros: `{"error":"<mensagem>"}`.
+Status: **implementado** (`src/server/**`), decisões do usuário incorporadas. Respostas JSON com `Cache-Control: no-store`. Erros: `{"error":"<mensagem>"}`.
+
+## Rotas
+| Método | Rota | Acesso | Handler |
+|---|---|---|---|
+| POST | `/api/acesso/validar` | público (rate limit) | `handlers/validar.js` |
+| GET | `/api/acesso/sessao` | público | `handlers/sessao.js` |
+| POST | `/api/acesso/sair` | público | `handlers/sair.js` |
+| GET | `/api/proposta` | protegido | `handlers/proposta.js` |
+| GET | `/api/proposta/prints/*` | protegido | `handlers/prints.js` |
+| GET | `/api/demo/bundle` | protegido | `handlers/demo-bundle.js` |
 
 > Convenção: este documento usa `<EMPRESA>` e `<ID>` como placeholders. Nenhum valor real do par esperado deve aparecer em docs públicos, exemplos, mensagens de erro ou arquivos estáticos.
 
@@ -9,7 +19,7 @@ O contrato é o mesmo; muda só como o token viaja (decisão final no ADR `adr-b
 
 | Modo | Quando | Como |
 |---|---|---|
-| **A. Cookie** (same-origin) | Frontend e API na mesma origem (Vercel, servidor privado, dev local) | `Set-Cookie: __Host-acesso=<token>; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=<ttl>` |
+| **A. Cookie** (same-origin) | Opcional (`ACCESS_TRANSPORT=cookie`): frontend e API na mesma origem (servidor privado, dev local) | `Set-Cookie: __Host-acesso=<token>; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=<ttl>` |
 | **B. Bearer** (cross-origin) — **modo atual** | Frontend no GitHub Pages, API em servidor privado (ADR) | `validar` devolve `token` no corpo; frontend guarda em **`sessionStorage`** (sobrevive ao F5; risco XSS documentado no ADR §2.9) e envia `Authorization: Bearer <token>`; CORS com allowlist |
 | C. Cookie cross-site `SameSite=None; Secure` | Não recomendado | Bloqueado/particionado por Safari, Firefox (ETP) e Chrome (cookies de terceiros) |
 
@@ -21,16 +31,20 @@ No modo B o servidor **não** emite `Set-Cookie`; no modo A o corpo **não** inc
 | `ACCESS_TOKEN_SECRET` | sim (produção) | Segredo HMAC ≥32 bytes. Sem default no código; servidor não sobe sem ele em produção |
 | `ACCESS_TOKEN_SECRET_PREV` | não | Segredo anterior (rotação) |
 | `ACCESS_TOKEN_TTL_SECONDS` | não | Padrão `28800` (8 h). Ajustável; limites aceitos 300–604800 |
-| `ACCESS_RATE_LIMIT_MAX` | não | Padrão `5` tentativas |
-| `ACCESS_RATE_LIMIT_WINDOW_SECONDS` | não | Padrão `600` (10 min), por IP |
+| `ACCESS_RATE_LIMIT_MAX` | não | Padrão `5` tentativas (1–1000). **Tem precedência** sobre `RATE_LIMIT_MAX` (fallback legado) |
+| `ACCESS_RATE_LIMIT_WINDOW_SECONDS` | não | Padrão `600` (10 min), por IP (1–86400). **Precedência** sobre `RATE_LIMIT_WINDOW_SECONDS` |
 | `ACCESS_TRANSPORT` | não | `bearer` (atual, Pages cross-site) ou `cookie` (same-origin) |
 | `ALLOWED_ORIGINS` | modo B | Lista separada por vírgula (ex.: origem do Pages). Sem `*` |
 | `ACCESS_COOKIE_INSECURE` | não | `1` só em dev HTTP local |
-| `TRUST_PROXY` | não | Confiar em `X-Forwarded-For` (necessário em Vercel/proxy) |
+| `TRUST_PROXY` | não | Confiar em `X-Forwarded-For` (necessário atrás de proxy reverso) |
 | `PORT` | não | Padrão 3000 |
+
+Dev: `npm run dev` = `node --watch --env-file-if-exists=.env.development src/server/index.js`. Produção: `npm start`. Sem `ACCESS_TOKEN_SECRET` fora de produção, o servidor gera segredo efêmero.
 
 ## Matching (decisão 1: insensível)
 Servidor normaliza empresa (trim, NFD sem diacríticos, minúsculas, colapso de espaços) e identificador (sem espaços/maiúsculas, também sem diacríticos). Os valores esperados vêm de `ProposalRepository` (abstração; implementação JSON hoje, DB depois; handlers nunca leem o JSON). Compara SHA-256 dos normalizados com `timingSafeEqual`, avaliando sempre todos os campos.
+
+**Aliases da empresa** (`companyAliases()` em `src/server/auth/normalize.js`): aceita o **nome completo** (ex.: "Alvenius Tubos e Conexões") ou o **primeiro nome** (ex.: "Alvenius"), este só se tiver **≥ 3 caracteres** e for diferente do nome completo. Ambos insensíveis a caixa, acentos e espaços extras. Prefixos parciais do nome ("Alve") e palavras do meio ("Tubos") → `401`. O identificador continua exigindo correspondência exata (normalizada).
 
 ## POST /api/acesso/validar
 Request (`application/json`, corpo ≤ 2 KB):
@@ -48,6 +62,8 @@ Request (`application/json`, corpo ≤ 2 KB):
 | 429 | Mais de 5 tentativas/10 min/IP | `{"error":"Muitas tentativas. Tente novamente em instantes."}` + `Retry-After` |
 | 503 | Fonte de dados (repositório) indisponível | `{"error":"Serviço temporariamente indisponível."}` |
 | 500 | Erro interno | `{"error":"Erro interno. Tente novamente."}` |
+
+**Rate limit / 429:** por IP, janela e máximo por `ACCESS_RATE_LIMIT_*` (padrão 5/600 s). No `429` o servidor envia `Retry-After`. O frontend grava só o instante final em `sessionStorage` (`acesso_bloqueio_ate`), desabilita o formulário com contagem regressiva e reaplica o bloqueio após F5; sem `Retry-After` legível (CORS) usa 600 s. É UX; a autoridade é o servidor.
 
 **Não vazamento (decisão 2):** nenhuma resposta (sucesso ou erro) contém, reflete ou sugere `<EMPRESA>`/`<ID>`; mensagens não citam "empresa" nem "identificador" individualmente; `validar` **não** devolve `proposalId`, nome ou dados da proposta.
 
@@ -71,6 +87,9 @@ Substitui o fetch direto do JSON. `200` JSON da proposta do `pid`(+`pv`) do toke
 
 ## Recursos protegidos do Demo App
 `views/**`, `components/**`, `mocks/**`, estilos/assets do demo (lista em `src/server/guard.js`): sem credencial → `401` JSON (ou `302 /` em navegação HTML, modo A). Modo B: servidos por **`GET /api/demo/bundle`** (protegido; bundle único carregado via `fetch` com `Authorization` + `Blob` + `import()`), conforme ADR. `/data/proposta-template.json` e `/data/prints/**` por URL estática: `404`.
+
+## Link compartilhável (somente frontend)
+Não há endpoint: o link `?route=proposta#acesso=<base64url JSON {empresa,id}>` só pré-preenche o gate (ver `fluxo-acesso.md` §Link compartilhável). A validação segue por `POST /api/acesso/validar`. O par fica no fragmento (não vai ao servidor/logs), mas é **legível** por quem tiver o link.
 
 ## Níveis de acesso (decisão 6)
 - **Nível 1 — acesso à proposta/demo:** token deste contrato. Guard no backend em tudo que é protegido.

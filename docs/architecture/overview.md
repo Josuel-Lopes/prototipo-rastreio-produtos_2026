@@ -1,11 +1,12 @@
 # Visão Geral da Arquitetura: spool-management-by-project
 
 ## Estado Documentado
-Este documento reflete a arquitetura base inicial do repositório `spool-management-by-project`.
+Arquitetura vigente: frontend estático (`src/web/`, GitHub Pages) + backend Node privado (`src/server/`) com gate de acesso à proposta. Detalhes em [home-acesso-proposta/](./home-acesso-proposta/README.md).
 
 ## Forma da Aplicação
 - **Frontend:** html, css, javascript estruturado em `src/web/` (HTML, CSS e JavaScript básico).
-- **Backend:** Node.js em `src/server/` fornecendo servidor HTTP básico para servir os arquivos estáticos e rotas de API.
+- **Backend:** Node.js em `src/server/` (`index.js` adaptador `http`; `handlers/`, `auth/`, `rate-limit/`, `repositories/`, `demo/`). API: `/api/acesso/{validar,sessao,sair}`, `/api/proposta`, `/api/proposta/prints/*`, `/api/demo/bundle`. Token Bearer HMAC; rate limit em memória. `npm run dev` usa `.env.development`.
+- **Acesso:** gate (N1) antes de qualquer rota; Demo App só após validação (bundle protegido). Link compartilhável `#acesso=` pré-preenche o gate. Ver `home-acesso-proposta/`.
 - **Persistência:** sem banco. Caso evolua no futuro, modelos e migrações serão configurados sob demanda em `infra/` e `src/server/`.
 - **Evolução:** Inicia com o básico funcional e permite avançar futuramente para outros frameworks ou bibliotecas conforme definido nas tarefas.
 
