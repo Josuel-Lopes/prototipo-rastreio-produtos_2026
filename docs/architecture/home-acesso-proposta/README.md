@@ -2,7 +2,7 @@
 
 Status: **PLANEJAMENTO (somente documentação), decisões do usuário incorporadas (D1, backend, hospedagem, tarefas)**. Nenhuma tarefa criada na API (**adiado por decisão do usuário**), nenhum código/teste/build/commit executado.
 Dono: `spool-management-by-project-task-board` (`docs/architecture/**`). Branch: corrente (`main`).
-Documentos: este README · [contrato-api.md](./contrato-api.md) · [fluxo-acesso.md](./fluxo-acesso.md) · futuro `adr-backend-hospedagem.md` (ver §6).
+Documentos: este README · [contrato-api.md](./contrato-api.md) · [fluxo-acesso.md](./fluxo-acesso.md) · [adr-backend-hospedagem.md](./adr-backend-hospedagem.md) (**ADR aceito**: servidor privado Node + frontend no Pages com Bearer; ver §6.3).
 
 > Convenção: `<EMPRESA>` e `<ID>` são placeholders do par esperado; **nunca** escrever os valores reais em docs, exemplos ou código público.
 
@@ -105,7 +105,7 @@ ACCESS_TOKEN_SECRET=
 ACCESS_TOKEN_TTL_SECONDS=28800
 ACCESS_RATE_LIMIT_MAX=5
 ACCESS_RATE_LIMIT_WINDOW_SECONDS=600
-ACCESS_TRANSPORT=cookie          # cookie | bearer
+ACCESS_TRANSPORT=bearer          # bearer (Pages cross-site, atual) | cookie (same-origin futuro)
 ALLOWED_ORIGINS=                 # modo bearer/cross-origin: origem do frontend, sem *
 TRUST_PROXY=0
 ACCESS_COOKIE_INSECURE=0         # 1 só em dev HTTP local
@@ -137,8 +137,10 @@ GitHub Pages é **estático e não executa backend**. Logo, hospedando tudo no P
 
 **Foco (decisão 9):** o que existe hoje = GitHub Pages (frontend) + backend externo. Domínio próprio é futuro e não bloqueia o plano atual; quando existir, o cookie same-site (`app.`/`api.` no mesmo site registrável, ou mesma origem) torna-se viável e o transporte pode migrar de Bearer para cookie sem alterar o contrato.
 
-### 6.3 Recomendação e pendência de decisão (spike com o agente backend)
-**Recomendação (preliminar):** **Vercel Functions (A) com transporte Bearer (D) enquanto o frontend estiver no Pages**; ao migrar o frontend para Vercel, mudar para cookie same-origin sem alterar o contrato (`ACCESS_TRANSPORT`). Razões: menor esforço (Node, quase igual ao `src/server`), baixo custo, migração futura trivial, sem dependência de cookies de terceiros. Servidor privado (C) é o destino alternativo e usa o mesmo código. Limitações a tratar: bundle do demo servido pelo backend (imports estáticos de `<script type="module">` não enviam header), imagens via `fetch`+`blob:`, rate limit com store externo.
+### 6.3 Decisão final (ADR aceito)
+**Decidido pelo usuário (ver [ADR](./adr-backend-hospedagem.md)):** backend em **servidor privado Node** (`src/server/index.js` como adaptador `http` sobre handlers puros portáveis; Vercel possível depois pelo mesmo código); frontend **público no GitHub Pages por ora** com **Bearer + CORS allowlist** (`sessionStorage`, risco XSS documentado); cookie `__Host-` quando same-origin; demo como **bundle único autenticado** (`GET /api/demo/bundle`); rate limit **5/10 min em memória** (store plugável); par/JSON atuais mantidos; **risco aceito** de Pages público + JSON versionado legíveis fora do gate (recomendação futura: tirar `proposals/` e demo do artefato público e repositório privado); TTL padrão 8 h por `.env`. O texto abaixo é o histórico da recomendação preliminar (Vercel), **substituída** por esta decisão.
+
+**Recomendação (preliminar, superada):** **Vercel Functions (A) com transporte Bearer (D) enquanto o frontend estiver no Pages**; ao migrar o frontend para Vercel, mudar para cookie same-origin sem alterar o contrato (`ACCESS_TRANSPORT`). Razões: menor esforço (Node, quase igual ao `src/server`), baixo custo, migração futura trivial, sem dependência de cookies de terceiros. Servidor privado (C) é o destino alternativo e usa o mesmo código. Limitações a tratar: bundle do demo servido pelo backend (imports estáticos de `<script type="module">` não enviam header), imagens via `fetch`+`blob:`, rate limit com store externo.
 
 **Spike de decisão arquitetural (pacote 11.0), agora com o agente `spool-management-by-project-backend` (criado; antes não havia dono). Tarefa na API adiada por decisão do usuário:** o agente backend investiga o backend/mocks do demo (`src/server/**`, `src/web/mocks/**`, `docs/architecture/**`), valida a recomendação e entrega relatório; o **task-board** redige `docs/architecture/home-acesso-proposta/adr-backend-hospedagem.md` a partir do relatório. Entregável: ADR com alternativa escolhida, custo, rate limit, CORS, como o conteúdo protegido sai do Pages, plano de migração e `.env.example` final. **Bloqueio de governança:** não há agente backend (§10). Sem o ADR a Fase B não inicia. (Bloqueio de governança resolvido: agente backend criado.)
 

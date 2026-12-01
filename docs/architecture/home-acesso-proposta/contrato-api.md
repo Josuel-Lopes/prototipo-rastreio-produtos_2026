@@ -10,7 +10,7 @@ O contrato é o mesmo; muda só como o token viaja (decisão final no ADR `adr-b
 | Modo | Quando | Como |
 |---|---|---|
 | **A. Cookie** (same-origin) | Frontend e API na mesma origem (Vercel, servidor privado, dev local) | `Set-Cookie: __Host-acesso=<token>; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=<ttl>` |
-| **B. Bearer** (cross-origin) | Frontend no GitHub Pages, API em outro domínio | `validar` devolve `token` no corpo; frontend guarda **em memória** (cache UX opcional em `sessionStorage`) e envia `Authorization: Bearer <token>`; CORS com allowlist |
+| **B. Bearer** (cross-origin) — **modo atual** | Frontend no GitHub Pages, API em servidor privado (ADR) | `validar` devolve `token` no corpo; frontend guarda em **`sessionStorage`** (sobrevive ao F5; risco XSS documentado no ADR §2.9) e envia `Authorization: Bearer <token>`; CORS com allowlist |
 | C. Cookie cross-site `SameSite=None; Secure` | Não recomendado | Bloqueado/particionado por Safari, Firefox (ETP) e Chrome (cookies de terceiros) |
 
 No modo B o servidor **não** emite `Set-Cookie`; no modo A o corpo **não** inclui `token`. O guard aceita o modo configurado (`ACCESS_TRANSPORT=cookie|bearer`).
@@ -23,7 +23,7 @@ No modo B o servidor **não** emite `Set-Cookie`; no modo A o corpo **não** inc
 | `ACCESS_TOKEN_TTL_SECONDS` | não | Padrão `28800` (8 h). Ajustável; limites aceitos 300–604800 |
 | `ACCESS_RATE_LIMIT_MAX` | não | Padrão `5` tentativas |
 | `ACCESS_RATE_LIMIT_WINDOW_SECONDS` | não | Padrão `600` (10 min), por IP |
-| `ACCESS_TRANSPORT` | não | `cookie` (padrão) ou `bearer` |
+| `ACCESS_TRANSPORT` | não | `bearer` (atual, Pages cross-site) ou `cookie` (same-origin) |
 | `ALLOWED_ORIGINS` | modo B | Lista separada por vírgula (ex.: origem do Pages). Sem `*` |
 | `ACCESS_COOKIE_INSECURE` | não | `1` só em dev HTTP local |
 | `TRUST_PROXY` | não | Confiar em `X-Forwarded-For` (necessário em Vercel/proxy) |
@@ -70,7 +70,7 @@ Modo A: exige `Content-Type: application/json` e `Origin`/`Sec-Fetch-Site` same-
 Substitui o fetch direto do JSON. `200` JSON da proposta do `pid`(+`pv`) do token; `401 {"error":"Acesso não autorizado."}`; `503`. Prints: `GET /api/proposta/prints/<caminho>` (protegido). No modo B, imagens exigem `fetch` com header + `blob:` URL (tag `<img>` não envia `Authorization`).
 
 ## Recursos protegidos do Demo App
-`views/**`, `components/**`, `mocks/**`, estilos/assets do demo (lista em `src/server/guard.js`): sem credencial → `401` JSON (ou `302 /` em navegação HTML, modo A). Modo B: servidos por endpoint protegido (ex.: `GET /api/demo/bundle`, bundle único carregado via `fetch` + `Blob` + `import()`); detalhe no ADR. `/data/proposta-template.json` e `/data/prints/**` por URL estática: `404`.
+`views/**`, `components/**`, `mocks/**`, estilos/assets do demo (lista em `src/server/guard.js`): sem credencial → `401` JSON (ou `302 /` em navegação HTML, modo A). Modo B: servidos por **`GET /api/demo/bundle`** (protegido; bundle único carregado via `fetch` com `Authorization` + `Blob` + `import()`), conforme ADR. `/data/proposta-template.json` e `/data/prints/**` por URL estática: `404`.
 
 ## Níveis de acesso (decisão 6)
 - **Nível 1 — acesso à proposta/demo:** token deste contrato. Guard no backend em tudo que é protegido.
@@ -84,4 +84,5 @@ Substitui o fetch direto do JSON. `200` JSON da proposta do `pid`(+`pv`) do toke
 - Domínio próprio futuro: cookie same-site viável (modo A com API em subdomínio do mesmo site).
 - Normalização só no servidor.
 - Logs: apenas evento + timestamp + IP truncado.
-- Rate limit em memória por processo; em serverless (Vercel/Workers) é por instância → exige store externo (KV/Redis) para ser efetivo; ver ADR.
+- Rate limit em memória por processo: no servidor privado (1 processo) vale integralmente; store plugável (Upstash/Redis) se houver serverless/múltiplas instâncias; ver ADR.
+- Risco aceito pelo usuário: Pages público + JSON versionado legíveis fora do gate (ADR §6).
