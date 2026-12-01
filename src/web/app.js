@@ -1,507 +1,270 @@
 /**
- * Orquestrador Central da Aplicação - Alvenius
- * Responsabilidade Única: Controle de rotas, inicialização e orquestração de componentes, modais e views
+ * Shell público - Home de acesso, proposta e Demo App
+ * Responsabilidade Única: decidir a tela (home de acesso / proposta / demo), integrar com a API
+ * e carregar o código protegido do Demo App SOMENTE após o acesso (GET /api/demo/bundle).
+ * Não importa estaticamente views/, components/ ou mocks/ (protegidos pelo backend).
  */
 
-import { HeaderComponent } from './components/header.js';
-import { toast } from './components/toast.js';
-import { ModalTransferenciaComponent } from './components/modal-transferencia.js';
-import { ModalProcessoTransferenciaComponent } from './components/modal-processo-transferencia.js';
-import { ModalQrCodeComponent } from './components/modal-qrcode.js';
-import { ModalProjetosComponent } from './components/modal-projetos.js';
-import { lucide } from './components/icons.js';
+import { api } from './services/api-client.js';
+import { shellToast } from './shell/toast.js';
+import { GateView } from './shell/gate-view.js';
+import { PropostaView, configurePropostaView } from './proposta/proposta-view.js';
 
-import { LoginView } from './views/login-view.js';
-import { MenuView } from './views/menu-view.js';
-import { ProjetosView } from './views/projetos-view.js';
-import { CadastroView } from './views/cadastro-view.js';
-import { CaldeirariaView } from './views/caldeiraria-view.js';
-import { RevestimentoView } from './views/revestimento-view.js';
-import { PinturaView } from './views/pintura-view.js';
-import { TransferenciaComponenteView } from './views/transferencia-componente-view.js';
-import { TransferenciaSpoolView } from './views/transferencia-spool-view.js';
-import { NovaTransferenciaView } from './views/nova-transferencia-view.js';
-import { PropostaView } from './views/proposta-view.js';
+/**
+ * Rotas do nível da aplicação: `proposta` (padrão) e `app-demo` (canônica: `?route=app-demo`).
+ * Também reconhece o caminho `/app-demo` (e `/app-demo/`): o backend serve o index.html em rotas sem extensão;
+ * em hospedagem estática sem rewrite (ex.: GitHub Pages) só a query `?route=app-demo` é garantida.
+ * Rotas antigas do demo na raiz (demo, menu, projetos, login, dashboard…) são redirecionadas para app-demo;
+ * as telas internas do demo (login mock, menu…) ficam encapsuladas em DemoApp e nunca viram route da aplicação.
+ */
+const APP_DEMO = 'app-demo';
+const LEGACY_DEMO_ROUTES = new Set(['demo', 'menu', 'projetos', 'login', 'dashboard', 'home']);
 
-import { getCurrentUser, setCurrentUser, logoutUser, getSpoolByCode } from './mocks/spools-mock.js';
-import { getProjects, getActiveProject, setActiveProject, clearActiveProject, getProjectRef } from './mocks/projects-mock.js';
-import { APP_VERSION } from './version.js';
+const RIBBON_HTML = `
+  <span class="demo-ribbon__dot" aria-hidden="true"></span>
+  <strong class="demo-ribbon__label">Ambiente de demonstração</strong>
+  <span class="demo-ribbon__sep" aria-hidden="true">·</span>
+  <span class="demo-ribbon__id"><span class="demo-ribbon__desk-inline">Proposta comercial </span><span data-ribbon-id></span></span>
+  <span class="demo-ribbon__desk" aria-hidden="true">
+    <span class="demo-ribbon__maxcode"><span class="demo-ribbon__sep">·</span> <span class="demo-ribbon__maxcode-text">MAXCODE42 → Alvenius</span></span>
+    <span class="demo-ribbon__proposal-only" data-ribbon-version hidden><span class="demo-ribbon__sep">·</span> <span data-ribbon-version-text></span></span>
+    <span class="demo-ribbon__demo-only"><span class="demo-ribbon__sep">·</span> Dados fictícios</span>
+  </span>`;
 
-// Sinalização de "Ambiente de demonstração" (ribbon, selo DEMO e marcas no PDF da proposta)
-const DEMO_MODE = true;
-
-// Rotas que dependem de um projeto ativo (app_active_project)
-const PROJECT_ROUTES = new Set([
-  'menu', 'cadastro', 'caldeiraria', 'revestimento', 'pintura',
-  'transferencia', 'transferencia-componente', 'transferencia-spool',
-  'nova-transferencia', 'nova-transferencia-spool'
-]);
-
-class App {
+class Shell {
   constructor() {
-    this.currentUser = getCurrentUser();
-    this.currentRoute = 'login'; // Inicia na tela de login conforme wireframe
-    this.activeSpoolProcess = 'caldeiraria-revestimento'; // Processo ativo de spool
-    
-    // Inicialização dos componentes modais e globais
-    this.header = new HeaderComponent('app-header', {
-      onNavigate: (route) => this.navigateTo(route),
-      onLogout: () => this.handleLogout(),
-      onSwitchProject: () => this.switchProject()
+    this.root = document.getElementById('app-view');
+    this.runtime = null; // { DemoApp } após o bundle
+    this.demo = null;
+    this.view = 'home';
+    this.gate = new GateView(this.root, {
+      api,
+      toast: shellToast,
+      onGranted: () => this.enterAccess(this.targetFromUrl()),
+      onResume: () => this.enterAccess(this.targetFromUrl())
     });
+    this.proposta = new PropostaView('app-view', {
+      onNavigate: (route) => { if (route === APP_DEMO) this.showDemo(); },
+      onExitAccess: () => this.exitAccess()
+    });
+  }
 
-    this.modalTransferencia = new ModalTransferenciaComponent('modal-root');
-    this.modalProcessoTransferencia = new ModalProcessoTransferenciaComponent('modal-root');
-    this.modalQrCode = new ModalQrCodeComponent('modal-root');
-    this.modalProjetos = new ModalProjetosComponent('modal-root');
+  /** Destino pedido na URL: 'app-demo' ou 'proposta' (padrão; rota desconhecida/sem route → proposta, atrás do gate). */
+  targetFromUrl() {
+    const seg = window.location.pathname.split('/').filter(Boolean).pop();
+    if (seg === APP_DEMO) return APP_DEMO;
+    const q = new URLSearchParams(window.location.search).get('route');
+    const h = window.location.hash.replace(/^#\/?/, '').trim();
+    const wanted = (q || h || '').toLowerCase();
+    if (wanted === APP_DEMO || LEGACY_DEMO_ROUTES.has(wanted)) return APP_DEMO;
+    return 'proposta';
+  }
 
-    // Inicialização das views
-    this.views = {
-      login: new LoginView('app-view', {
-        onLogin: (credentials) => this.handleLogin(credentials)
-      }),
-      projetos: new ProjetosView('app-view', {
-        onNavigate: (route) => this.navigateTo(route),
-        onOpenQrCode: (mode) => this.openQrCodeScanner(null, mode || 'validar-qrcode'),
-        onOpenProjects: () => this.openModalProjetos()
-      }),
-      menu: new MenuView('app-view', {
-        onNavigate: (route) => this.navigateTo(route),
-        onOpenQrCode: (mode) => this.openQrCodeScanner(null, mode || 'validar-qrcode'),
-        onOpenTransfer: () => this.openModalTransferencia(),
-        onSwitchProject: () => this.switchProject()
-      }),
-      cadastro: new CadastroView('app-view', {
-        onNavigate: (route) => this.navigateTo(route),
-        onOpenQrCode: (callback) => this.openQrCodeScanner(callback)
-      }),
-      caldeiraria: new CaldeirariaView('app-view', {
-        onNavigate: (route) => this.navigateTo(route),
-        onOpenQrCode: (callback) => this.openQrCodeScanner(callback),
-        onSpoolSelected: (code) => this.handleSpoolSelected(code)
-      }),
-      revestimento: new RevestimentoView('app-view', {
-        onNavigate: (route) => this.navigateTo(route),
-        onOpenQrCode: (callback) => this.openQrCodeScanner(callback),
-        onSpoolSelected: (code) => this.handleSpoolSelected(code)
-      }),
-      pintura: new PinturaView('app-view', {
-        onNavigate: (route) => this.navigateTo(route),
-        onOpenQrCode: (callback) => this.openQrCodeScanner(callback),
-        onSpoolSelected: (code) => this.handleSpoolSelected(code)
-      }),
-      transferenciaComponente: new TransferenciaComponenteView('app-view', {
-        onNavigate: (route, params) => this.navigateTo(route, params)
-      }),
-      transferenciaSpool: new TransferenciaSpoolView('app-view', {
-        onNavigate: (route, params) => this.navigateTo(route, params)
-      }),
-      novaTransferencia: new NovaTransferenciaView('app-view', {
-        onNavigate: (route, params) => this.navigateTo(route, params),
-        onOpenQrCode: (callback, mode, processo) => {
-          const actualMode = mode || (this.views?.novaTransferencia?.tipo === 'spool' ? 'transferencia-spool' : 'transferencia-componente');
-          const actualProcess = processo || this.activeSpoolProcess;
-          this.openQrCodeScanner(callback, actualMode, actualProcess);
+  /** Base do app (sem o caminho /app-demo), para montar URLs de query. */
+  baseUrl() {
+    return window.location.pathname.replace(/\/app-demo\/?$/, '/');
+  }
+
+  /** Atualiza a URL sem recarregar (replace) para a rota canônica do alvo. */
+  syncUrl(target, { push = false } = {}) {
+    const url = target === APP_DEMO ? `${this.baseUrl()}?route=${APP_DEMO}` : null;
+    const fn = push ? 'pushState' : 'replaceState';
+    try {
+      if (target === APP_DEMO) {
+        if (window.location.search !== `?route=${APP_DEMO}` || window.location.hash || /\/app-demo\/?$/.test(window.location.pathname)) {
+          window.history[fn](null, '', url);
         }
-      }),
-      proposta: new PropostaView('app-view', {
-        onNavigate: (route, params) => this.navigateTo(route, params)
-      })
-    };
-
-    window.navigateTo = (route, params) => this.navigateTo(route, params);
-  }
-
-  init() {
-    console.log(`Alvenius Spool Management ${APP_VERSION} iniciado.`);
-    
-    const savedUser = sessionStorage.getItem('app_user');
-    if (savedUser) {
-      try {
-        this.currentUser = JSON.parse(savedUser);
-        setCurrentUser(this.currentUser);
-      } catch (e) {
-        this.currentUser = null;
+      } else if (new URLSearchParams(window.location.search).get('route') !== 'proposta') {
+        window.history[fn](null, '', `${this.baseUrl()}?route=proposta`);
       }
-    }
-
-    const savedProcess = sessionStorage.getItem('app_spool_process');
-    if (savedProcess) {
-      this.activeSpoolProcess = savedProcess;
-    }
-
-    // Suporte a acesso direto via URL query parameter (?route=proposta) ou Hash (#proposta)
-    const urlParams = new URLSearchParams(window.location.search);
-    const queryRoute = urlParams.get('route');
-    const hashRoute = window.location.hash.replace(/^#\/?/, '').trim();
-    const isDirectProposta = queryRoute === 'proposta' || hashRoute === 'proposta';
-
-    if (isDirectProposta) {
-      this.navigateTo('proposta');
-    } else {
-      const savedRoute = sessionStorage.getItem('app_current_route');
-      if (savedRoute && this.currentUser && this.currentUser.isLoggedIn) {
-        this.navigateTo(savedRoute);
-      } else {
-        this.navigateTo('login');
-      }
-    }
-
-    // Monitoramento de hash para navegação direta (#proposta)
-    window.addEventListener('hashchange', () => {
-      const h = window.location.hash.replace(/^#\/?/, '').trim();
-      if (h === 'proposta') {
-        this.navigateTo('proposta');
-      } else if (h === 'menu' && this.currentUser && this.currentUser.isLoggedIn) {
-        this.navigateTo('menu');
-      }
-    });
-
-    const savedScroll = sessionStorage.getItem('app_scroll_y');
-    if (savedScroll && !isDirectProposta) {
-      setTimeout(() => {
-        window.scrollTo({ top: parseInt(savedScroll, 10), behavior: 'instant' });
-      }, 50);
-    }
-
-    window.addEventListener('beforeunload', () => {
-      sessionStorage.setItem('app_scroll_y', window.scrollY.toString());
-    });
+    } catch { /* history indisponível */ }
   }
 
-  handleLogin({ username, password } = {}) {
-    const finalUsername = (username && username.trim()) || 'josuellopes';
+  async init() {
+    api.onUnauthorized((reason) => this.showHome({ notice: reason }));
 
-    const updatedUser = {
-      username: finalUsername,
-      name: finalUsername === 'josuellopes' ? 'josuellopes' : (finalUsername.charAt(0).toUpperCase() + finalUsername.slice(1)),
-      isLoggedIn: true
+    const onRoute = () => {
+      if (this.view === 'home') return;
+      const target = this.targetFromUrl();
+      if (target === APP_DEMO && this.view !== 'demo') this.showDemo({ fromUrl: true });
+      else if (target === 'proposta' && this.view !== 'proposta') this.showProposta({ fromUrl: true });
     };
-    
-    setCurrentUser(updatedUser);
-    this.currentUser = getCurrentUser();
-    sessionStorage.setItem('app_user', JSON.stringify(this.currentUser));
-    clearActiveProject();
-    sessionStorage.setItem('app_current_route', 'projetos');
+    window.addEventListener('popstate', onRoute);
+    window.addEventListener('hashchange', onRoute);
 
-    toast.success('Login Realizado', `Bem vindo ao sistema Alvenius, ${this.currentUser?.username || 'josuellopes'}!`);
-    this.navigateTo('projetos');
+    let session;
+    try {
+      session = await api.sessao();
+    } catch {
+      this.showHome({ notice: 'unavailable' });
+      return;
+    }
+    if (session && session.authenticated) {
+      await this.enterAccess(this.targetFromUrl());
+      return;
+    }
+    api.clearToken();
+    this.showHome({ notice: session && session.reason === 'expired' ? 'expired' : null });
   }
 
-  handleLogout() {
-    logoutUser();
-    this.currentUser = null;
-    sessionStorage.removeItem('app_user');
-    sessionStorage.removeItem('app_current_route');
-    sessionStorage.removeItem('app_scroll_y');
-    clearActiveProject();
-    toast.info('Sessão Encerrada', 'Você saiu do sistema com segurança.');
-    this.navigateTo('login');
+  /* ------------------------------- loader ------------------------------- */
+
+  /** Loader no tema da home (fade-in/out; mínimo ~350ms para não piscar; fundo navy evita flash branco). */
+  showLoader(text) {
+    document.documentElement.classList.add('has-loader');
+    let el = document.getElementById('gate-loader');
+    if (el) { el.querySelector('p').textContent = text; return; }
+    el = document.createElement('div');
+    el.id = 'gate-loader';
+    el.className = 'gate-loader';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.innerHTML = '<div class="gate-loader-in"><img src="assets/logo-maxcode42-horizontal.png" alt="MAXCODE42" width="134" height="38"><div class="gate-loader-bar" aria-hidden="true"><i></i></div><p></p></div>';
+    el.querySelector('p').textContent = text;
+    document.body.appendChild(el);
+    this.loaderAt = Date.now();
+    void el.offsetWidth;
+    el.classList.add('is-in');
   }
 
-  navigateTo(route, params = {}) {
-    // Permite visualização executiva direta da proposta sem obrigatoriedade de login
-    if (route === 'proposta') {
-      this.currentRoute = 'proposta';
-      this.render();
-      return;
-    }
-
-    const isAuthed = !!(this.currentUser && this.currentUser.isLoggedIn);
-
-    // Menu e telas de etapas/cadastro/transferência exigem projeto ativo: sem projeto, volta à home de projetos
-    if (isAuthed && PROJECT_ROUTES.has(route) && !getActiveProject()) {
-      route = 'projetos';
-      params = {};
-    }
-
-    if (isAuthed && route !== 'validar-qrcode' && route !== 'transferencia') {
-      sessionStorage.setItem('app_current_route', route);
-    }
-    if (!isAuthed && route !== 'login') {
-      this.currentRoute = 'login';
-      this.render();
-      return;
-    }
-
-    if (params && params.processo) {
-      this.activeSpoolProcess = params.processo;
-      sessionStorage.setItem('app_spool_process', this.activeSpoolProcess);
-    }
-
-    // Rotas de modais diretos
-    if (route === 'validar-qrcode') {
-      this.openQrCodeScanner(null, 'validar-qrcode');
-      return;
-    }
-
-    if (route === 'transferencia') {
-      this.openModalTransferencia();
-      return;
-    }
-
-    if (route === 'revestimento') {
-      this.currentRoute = 'revestimento';
-      this.render();
-      return;
-    }
-
-    if (route === 'pintura') {
-      this.currentRoute = 'pintura';
-      this.render();
-      return;
-    }
-
-    if (route === 'transferencia-componente') {
-      this.currentRoute = 'transferencia-componente';
-      this.render();
-      return;
-    }
-
-    if (route === 'transferencia-spool') {
-      this.currentRoute = 'transferencia-spool';
-      this.views.transferenciaSpool.setProcesso(this.activeSpoolProcess);
-      this.render();
-      return;
-    }
-
-    if (route === 'nova-transferencia-spool') {
-      this.currentRoute = 'nova-transferencia-spool';
-      this.views.novaTransferencia.setTipo('spool');
-      this.views.novaTransferencia.setProcesso(this.activeSpoolProcess);
-      this.render();
-      return;
-    }
-
-    if (route === 'nova-transferencia') {
-      this.currentRoute = 'nova-transferencia';
-      this.views.novaTransferencia.setTipo('componente');
-      this.render();
-      return;
-    }
-
-    this.currentRoute = route;
-    this.render();
+  hideLoader() {
+    const el = document.getElementById('gate-loader');
+    if (!el) return;
+    const wait = Math.max(0, 350 - (Date.now() - (this.loaderAt || 0)));
+    setTimeout(() => {
+      el.classList.remove('is-in');
+      setTimeout(() => { el.remove(); document.documentElement.classList.remove('has-loader'); }, 340);
+    }, wait);
   }
 
-  getPillLabel(route) {
-    const SPOOL_PILL_MAP = {
-      'caldeiraria-revestimento': 'Caldeiraria',
-      'revestimento-pintura': 'Revestimento',
-      'pintura-faturamento': 'Pintura'
-    };
+  /* ------------------------------- telas ------------------------------- */
 
-    switch (route) {
-      case 'cadastro': return 'Cadastro';
-      case 'caldeiraria': return 'Caldeiraria';
-      case 'revestimento': return 'Revestimento';
-      case 'pintura': return 'Pintura';
-      case 'transferencia':
-      case 'transferencia-componente':
-      case 'nova-transferencia': return 'Transferência';
-      case 'nova-transferencia-spool':
-      case 'transferencia-spool':
-        return SPOOL_PILL_MAP[this.activeSpoolProcess] || 'Caldeiraria';
-      case 'validar-qrcode': return 'Validar QRCode';
-      default: return 'Rastreio de produtos';
+  resetChrome() {
+    document.querySelector('.demo-topbar')?.remove();
+    document.querySelector('.demo-ribbon')?.remove();
+    document.body.classList.remove('route-proposta', 'route-demo-shell', 'is-demo');
+    this.proposta.closePrintLightbox?.();
+    this.proposta.teardownScrollFab?.();
+    this.root.classList.remove('is-flush');
+  }
+
+  /** Home de acesso (nível 1). notice: 'expired' | 'left' | 'unavailable' | null */
+  showHome({ notice = null, resume = false } = {}) {
+    this.view = 'home';
+    this.hideLoader();
+    this.resetChrome();
+    this.proposta.releasePrints?.();
+    this.proposta.data = null;
+    this.proposta.dataSignature = '';
+    document.body.classList.add('route-home');
+    document.title = 'Acesso à proposta · MAXCODE42';
+    const header = document.getElementById('app-header');
+    if (header) { header.style.display = 'none'; header.innerHTML = ''; }
+    document.getElementById('modal-root')?.replaceChildren();
+    this.gate.render({ notice, resume });
+    window.scrollTo(0, 0);
+  }
+
+  /** Carrega o Demo App (protegido) via bundle autenticado: fetch + Authorization -> Blob -> import(). */
+  async loadRuntime() {
+    if (this.runtime) return this.runtime;
+    const source = await api.getDemoBundleSource();
+    const blobUrl = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+    let bundle;
+    try {
+      bundle = await import(blobUrl);
+    } finally {
+      URL.revokeObjectURL(blobUrl);
+    }
+    const load = bundle.default;
+    configurePropostaView({ lucide: load('components/icons.js').lucide });
+    this.runtime = { DemoApp: load('views/demo-app.js').DemoApp };
+    return this.runtime;
+  }
+
+  /** Após validar/sessão válida: carrega o código protegido e abre a proposta (ou o demo, se pedido). */
+  async enterAccess(target = 'proposta') {
+    this.showLoader(target === APP_DEMO ? 'Carregando demo…' : 'Carregando proposta…');
+    try {
+      await this.loadRuntime();
+    } catch (err) {
+      this.hideLoader();
+      if (err && err.status === 401) return; // handler já voltou à home (sessão expirada)
+      this.showHome({ notice: 'unavailable', resume: true });
+      return;
+    }
+    if (target === APP_DEMO) this.showDemo({ fromUrl: true });
+    else this.showProposta({ fromUrl: true });
+  }
+
+  async showProposta({ fromUrl = false } = {}) {
+    this.view = 'proposta';
+    if (!fromUrl) this.syncUrl('proposta', { push: true });
+    this.resetChrome();
+    document.body.classList.remove('route-home');
+    document.body.classList.add('is-demo', 'route-proposta');
+    const header = document.getElementById('app-header');
+    if (header) { header.style.display = 'none'; header.innerHTML = ''; }
+
+    const ribbon = document.createElement('div');
+    ribbon.className = 'demo-ribbon';
+    ribbon.setAttribute('role', 'note');
+    ribbon.setAttribute('aria-label', 'Ambiente de demonstração. Proposta comercial MAXCODE42 para Alvenius. Dados fictícios.');
+    ribbon.innerHTML = RIBBON_HTML;
+    document.body.appendChild(ribbon);
+
+    await this.proposta.render();
+    window.scrollTo({ top: 0 });
+    this.hideLoader();
+    if (this.view !== 'proposta') return;
+    const main = this.root.querySelector('main.proposal-container');
+    if (main) {
+      main.setAttribute('tabindex', '-1');
+      main.focus({ preventScroll: true });
     }
   }
 
-  render() {
-    // A faixa "Ambiente de demonstração" não aparece na proposta (somente nas demais rotas do app)
-    document.body.classList.toggle('route-proposta', this.currentRoute === 'proposta');
+  /** Demo App: primeiro o login mock (nível 2); logado, menu/projetos. */
+  showDemo({ fromUrl = false } = {}) {
+    if (!this.runtime) { this.enterAccess(APP_DEMO); return; }
+    this.view = 'demo';
+    this.syncUrl(APP_DEMO, { push: !fromUrl });
+    this.resetChrome();
+    this.proposta.releasePrints?.();
+    document.body.classList.remove('route-home');
+    document.body.classList.add('is-demo', 'route-demo-shell');
+    document.title = 'Rastreio de Produtos | Alvenius';
 
-    // Caso especial: View executiva da Proposta Comercial possui cabeçalho e action bar próprios
-    if (this.currentRoute === 'proposta') {
-      const headerEl = document.getElementById('app-header');
-      if (headerEl) headerEl.style.display = 'none';
-      this.views.proposta.render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
+    const bar = document.createElement('div');
+    bar.className = 'demo-topbar';
+    bar.innerHTML = `
+      <span class="demo-topbar__label"><i class="demo-topbar__dot" aria-hidden="true"></i>Ambiente de demonstração</span>
+      <button type="button" class="demo-topbar__exit" id="btn-sair-acesso-demo" aria-label="Sair do acesso" title="Sair do acesso">
+        <svg class="gate-ic" aria-hidden="true" focusable="false"><use href="#i-log-out"/></svg>Sair
+      </button>`;
+    document.getElementById('app').prepend(bar);
+    bar.querySelector('button').addEventListener('click', () => this.exitAccess());
 
-    const headerEl = document.getElementById('app-header');
-    if (headerEl) headerEl.style.display = '';
-
-    // 1. Atualiza Header
-    this.header.render({
-      user: this.currentUser,
-      activeRoute: this.currentRoute,
-      pillLabel: this.getPillLabel(this.currentRoute),
-      project: getProjectRef(getActiveProject())
-    });
-
-    // 2. Renderiza a View correspondente
-    if (this.currentRoute === 'login') {
-      this.views.login.render();
-    } else if (this.currentRoute === 'projetos') {
-      this.views.projetos.render();
-    } else if (this.currentRoute === 'menu') {
-      this.views.menu.render();
-    } else if (this.currentRoute === 'cadastro') {
-      this.views.cadastro.render();
-    } else if (this.currentRoute === 'caldeiraria') {
-      this.views.caldeiraria.render();
-    } else if (this.currentRoute === 'revestimento') {
-      this.views.revestimento.render();
-    } else if (this.currentRoute === 'pintura') {
-      this.views.pintura.render();
-    } else if (this.currentRoute === 'transferencia-componente') {
-      this.views.transferenciaComponente.render();
-    } else if (this.currentRoute === 'transferencia-spool') {
-      this.views.transferenciaSpool.render();
-    } else if (this.currentRoute === 'nova-transferencia' || this.currentRoute === 'nova-transferencia-spool') {
-      this.views.novaTransferencia.render();
-    }
-
-    // Scroll para o topo
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  renderGenericStageView(stageTitle, stageDescription) {
-    this.header.render({
-      user: this.currentUser,
-      activeRoute: this.currentRoute,
-      pillLabel: this.getPillLabel(this.currentRoute),
-      project: getProjectRef(getActiveProject())
-    });
-
-    const mainContainer = document.getElementById('app-view');
-    if (!mainContainer) return;
-
-    mainContainer.innerHTML = `
-      <div style="width: 100%; max-width: 1040px; margin: 0 auto;">
-        <div class="card">
-          <div class="card-header-strip">
-            <span class="card-header-title">${stageTitle}</span>
-          </div>
-          <div class="card-body" style="text-align: center; padding: 48px 24px;">
-            <div class="info-box" style="display: inline-flex; text-align: left; margin-bottom: 24px;">
-              ${lucide('info', { size: 18, strokeWidth: 2 })}
-              <span>${stageDescription}</span>
-            </div>
-            <h3 style="font-size: 20px; color: var(--color-navy); margin-bottom: 12px;">Etapa de Produção: ${stageTitle}</h3>
-            <p style="color: var(--color-text-muted); max-width: 600px; margin: 0 auto 28px auto;">
-              Utilize o leitor óptico de QRCode para registrar a entrada de spools liberados da Caldeiraria nesta bancada de trabalho.
-            </p>
-            <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
-              <button class="btn btn-primary btn-lg" id="btn-stage-scan-qrcode">
-                ${lucide('qr-code', { size: 20, strokeWidth: 2 })}
-                <span>Ler QRCode de Spool</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-
-    const btnScan = mainContainer.querySelector('#btn-stage-scan-qrcode');
-
-    if (btnScan) {
-      btnScan.addEventListener('click', () => {
-        this.openQrCodeScanner((code, spool) => {
-          toast.success(
-            `${stageTitle} Atualizado`,
-            `Spool ${code} registrado com sucesso na etapa de ${stageTitle.toLowerCase()}!`
-          );
-        });
+    if (!this.demo) {
+      this.demo = new this.runtime.DemoApp({
+        onBackToProposal: () => this.showProposta(),
+        onExitAccess: () => this.exitAccess()
       });
     }
+    this.demo.start();
+    requestAnimationFrame(() => this.hideLoader());
   }
 
-  openQrCodeScanner(onScanSuccess, mode = 'cadastro', processo = null) {
-    const actualProcesso = processo || this.activeSpoolProcess;
-    this.modalQrCode.open({
-      mode,
-      processo: actualProcesso,
-      onScan: (codeOrData, extra) => {
-        if (typeof onScanSuccess === 'function') {
-          onScanSuccess(codeOrData, extra);
-        }
-      },
-      onClose: (data) => {
-        if ((mode === 'transferencia-componente' || mode === 'transferencia-spool' || mode === 'transferencia') && data) {
-          if (typeof onScanSuccess === 'function') {
-            onScanSuccess(data);
-          }
-        }
-      }
-    });
-  }
-
-  /** Limpa o projeto ativo e retorna à home de projetos */
-  switchProject() {
-    clearActiveProject();
-    this.navigateTo('projetos');
-  }
-
-  openModalProjetos() {
-    this.modalProjetos.open({
-      projects: getProjects(),
-      onSelect: (project) => {
-        setActiveProject(project);
-        toast.success('Projeto Selecionado', `${project.nome} (${project.codigo})`);
-        this.navigateTo('menu');
-      }
-    });
-  }
-
-  openModalTransferencia() {
-    this.modalTransferencia.open({
-      onSelect: (tipo) => {
-        if (tipo === 'componente') {
-          this.navigateTo('transferencia-componente');
-          return;
-        }
-
-        if (tipo === 'spool') {
-          setTimeout(() => {
-            this.modalProcessoTransferencia.open({
-              onSelect: (processo) => {
-                this.activeSpoolProcess = processo || 'caldeiraria-revestimento';
-                sessionStorage.setItem('app_spool_process', this.activeSpoolProcess);
-                this.navigateTo('transferencia-spool', { processo: this.activeSpoolProcess });
-              }
-            });
-          }, 150);
-          return;
-        }
-      }
-    });
-  }
-
-  handleSpoolSelected(code) {
-    const spool = getSpoolByCode(code);
-    if (!spool) return;
-
-    this.modalTransferencia.open({
-      onSelect: (tipo) => {
-        if (tipo === 'componente') {
-          this.navigateTo('transferencia-componente');
-          return;
-        }
-
-        if (tipo === 'spool') {
-          setTimeout(() => {
-            this.modalProcessoTransferencia.open({
-              onSelect: (processo) => {
-                this.activeSpoolProcess = processo || 'caldeiraria-revestimento';
-                sessionStorage.setItem('app_spool_process', this.activeSpoolProcess);
-                this.navigateTo('transferencia-spool', { processo: this.activeSpoolProcess });
-              }
-            });
-          }, 150);
-          return;
-        }
-      }
-    });
+  /** "Sair do acesso": encerra nível 1 + nível 2 e volta à home. */
+  async exitAccess() {
+    await api.sair();
+    Object.keys(sessionStorage).filter((k) => k.startsWith('app_')).forEach((k) => sessionStorage.removeItem(k));
+    if (this.demo) this.demo.currentUser = null;
+    try { window.history.replaceState(null, '', `${this.baseUrl()}?route=proposta`); } catch { /* noop */ }
+    this.showHome({ notice: 'left' });
   }
 }
 
-// Inicializa a aplicação ao carregar o DOM
 document.addEventListener('DOMContentLoaded', () => {
-  if (DEMO_MODE) document.body.classList.add('is-demo');
-  const app = new App();
-  app.init();
+  new Shell().init();
 });
-

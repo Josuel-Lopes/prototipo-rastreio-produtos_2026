@@ -5,7 +5,8 @@
   "author": "Josuel Lopes",
   "license": "UNLICENSED",
   "scripts": {
-    "start": "node src/server/index.js"
+    "start": "node src/server/index.js",
+    "dev": "node --watch --env-file-if-exists=.env.development src/server/index.js"
   },
   "devDependencies": {
     "sharp": "^0.35.5"

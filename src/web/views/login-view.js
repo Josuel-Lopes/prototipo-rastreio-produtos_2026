@@ -17,7 +17,13 @@ export class LoginView {
 
     this.container.innerHTML = `
       <div class="view-login-container">
-        
+        ${this.options.onBackToProposal ? `
+        <div class="login-back-wrap">
+          <a class="login-back-link" href="#proposta" id="link-voltar-proposta">
+            ${lucide('arrow-left', { size: 16, strokeWidth: 2 })}<span>Voltar à proposta</span>
+          </a>
+        </div>` : ''}
+
         <!-- Card Central de Login -->
         <div class="login-card">
           <h2 class="login-card-title">Login</h2>
@@ -78,6 +84,14 @@ export class LoginView {
   }
 
   bindEvents() {
+    const back = this.container.querySelector('#link-voltar-proposta');
+    if (back) {
+      back.addEventListener('click', (e) => {
+        e.preventDefault();
+        this.options.onBackToProposal();
+      });
+    }
+
     const form = this.container.querySelector('#form-login');
     if (!form) return;
 

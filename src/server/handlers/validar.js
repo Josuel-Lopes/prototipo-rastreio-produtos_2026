@@ -44,14 +44,16 @@ async function validar(ctx, { config, repo, limiter }) {
     throw err;
   }
 
-  const companyOk = crypto.timingSafeEqual(digest(normalizeCompany(company)), expected.companyDigest);
+  const given = digest(normalizeCompany(company));
+  let companyOk = 0;
+  for (const d of expected.companyDigests) companyOk |= crypto.timingSafeEqual(given, d);
   const idOk = crypto.timingSafeEqual(digest(normalizeProposalId(proposalId)), expected.idDigest);
   if (!(companyOk & idOk)) return finish(error(401, 'Dados de acesso inválidos.'));
 
   const { token, claims } = issueToken(config, {
     pid: expected.pid,
     pv: expected.pv,
-    cn: expected.companyDigest.toString('hex').slice(0, 16),
+    cn: expected.companyDigests[0].toString('hex').slice(0, 16),
   });
   const expiresAt = new Date(claims.exp * 1000).toISOString();
 

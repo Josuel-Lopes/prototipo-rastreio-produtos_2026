@@ -1,6 +1,6 @@
 const fs = require('fs/promises');
 const path = require('path');
-const { normalizeCompany, normalizeProposalId, digest } = require('../auth/normalize');
+const { companyAliases, normalizeProposalId, digest } = require('../auth/normalize');
 const { RepositoryUnavailableError } = require('./proposal-repository');
 
 const PRINT_TYPES = {
@@ -27,7 +27,7 @@ function createJsonProposalRepository({ proposalsDir, fileName = 'proposta-templ
         digests: {
           pid: id,
           pv: String(json.meta.version ?? ''),
-          companyDigest: digest(normalizeCompany(company)),
+          companyDigests: companyAliases(company).map(digest),
           idDigest: digest(normalizeProposalId(id)),
         },
       };

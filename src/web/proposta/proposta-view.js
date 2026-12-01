@@ -5,23 +5,30 @@
  * catálogo de funcionalidades, quadro de investimento e impressão PDF (@media print).
  */
 
-import { lucide } from '../components/icons.js';
+import { api } from '../services/api-client.js';
 
-/** Caminho público do JSON da proposta (link para proposals/proposta-template.json). */
-export const PROPOSTA_DATA_URL = 'data/proposta-template.json';
+/**
+ * Ícones: `components/icons.js` pertence ao bundle protegido do demo; o shell injeta `lucide`
+ * (via configurePropostaView) após o acesso. Antes disso, nenhum ícone é renderizado.
+ */
+let lucide = () => '';
+export function configurePropostaView({ lucide: iconFn } = {}) {
+  if (typeof iconFn === 'function') lucide = iconFn;
+}
 
-/** Prints anotados: `proposals/prints/...` é servido via link `data/prints/...`. */
+/** Prints anotados: `proposals/prints/...` (JSON) -> caminho relativo de `GET /api/proposta/prints/*`. */
 const PRINTS_SOURCE_PREFIX = 'proposals/prints/';
-const PRINTS_PUBLIC_PREFIX = 'data/prints/';
 
-/** Resolve o caminho do print (JSON) para a URL pública servida pela web. */
+/** Resolve o caminho do print (JSON) para o caminho relativo servido pela API (identidade do print). */
 const resolvePrintSrc = (path) => {
   if (!path) return '';
   const clean = String(path).replace(/^\.?\//, '');
-  return clean.startsWith(PRINTS_SOURCE_PREFIX)
-    ? PRINTS_PUBLIC_PREFIX + clean.slice(PRINTS_SOURCE_PREFIX.length)
-    : clean;
+  return clean.startsWith(PRINTS_SOURCE_PREFIX) ? clean.slice(PRINTS_SOURCE_PREFIX.length) : clean;
 };
+
+/** Pixel transparente: o <img> só recebe o blob: depois do fetch autenticado (img não envia Authorization). */
+const PRINT_PLACEHOLDER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+const printImgAttrs = (rel) => `src="${PRINT_PLACEHOLDER}" data-print-src="${rel}"`;
 
 const PRINT_LEGEND_TYPES = {
   novo: 'Novo',
@@ -284,6 +291,7 @@ export class PropostaView {
       this.container.innerHTML = this.renderShell(data, this.renderBody(data));
     } catch (err) {
       if (token !== this.renderToken) return;
+      if (err && err.status === 401) return; // sessão expirada: o shell volta à home
       console.error('[proposta] Falha ao carregar dados da proposta:', err);
       this.container.innerHTML = this.renderShell(null, this.renderError());
     }
@@ -292,6 +300,8 @@ export class PropostaView {
 
   /** Exibe a versão (meta.version) na barra fixa do rodapé enquanto a rota é a proposta. */
   updateRibbonVersion(data) {
+    const idEl = document.querySelector('[data-ribbon-id]');
+    if (idEl && data?.meta?.id) idEl.textContent = data.meta.id;
     const wrap = document.querySelector('[data-ribbon-version]');
     const text = document.querySelector('[data-ribbon-version-text]');
     if (!wrap || !text) return;
@@ -301,14 +311,48 @@ export class PropostaView {
   }
 
   async loadData() {
-    const url = `${PROPOSTA_DATA_URL}?t=${Date.now()}`;
-    const res = await fetch(url, { cache: 'no-store', headers: { Accept: 'application/json' } });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const signature = await res.text();
-    const data = JSON.parse(signature);
+    const text = await api.getPropostaText();
+    const data = JSON.parse(text);
     if (!data || typeof data !== 'object' || !data.meta) throw new Error('JSON da proposta inválido');
     this.updateRibbonVersion(data);
-    return { data, signature };
+    return { data, signature: text };
+  }
+
+  /* ------------------------ Prints (fetch autenticado + blob:) ------------------------ */
+
+  /** Resolve (com cache) o blob: URL de um print servido por GET /api/proposta/prints/*. */
+  getPrintUrl(rel) {
+    if (!rel) return Promise.resolve('');
+    if (!this.printCache) this.printCache = new Map();
+    if (!this.printCache.has(rel)) {
+      const p = api.getPrintBlob(rel).then((blob) => URL.createObjectURL(blob)).catch(() => '');
+      this.printCache.set(rel, p);
+      p.then((url) => { if (!url) this.printCache.delete(rel); });
+    }
+    return this.printCache.get(rel);
+  }
+
+  /** Substitui o placeholder dos <img data-print-src> pelo blob: URL (até 4 requisições simultâneas). */
+  hydratePrints() {
+    const pending = [...this.container.querySelectorAll('img[data-print-src]:not([data-print-ready])')];
+    pending.forEach((img) => img.setAttribute('data-print-ready', '1'));
+    let i = 0;
+    const worker = async () => {
+      while (i < pending.length) {
+        const img = pending[i++];
+        const url = await this.getPrintUrl(img.getAttribute('data-print-src'));
+        if (url && img.isConnected) img.src = url;
+      }
+    };
+    this.hydrating = Promise.all([worker(), worker(), worker(), worker()]).then(() => {});
+    return this.hydrating;
+  }
+
+  /** Libera os blob: URLs (ao encerrar o acesso). */
+  releasePrints() {
+    if (!this.printCache) return;
+    this.printCache.forEach((p) => p.then((url) => url && URL.revokeObjectURL(url)));
+    this.printCache.clear();
   }
 
   /* ----------------------------- Estrutura geral ---------------------------- */
@@ -361,7 +405,7 @@ export class PropostaView {
             ${this.renderBarBrand(tag)}
           </div>
           <div class="proposal-bar-right">
-            <a class="proposal-bar-link" id="btn-back-menu" href="./" data-bar-home title="Acessar demo app" aria-label="Acessar demo app"><span class="proposal-bar-link-text">Acessar demo app</span><span class="proposal-bar-link-icon" aria-hidden="true">${lucide('external-link', { size: 16, strokeWidth: 2.2 })}</span></a>
+            <a class="proposal-bar-link" id="btn-back-menu" href="?route=app-demo" data-bar-home title="Acessar demo app" aria-label="Acessar demo app"><span class="proposal-bar-link-text">Acessar demo app</span><span class="proposal-bar-link-icon" aria-hidden="true">${lucide('external-link', { size: 16, strokeWidth: 2.2 })}</span></a>
             ${this.renderViewSwitch(data)}
             <button class="btn-save-pdf" id="btn-save-pdf" title="Gerar e salvar proposta em formato PDF A4" aria-label="Salvar Proposta em PDF" ${data ? '' : 'disabled'}>
               ${lucide('printer', { size: 18, strokeWidth: 2 })}
@@ -369,6 +413,7 @@ export class PropostaView {
               <span class="btn-label-short" aria-hidden="true">Salvar PDF</span>
               <span class="btn-label-tiny" aria-hidden="true">PDF</span>
             </button>
+            <button type="button" class="proposal-bar-link proposal-bar-exit" id="btn-sair-acesso" data-sair-acesso aria-label="Sair do acesso" title="Sair do acesso"><span class="proposal-bar-link-icon" aria-hidden="true">${lucide('log-out', { size: 16, strokeWidth: 2.2 })}</span><span class="proposal-bar-link-text">Sair</span></button>
           </div>
         </header>
 
@@ -480,7 +525,7 @@ export class PropostaView {
    */
   renderBarBrand(tag) {
     return `
-            <a class="proposal-bar-logo" href="./" data-bar-home title="Acessar demo app" aria-label="MAXCODE42 - Acessar demo app">
+            <a class="proposal-bar-logo" href="?route=app-demo" data-bar-home title="Acessar demo app" aria-label="MAXCODE42 - Acessar demo app">
               <picture>
                 <source media="(max-width: 767px)" srcset="assets/icon-maxcode42.png" width="28" height="28">
                 <img src="assets/logo-maxcode42-horizontal.png" alt="MAXCODE42" class="proposal-bar-logo-img" width="134" height="38" decoding="async">
@@ -1641,7 +1686,7 @@ export class PropostaView {
           ${visuals.map(v => `
             <figure class="mockup-item">
               ${v.src ? `
-                <img class="mockup-item-img" src="${t(resolvePrintSrc(v.src))}" alt="${t(v.caption)}" loading="lazy" decoding="async">
+                <img class="mockup-item-img" ${printImgAttrs(t(resolvePrintSrc(v.src)))} alt="${t(v.caption)}" loading="lazy" decoding="async">
               ` : `
                 <div class="mockup-placeholder" aria-hidden="true">
                   ${this.renderVisualIcon(v.type)}
@@ -1752,14 +1797,14 @@ export class PropostaView {
       <figure class="print-item ${isMobileMain ? 'is-mobile-only' : ''}" id="print-${t(feature.id)}-${t(pr.id || number)}">
         <div class="print-item-media">
           ${openBtn(main, `print-item-open-main ${isMobileMain ? 'is-mobile' : 'print-item-open-desktop'}`, `
-            <img class="print-item-img ${isMobileMain ? 'is-mobile' : ''}" src="${t(main.src)}" alt="${title} - versão ${t(main.label.toLowerCase())} com anotações"
+            <img class="print-item-img ${isMobileMain ? 'is-mobile' : ''}" ${printImgAttrs(t(main.src))} alt="${title} - versão ${t(main.label.toLowerCase())} com anotações"
               ${isMobileMain ? '' : 'width="1726" height="768"'} loading="lazy" decoding="async">
             <span class="print-item-zoom" aria-hidden="true">${lucide('search', { size: 14, strokeWidth: 2.2 })} Ampliar</span>
           `)}
           ${thumbs.length ? `
             <div class="print-item-thumbs">
               ${thumbs.map(v => openBtn(v, 'print-item-open-mobile', `
-                <img class="print-item-thumb" src="${t(v.src)}" alt="${title} - versão ${t(v.label.toLowerCase())} com anotações" loading="lazy" decoding="async">
+                <img class="print-item-thumb" ${printImgAttrs(t(v.src))} alt="${title} - versão ${t(v.label.toLowerCase())} com anotações" loading="lazy" decoding="async">
                 <span class="print-item-thumb-label">${t(v.label)}</span>
               `)).join('')}
             </div>
@@ -1819,7 +1864,12 @@ export class PropostaView {
     const img = box.querySelector('.print-lightbox-img');
     const setDevice = (key) => {
       const view = views.find(v => v.key === key) || views[0];
-      img.src = view.src;
+      img.src = PRINT_PLACEHOLDER;
+      const wanted = view.src;
+      this.getPrintUrl(wanted).then((url) => {
+        if (url && this.lightbox && this.lightbox.box === box && setDevice.current === view.key) img.src = url;
+      });
+      setDevice.current = view.key;
       img.alt = `${title} - versão ${view.label.toLowerCase()} com anotações`;
       box.classList.toggle('is-mobile', view.key !== 'desktop');
       box.querySelectorAll('.print-lightbox-tab').forEach(tab => {
@@ -1853,7 +1903,8 @@ export class PropostaView {
   }
 
   /** Antes de imprimir: força o carregamento das imagens lazy (senão saem em branco no PDF). */
-  loadPrintImages() {
+  async loadPrintImages() {
+    await this.hydratePrints();
     const imgs = [...this.container.querySelectorAll('img')];
     imgs.forEach(img => { if (img.loading === 'lazy') img.loading = 'eager'; });
     const wait = (img) => (img.complete ? Promise.resolve() : new Promise(res => {
@@ -2828,6 +2879,7 @@ export class PropostaView {
   /* --------------------------------- Eventos -------------------------------- */
 
   bindEvents() {
+    this.hydratePrints();
     this.loadPrintHeader();
     // 0. Fallback de iniciais "JL" caso a foto do GitHub não carregue
     this.container.querySelectorAll('.dev-avatar-img, .sum-avatar-img').forEach(img => {
@@ -2923,14 +2975,14 @@ export class PropostaView {
       link.addEventListener('click', (e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
         e.preventDefault();
-        if (typeof this.options.onNavigate === 'function') {
-          const savedUser = sessionStorage.getItem('app_user');
-          let hasUser = false;
-          try {
-            hasUser = savedUser && JSON.parse(savedUser)?.isLoggedIn;
-          } catch (err) {}
-          this.options.onNavigate(hasUser ? 'menu' : 'login');
-        }
+        if (typeof this.options.onNavigate === 'function') this.options.onNavigate('app-demo');
+      });
+    });
+
+    // 3.00 Sair do acesso (encerra nível 1 + nível 2; o shell chama /api/acesso/sair)
+    this.container.querySelectorAll('[data-sair-acesso]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (typeof this.options.onExitAccess === 'function') this.options.onExitAccess();
       });
     });
 
