@@ -347,7 +347,7 @@ export class PropostaView {
     if (!sv || sv.enabled === false) return '';
     const mode = this.getViewMode(data);
     const opt = (key, label, icon) => `<button type="button" class="view-switch-btn" data-view-mode="${key}" aria-pressed="${mode === key ? 'true' : 'false'}" aria-label="${t(label)}" title="${t(label)}"><span class="view-switch-icon" aria-hidden="true">${lucide(icon, { size: 16, strokeWidth: 2.2 })}</span><span class="view-switch-text">${t(label)}</span></button>`;
-    return `<div class="view-switch" role="group" aria-label="Modo de visualização da proposta">${opt('resumido', sv.label || 'Resumido', 'layout-list')}${opt('detalhado', sv.detailedLabel || 'Detalhado', 'file-text')}</div>`;
+    return `<div class="view-switch" role="group" aria-label="Modo de visualização da proposta">${opt('resumido', sv.label || 'Resumido', 'file-text')}${opt('detalhado', sv.detailedLabel || 'Detalhado', 'layout-list')}</div>`;
   }
 
   renderShell(data, content) {
@@ -358,17 +358,7 @@ export class PropostaView {
       <div class="view-proposta-wrapper ${summary ? 'is-summary' : ''}">
         <header class="proposal-action-bar no-print" role="region" aria-label="Ações Rápidas da Proposta">
           <div class="proposal-bar-left">
-            <a class="proposal-bar-logo" href="./" data-bar-home title="Acessar demo app" aria-label="MAXCODE42 - Acessar demo app">
-              <picture>
-                <source media="(max-width: 767px)" srcset="assets/icon-maxcode42.png" width="28" height="28">
-                <img src="assets/logo-maxcode42-horizontal.png" alt="MAXCODE42" class="proposal-bar-logo-img" width="134" height="38" decoding="async">
-              </picture>
-            </a>
-            <span class="proposal-bar-divider" aria-hidden="true"></span>
-            <span class="proposal-bar-tag" title="${tag}">
-              ${lucide('file-text', { size: 14, strokeWidth: 2 })}
-              <span class="proposal-bar-tag-text">${tag}</span>
-            </span>
+            ${this.renderBarBrand(tag)}
           </div>
           <div class="proposal-bar-right">
             <a class="proposal-bar-link" id="btn-back-menu" href="./" data-bar-home title="Acessar demo app" aria-label="Acessar demo app"><span class="proposal-bar-link-text">Acessar demo app</span><span class="proposal-bar-link-icon" aria-hidden="true">${lucide('external-link', { size: 16, strokeWidth: 2.2 })}</span></a>
@@ -390,6 +380,8 @@ export class PropostaView {
             ${content}
           </main>
         </div>
+        ${data ? this.renderPrintFooterStyle(id, data.meta.version) : ''}
+        ${data ? `<style data-print-header>${this.buildPrintHeaderCss(tag)}</style>` : ''}
 
         ${data && !summary ? '<div class="proposal-toc-overlays no-print" data-toc-slot="overlays"></div>' : ''}
 
@@ -409,12 +401,96 @@ export class PropostaView {
             <span class="demo-print-watermark__line">${id} · Versão ${t(data.meta.version)}</span>
             <span class="demo-print-watermark__brand"><img src="assets/logo-maxcode42-horizontal.png" alt="" class="demo-print-watermark__logo" decoding="async"></span>
           </div>
-          <div class="demo-print-footer print-only" aria-hidden="true">
-            Ambiente de demonstração · Proposta comercial ${id} · v${t(data.meta.version)} · MAXCODE42 → Alvenius
-          </div>
         ` : ''}
       </div>
     `;
+  }
+
+  /**
+   * Rodapé de impressão via @page margin boxes (Chrome 131+): texto no centro e "Página X de Y" à direita.
+   * Margin boxes não leem o DOM, então o texto é injetado aqui em um <style> (descartado a cada render).
+   */
+  renderPrintFooterStyle(id, version) {
+    const css = (v) => String(v ?? '').replace(/[^\p{L}\p{N} .,_\-·→]/gu, '');
+    const text = `Proposta comercial ${css(id)} · v${css(version)} · MAXCODE42 → Alvenius`;
+    // Traço por BORDA (imprime mesmo com "Gráficos de plano de fundo" desmarcado): topo dos 3 boxes (30+130+30mm = 190mm),
+    // deslocado 7mm abaixo da área útil via margin-top do margin box
+    const line = 'margin-top: 7mm; border-top: 0.2mm solid #D5DAE0;';
+    const txt = "font: 400 7.5pt/1.2 -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; color: #5B6670; padding-top: 1.5mm; vertical-align: top; white-space: nowrap;";
+    return `<style data-print-footer>
+      @media print {
+        @page {
+          margin: 28mm 10mm 22mm 10mm;
+          @bottom-left { content: ""; width: 30mm; ${line} }
+          @bottom-center { content: "${text}"; width: 130mm; ${txt} ${line} }
+          @bottom-right { content: "Página " counter(page) " de " counter(pages); width: 30mm; text-align: right; ${txt} ${line} }
+        }
+      }
+    </style>`;
+  }
+
+  /**
+   * Header do PDF via @page @top-center com UMA imagem SVG (data URI) contendo barra navy, logo, divisória e tag.
+   * Imagem (não background) imprime mesmo com "Gráficos de plano de fundo" desmarcado.
+   * O logo é embutido em base64 (SVG-as-image não carrega recursos externos); até carregar, usa só o texto.
+   */
+  buildPrintHeaderCss(tag, logoDataUri = '') {
+    const esc = (v) => String(v ?? '').replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c]));
+    const textW = Math.min(String(tag).length * 1.5, 140);
+    const pillW = 3.5 + 1.2 + textW + 4.8;
+    const logo = logoDataUri
+      ? `<image x="5" y="2.5" width="24.7" height="7" preserveAspectRatio="xMidYMid meet" href="${logoDataUri}"/>`
+      : `<text x="5" y="7" font-size="3.4" font-weight="800" fill="#FFFFFF" font-family="Arial, sans-serif">MAXCODE42</text>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="190mm" height="12mm" viewBox="0 0 190 12">`
+      + `<rect x="0" y="0" width="190" height="12" fill="#0B2545"/>`
+      + `<rect x="0" y="11.5" width="190" height="0.5" fill="#1F4FD8"/>`
+      + logo
+      + `<rect x="32.7" y="3.75" width="0.26" height="4.5" fill="#4F6279"/>`
+      + `<rect x="35.96" y="3.2" width="${pillW.toFixed(2)}" height="5.6" rx="2.8" fill="#283F5B"/>`
+      + `<svg x="38.36" y="4.25" width="3.5" height="3.5" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>`
+      + `<text x="43.06" y="6.95" font-size="2.82" font-weight="600" fill="#FFFFFF" font-family="Arial, sans-serif" textLength="${textW.toFixed(2)}" lengthAdjust="spacingAndGlyphs">${esc(tag)}</text>`
+      + `</svg>`;
+    const uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    return `@media print { @page { @top-center { content: url("${uri}"); width: 190mm; height: 12mm; margin: 0; padding: 0 0 8mm 0; vertical-align: top; border: 0; } } }`;
+  }
+
+  /** Embute o logo real no header do PDF (async; aguardado em loadPrintImages). */
+  async loadPrintHeader() {
+    const style = this.container?.querySelector('style[data-print-header]');
+    if (!style || style.dataset.logoReady) return;
+    try {
+      const res = await fetch('assets/logo-maxcode42-horizontal.png');
+      const bmp = await createImageBitmap(await res.blob());
+      // Reduz para ~372×105 (3× o tamanho impresso) para manter a data URI leve
+      const cv = document.createElement('canvas');
+      cv.width = 372; cv.height = Math.round(372 * bmp.height / bmp.width);
+      cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+      const uri = cv.toDataURL('image/png');
+      const tag = this.data?.meta?.id ? `Proposta Comercial ${this.data.meta.id} · Alvenius` : 'Proposta Comercial · Alvenius';
+      style.textContent = this.buildPrintHeaderCss(tag, uri);
+      // Pré-decodifica o SVG do header (evita logo em branco no PDF)
+      const warm = new Image(); warm.src = style.textContent.match(/url\("([^"]+)"\)/)?.[1] || ''; await warm.decode().catch(() => {});
+      style.dataset.logoReady = '1';
+    } catch { /* mantém fallback em texto */ }
+  }
+
+  /**
+   * Marca da barra superior (logo + divisória + tag do documento), compartilhada entre a action bar (tela)
+   * (o header do PDF é gerado por buildPrintHeaderCss).
+   */
+  renderBarBrand(tag) {
+    return `
+            <a class="proposal-bar-logo" href="./" data-bar-home title="Acessar demo app" aria-label="MAXCODE42 - Acessar demo app">
+              <picture>
+                <source media="(max-width: 767px)" srcset="assets/icon-maxcode42.png" width="28" height="28">
+                <img src="assets/logo-maxcode42-horizontal.png" alt="MAXCODE42" class="proposal-bar-logo-img" width="134" height="38" decoding="async">
+              </picture>
+            </a>
+            <span class="proposal-bar-divider" aria-hidden="true"></span>
+            <span class="proposal-bar-tag" title="${tag}">
+              ${lucide('file-text', { size: 14, strokeWidth: 2 })}
+              <span class="proposal-bar-tag-text">${tag}</span>
+            </span>`;
   }
 
   renderLoading() {
@@ -793,7 +869,7 @@ export class PropostaView {
     return `
       <article class="proposal-sheet">
 
-        <aside class="proposal-scope-notice no-print" role="note">
+        <aside class="proposal-scope-notice" role="note">
           ${lucide('info', { size: 20, strokeWidth: 2, className: 'flex-shrink-0' })}
           <div>
             <strong>Nota de Escopo:</strong> Esta página interna é um utilitário de visualização e apoio comercial interno do sistema.
@@ -1778,12 +1854,19 @@ export class PropostaView {
 
   /** Antes de imprimir: força o carregamento das imagens lazy (senão saem em branco no PDF). */
   loadPrintImages() {
-    const imgs = [...this.container.querySelectorAll('.print-item img, .mockup-item-img')];
-    imgs.forEach(img => { img.loading = 'eager'; });
-    return Promise.all(imgs.map(img => (img.complete ? Promise.resolve() : new Promise(res => {
+    const imgs = [...this.container.querySelectorAll('img')];
+    imgs.forEach(img => { if (img.loading === 'lazy') img.loading = 'eager'; });
+    const wait = (img) => (img.complete ? Promise.resolve() : new Promise(res => {
       img.addEventListener('load', res, { once: true });
       img.addEventListener('error', res, { once: true });
-    }))));
+    }));
+    // Avatar remoto (GitHub): se falhar, remove a <img> e fica o fallback "JL"
+    imgs.filter(img => img.matches('.dev-avatar-img, .sum-avatar-img')).forEach(img => {
+      if (img.complete && img.naturalWidth === 0) img.remove();
+      else img.addEventListener('error', () => img.remove(), { once: true });
+    });
+    const timeout = new Promise(res => setTimeout(res, 5000));
+    return Promise.race([Promise.all([...imgs.map(wait), this.loadPrintHeader()]), timeout]);
   }
 
   renderVisualIcon(type) {
@@ -2108,7 +2191,7 @@ export class PropostaView {
   renderSeeInvestment(d) {
     const total = this.getInvestmentTotalLabel(d);
     return `
-      <a class="btn-see-investment no-print" href="?route=proposta&topico=topico-investimento" data-toc-target="topico-investimento" aria-label="Detalhes do investimento${total ? `: ${total}` : ''}">
+      <a class="btn-see-investment" href="?route=proposta&topico=topico-investimento" data-toc-target="topico-investimento" aria-label="Detalhes do investimento${total ? `: ${total}` : ''}">
         ${lucide('receipt-dollar', { size: 16, strokeWidth: 2 })}
         <span>Detalhes do investimento</span>
         ${total ? `<strong>${total}</strong>` : ''}
@@ -2745,6 +2828,7 @@ export class PropostaView {
   /* --------------------------------- Eventos -------------------------------- */
 
   bindEvents() {
+    this.loadPrintHeader();
     // 0. Fallback de iniciais "JL" caso a foto do GitHub não carregue
     this.container.querySelectorAll('.dev-avatar-img, .sum-avatar-img').forEach(img => {
       const fallback = () => img.remove();
