@@ -26,6 +26,8 @@ function root() {
 function show(type, title, message, duration = 3800) {
   const el = document.createElement('div');
   el.className = `toast toast-${type}`;
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-live', 'polite');
   const icon = document.createElement('div');
   icon.className = 'toast-icon';
   icon.innerHTML = svg(type);
@@ -53,7 +55,17 @@ function show(type, title, message, duration = 3800) {
   close.addEventListener('click', dismiss);
   el.append(icon, content, close);
   root().appendChild(el);
-  if (duration > 0) setTimeout(dismiss, duration);
+  if (duration > 0) { // pausa ao hover/foco; retoma com o tempo restante (mín. 1,5s)
+    let left = duration;
+    let started = Date.now();
+    let timer = setTimeout(dismiss, left);
+    const pause = () => { clearTimeout(timer); left = Math.max(1500, left - (Date.now() - started)); };
+    const resume = () => { started = Date.now(); clearTimeout(timer); timer = setTimeout(dismiss, left); };
+    el.addEventListener('mouseenter', pause);
+    el.addEventListener('mouseleave', resume);
+    el.addEventListener('focusin', pause);
+    el.addEventListener('focusout', resume);
+  }
 }
 
 export const shellToast = {

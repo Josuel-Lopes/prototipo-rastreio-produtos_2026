@@ -17,7 +17,7 @@ const MSG = {
   invalid: 'Não foi possível validar o acesso. Verifique os dados informados.',
   expired: 'Seu acesso expirou. Informe os dados novamente para continuar.',
   unavailable: MSG_UNAVAILABLE,
-  leave: 'Você saiu do acesso.'
+  leave: 'Você saiu do acesso à proposta.'
 };
 
 const ic = (name, cls = '') => `<svg class="gate-ic ${cls}" aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`;
@@ -166,7 +166,7 @@ export class GateView {
     if (notice === 'expired') {
       this.notify('info', MSG.expired);
     } else if (notice === 'left') {
-      this.toast.success('Acesso encerrado', MSG.leave);
+      this.toast.success('Acesso encerrado', MSG.leave, Math.max(6500, 70 * MSG.leave.length + 3000));
     } else if (notice === 'unavailable') {
       this.setUnavailable(MSG.unavailable);
     }

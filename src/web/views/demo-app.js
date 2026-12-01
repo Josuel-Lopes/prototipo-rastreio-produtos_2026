@@ -189,7 +189,7 @@ export class DemoApp {
     sessionStorage.removeItem('app_current_route');
     sessionStorage.removeItem('app_scroll_y');
     clearActiveProject();
-    toast.info('Sessão Encerrada', 'Você saiu do sistema com segurança.');
+    toast.info('Sessão encerrada', 'Você saiu do Demo App.', Math.max(6500, 70 * 'Você saiu do Demo App.'.length + 3000));
     this.navigateTo('login');
   }
 
