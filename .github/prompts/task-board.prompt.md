@@ -17,3 +17,5 @@ Criar, atualizar estado, excluir e ler tarefas é feito somente por você, via r
 - Instruções detalhadas em `_docs/jobs/INSTRUCTIONS.md`.
 
 O `spool-management-by-project-task-board` pode atuar na branch corrente sem criar branch dedicada ou usar `git worktree`; apresente diff/evidências e aguarde aceite explícito antes de concluir.
+
+Memória em todo commit: todo commit deve incluir a atualização de `memory/index.json` (decisões duráveis da entrega, `version` e `lastUpdated`) no mesmo commit; se não houver decisão nova, registrar explicitamente que não houve alteração. Antes de trocar de branch/`pull`, `memory/index.json` não pode ficar sem commit. A atualização é feita pelo agente de commit, a pedido do orquestrador.

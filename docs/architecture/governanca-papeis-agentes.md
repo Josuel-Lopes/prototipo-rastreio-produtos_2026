@@ -63,4 +63,5 @@ Cada diretório e tipo de artefato possui um único agente responsável ("Owner"
 - **Proibição de Merge Local na Main:** É expressamente proibido realizar qualquer operação de `merge` ou integração diretamente na branch `main` no ambiente local.
 - **Integração Exclusiva via Pull Request:** Toda e qualquer integração de código de branches de features/ajustes deve ser realizada exclusivamente via Pull Request no GitHub, após entrega de diff/evidências e aprovação explícita do usuário.
 - **Função da Branch `main` Local:** A branch `main` local serve estritamente para leitura e sincronização via `pull`/`fetch`, nunca para consolidação manual ou merge local.
+- **Memória em Todo Commit:** Todo commit deve incluir a atualização de `memory/index.json` (decisões duráveis da entrega, `version` e `lastUpdated`) no mesmo commit; se não houver decisão nova, registrar explicitamente que não houve alteração. Antes de trocar de branch/`pull`, `memory/index.json` não pode ficar sem commit. A atualização é feita pelo agente de commit (git/general-purpose), a pedido do orquestrador.
 
