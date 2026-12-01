@@ -523,8 +523,8 @@ export class PropostaView {
             ${this.renderBarBrand(tag)}
           </div>
           <div class="proposal-bar-right">
-            <a class="proposal-bar-link" id="btn-back-menu" href="?route=app-demo" data-bar-home title="Acessar demo app" aria-label="Acessar demo app"><span class="proposal-bar-link-text">Acessar demo app</span><span class="proposal-bar-link-icon" aria-hidden="true">${lucide('external-link', { size: 16, strokeWidth: 2.2 })}</span></a>
             ${this.renderViewSwitch(data)}
+            <a class="proposal-bar-link" id="btn-back-menu" href="?route=app-demo" data-bar-home title="Acessar demo app" aria-label="Acessar demo app"><span class="proposal-bar-link-icon" aria-hidden="true">${lucide('monitor-play', { size: 16, strokeWidth: 2.2 })}</span><span class="proposal-bar-link-text">Acessar demo app</span></a>
             <button type="button" class="proposal-bar-link proposal-bar-share" id="btn-share-link" title="Compartilhar link de acesso" aria-label="Compartilhar link de acesso"><span class="proposal-bar-link-icon" aria-hidden="true">${lucide('share-2', { size: 16, strokeWidth: 2.2 })}</span><span class="proposal-bar-link-text">Compartilhar link</span></button>
             <button type="button" class="proposal-bar-link proposal-bar-exit" id="btn-sair-acesso" data-sair-acesso aria-label="Sair do acesso" title="Sair do acesso"><span class="proposal-bar-link-icon" aria-hidden="true">${lucide('log-out', { size: 16, strokeWidth: 2.2 })}</span><span class="proposal-bar-link-text">Sair</span></button>
           </div>
