@@ -4854,14 +4854,77 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
   .proposal-bar-divider { display: none !important; }
 }
 
-/* Link "Acessar demo app": texto no desktop; no mobile estreito só ícone */
-.proposal-bar-link { display: inline-flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
-.proposal-bar-link-icon { display: inline-flex; align-items: center; flex: 0 0 auto; }
-@media screen and (max-width: 480px) {
-  .proposal-bar-link-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
-  .proposal-bar-link-icon { display: inline-flex; }
-  .proposal-bar-link { min-width: 36px; min-height: 36px; justify-content: center; border: 1px solid rgba(255, 255, 255, 0.25); }
+/* Botões do header da proposta: UM conjunto de tokens/classe (.proposal-bar-link) para
+   "Acessar demo app", "Compartilhar link" e "Sair"; o seletor de visão usa os mesmos tokens de altura/borda/raio/fonte.
+   Idêntico em resumido/detalhado e desktop/mobile (≤480px: só ícone, mesma altura). */
+.proposal-action-bar {
+  --bar-btn-h: 40px;
+  --bar-btn-px: 14px;
+  --bar-btn-gap: 8px;
+  --bar-btn-fs: 13px;
+  --bar-btn-fw: 600;
+  --bar-btn-ls: 0.04em;
+  --bar-btn-radius: 8px;
+  --bar-btn-border: 1px solid rgba(255, 255, 255, 0.25);
+  --bar-btn-icon: 16px;
 }
+.proposal-action-bar .proposal-bar-link {
+  box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: var(--bar-btn-gap);
+  height: var(--bar-btn-h); min-height: var(--bar-btn-h);
+  padding: 0 var(--bar-btn-px);
+  font: inherit; font-size: var(--bar-btn-fs); font-weight: var(--bar-btn-fw); line-height: 1;
+  text-transform: uppercase; letter-spacing: var(--bar-btn-ls); white-space: nowrap; text-decoration: none;
+  color: #E0E7FF; background: transparent; cursor: pointer;
+  border: var(--bar-btn-border); border-radius: var(--bar-btn-radius);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.proposal-action-bar .proposal-bar-link:hover { background: rgba(255, 255, 255, 0.12); color: #FFFFFF; text-decoration: none; }
+.proposal-action-bar .proposal-bar-link:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+.proposal-action-bar .proposal-bar-link-icon { display: inline-flex; align-items: center; flex: 0 0 auto; }
+.proposal-action-bar .proposal-bar-link-icon svg { width: var(--bar-btn-icon); height: var(--bar-btn-icon); }
+.proposal-action-bar .view-switch { box-sizing: border-box; height: var(--bar-btn-h); padding: 3px; border-radius: var(--bar-btn-radius); border: var(--bar-btn-border); align-items: stretch; }
+.proposal-action-bar .view-switch-btn {
+  min-height: 0; padding: 0 12px; gap: var(--bar-btn-gap);
+  font-size: var(--bar-btn-fs); font-weight: var(--bar-btn-fw); letter-spacing: var(--bar-btn-ls); text-transform: uppercase; line-height: 1;
+  border-radius: calc(var(--bar-btn-radius) - 3px);
+}
+.proposal-action-bar .view-switch-icon svg { width: var(--bar-btn-icon); height: var(--bar-btn-icon); }
+@media screen and (max-width: 480px) {
+  .proposal-action-bar { --bar-btn-px: 0px; }
+  .proposal-action-bar .proposal-bar-link { min-width: var(--bar-btn-h); }
+  .proposal-action-bar .proposal-bar-link-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  .proposal-action-bar .view-switch-btn { min-width: 34px; padding: 0 6px; }
+}
+
+/* Botão flutuante "Salvar PDF" (FAB): fixo no canto inferior direito da viewport, acima da faixa demo; só em tela.
+   ≥768px: reserva uma calha à direita do layout (FAB ícone+rótulo empilhados) para nunca cobrir cards/texto. */
+.btn-save-pdf--fab {
+  position: fixed;
+  right: var(--fab-right, 20px); /* alinhado à borda direita do card (.proposal-sheet) via alignFab() */
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 60;
+  min-height: 48px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(11, 37, 69, 0.32);
+}
+.btn-save-pdf--fab:hover, .btn-save-pdf--fab:active { transform: translateY(-50%); }
+.btn-save-pdf--fab .btn-label-full { display: inline; }
+.btn-save-pdf--fab:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 2px; box-shadow: 0 0 0 5px var(--prop-royal), 0 6px 18px rgba(11, 37, 69, 0.32); }
+@media screen {
+  .view-proposta-wrapper { padding-bottom: 88px; } /* o FAB nunca cobre o rodapé */
+}
+@media screen and (max-width: 767px) {
+  .btn-save-pdf--fab { min-width: 52px; min-height: 52px; padding: 0; justify-content: center; border-radius: 50%; }
+  .btn-save-pdf--fab .btn-label-full { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; display: block; }
+}
+@media screen and (min-width: 481px) and (max-width: 1100px) {
+  .proposal-action-bar .proposal-bar-tag, .proposal-action-bar .proposal-bar-divider { display: none; } /* evita sobrepor os botões */
+}
+@media print { .btn-save-pdf--fab { display: none !important; } }
 
 /* Sprints já entregues (visão Resumida): cinza/verde suave, distinto das sprints a entregar */
 .sum-subhead {

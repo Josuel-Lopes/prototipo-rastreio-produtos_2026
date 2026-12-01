@@ -386,6 +386,19 @@ export class PropostaView {
     window.scrollTo(0, 0);
   }
 
+  /** Define --fab-right: centro do FAB 0,2×largura à direita da borda do card (clamp ≥ 8px da viewport). */
+  alignFab() {
+    const fab = this.container.querySelector('#btn-save-pdf');
+    const sheet = this.container.querySelector('.proposal-sheet');
+    if (!fab) return;
+    if (!sheet) { fab.style.removeProperty('--fab-right'); return; }
+    // centro do botão sobre a borda direita do card; clamp mínimo de 8px da borda da viewport
+    const edge = document.documentElement.clientWidth - sheet.getBoundingClientRect().right;
+    const w = fab.getBoundingClientRect().width;
+    const right = Math.max(8, Math.round(edge - w / 2 - 0.2 * w)); // centro a 0,2×largura à direita da borda
+    fab.style.setProperty('--fab-right', `${right}px`);
+  }
+
   renderViewSwitch(data) {
     const sv = data?.summaryView;
     if (!sv || sv.enabled === false) return '';
@@ -407,12 +420,7 @@ export class PropostaView {
           <div class="proposal-bar-right">
             <a class="proposal-bar-link" id="btn-back-menu" href="?route=app-demo" data-bar-home title="Acessar demo app" aria-label="Acessar demo app"><span class="proposal-bar-link-text">Acessar demo app</span><span class="proposal-bar-link-icon" aria-hidden="true">${lucide('external-link', { size: 16, strokeWidth: 2.2 })}</span></a>
             ${this.renderViewSwitch(data)}
-            <button class="btn-save-pdf" id="btn-save-pdf" title="Gerar e salvar proposta em formato PDF A4" aria-label="Salvar Proposta em PDF" ${data ? '' : 'disabled'}>
-              ${lucide('printer', { size: 18, strokeWidth: 2 })}
-              <span class="btn-label-full">Salvar Proposta em PDF</span>
-              <span class="btn-label-short" aria-hidden="true">Salvar PDF</span>
-              <span class="btn-label-tiny" aria-hidden="true">PDF</span>
-            </button>
+            <button type="button" class="proposal-bar-link proposal-bar-share" id="btn-share-link" title="Compartilhar link de acesso" aria-label="Compartilhar link de acesso"><span class="proposal-bar-link-icon" aria-hidden="true">${lucide('share-2', { size: 16, strokeWidth: 2.2 })}</span><span class="proposal-bar-link-text">Compartilhar link</span></button>
             <button type="button" class="proposal-bar-link proposal-bar-exit" id="btn-sair-acesso" data-sair-acesso aria-label="Sair do acesso" title="Sair do acesso"><span class="proposal-bar-link-icon" aria-hidden="true">${lucide('log-out', { size: 16, strokeWidth: 2.2 })}</span><span class="proposal-bar-link-text">Sair</span></button>
           </div>
         </header>
@@ -425,6 +433,10 @@ export class PropostaView {
             ${content}
           </main>
         </div>
+        <button class="btn-save-pdf btn-save-pdf--fab no-print" id="btn-save-pdf" title="Gerar e salvar proposta em formato PDF A4" aria-label="Salvar Proposta em PDF" ${data ? '' : 'disabled'}>
+          ${lucide('printer', { size: 20, strokeWidth: 2 })}
+          <span class="btn-label-full">Salvar PDF</span>
+        </button>
         ${data ? this.renderPrintFooterStyle(id, data.meta.version) : ''}
         ${data ? `<style data-print-header>${this.buildPrintHeaderCss(tag)}</style>` : ''}
 
@@ -2943,6 +2955,16 @@ export class PropostaView {
         document.title = previousTitle;
       });
     }
+
+    // FAB "Salvar PDF": borda direita alinhada à do card da proposta (.proposal-sheet)
+    this.alignFab();
+    if (!this.fabResizeBound) {
+      this.fabResizeBound = true;
+      window.addEventListener('resize', () => this.alignFab());
+    }
+    this.container.querySelector('#btn-share-link')?.addEventListener('click', () => {
+      if (typeof this.options.onShareLink === 'function') this.options.onShareLink();
+    });
 
     // 1.1 Prints anotados: lightbox ao clicar; impressão via Ctrl+P também carrega as imagens
     this.container.querySelectorAll('.print-item-open').forEach(btn => {

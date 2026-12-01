@@ -8,6 +8,7 @@
 import { api } from './services/api-client.js';
 import { shellToast } from './shell/toast.js';
 import { GateView } from './shell/gate-view.js';
+import { captureSharedAccess, clearCredentials, shareAccessLink } from './shell/share-link.js';
 import { PropostaView, configurePropostaView } from './proposta/proposta-view.js';
 
 /**
@@ -33,6 +34,7 @@ const RIBBON_HTML = `
 
 class Shell {
   constructor() {
+    captureSharedAccess(); // lê e limpa #acesso= antes de qualquer roteamento
     this.root = document.getElementById('app-view');
     this.runtime = null; // { DemoApp } após o bundle
     this.demo = null;
@@ -45,6 +47,7 @@ class Shell {
     });
     this.proposta = new PropostaView('app-view', {
       onNavigate: (route) => { if (route === APP_DEMO) this.showDemo(); },
+      onShareLink: () => shareAccessLink(shellToast),
       onExitAccess: () => this.exitAccess()
     });
   }
@@ -258,6 +261,7 @@ class Shell {
   /** "Sair do acesso": encerra nível 1 + nível 2 e volta à home. */
   async exitAccess() {
     await api.sair();
+    clearCredentials();
     Object.keys(sessionStorage).filter((k) => k.startsWith('app_')).forEach((k) => sessionStorage.removeItem(k));
     if (this.demo) this.demo.currentUser = null;
     try { window.history.replaceState(null, '', `${this.baseUrl()}?route=proposta`); } catch { /* noop */ }

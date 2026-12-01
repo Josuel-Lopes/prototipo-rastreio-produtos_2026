@@ -8,6 +8,7 @@
 import { MSG_UNAVAILABLE } from '../services/api-client.js';
 import { APP_VERSION, PROPOSAL_ID_MASK } from '../config.js';
 import { bindIdMask } from './id-mask.js';
+import { takeSharedAccess, rememberCredentials } from './share-link.js';
 
 const BLOCK_KEY = 'acesso_bloqueio_ate'; // só o instante final (UX); sem dados do usuário
 const DEFAULT_RETRY_SECONDS = 600;       // janela do contrato, se Retry-After não estiver legível (CORS)
@@ -146,6 +147,15 @@ export class GateView {
     requestAnimationFrame(() => requestAnimationFrame(() => this.form && this.form.classList.add('gate-form-ready')));
 
     this.paintGhost = bindIdMask(this.proposal, this.container.querySelector('#gate-ghost-t'), this.container.querySelector('#gate-ghost-r'));
+
+    // link compartilhado: pré-preenche (sem submeter); o usuário ainda clica em entrar
+    const shared = takeSharedAccess();
+    if (shared) {
+      this.company.value = shared.empresa;
+      this.proposal.value = shared.id;
+      this.paintGhost();
+      [this.company, this.proposal].forEach((el) => el.dispatchEvent(new Event('input', { bubbles: true })));
+    }
 
     // erro de campo some ao digitar
     [this.company, this.proposal].forEach((el) => el.addEventListener('input', () => el.removeAttribute('aria-invalid')));
@@ -321,6 +331,7 @@ export class GateView {
     this.company.value = '';
     this.proposal.value = '';
     this.paintGhost();
+    rememberCredentials(company, proposalId);
     this.showGranted();
   }
 
