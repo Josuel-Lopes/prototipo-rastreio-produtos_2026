@@ -323,6 +323,8 @@ export class PropostaView {
   /** Resolve (com cache) o blob: URL de um print servido por GET /api/proposta/prints/*. */
   getPrintUrl(rel) {
     if (!rel) return Promise.resolve('');
+    // Assets públicos do app (ex.: assets/diagrams/*.svg) não passam pela API de prints: URL relativa direta
+    if (/^assets\//.test(rel)) return Promise.resolve(new URL(rel, document.baseURI.split(/[?#]/)[0]).href);
     if (!this.printCache) this.printCache = new Map();
     if (!this.printCache.has(rel)) {
       const p = api.getPrintBlob(rel).then((blob) => URL.createObjectURL(blob)).catch(() => '');
@@ -341,7 +343,11 @@ export class PropostaView {
       while (i < pending.length) {
         const img = pending[i++];
         const url = await this.getPrintUrl(img.getAttribute('data-print-src'));
-        if (url && img.isConnected) img.src = url;
+        if (!img.isConnected) continue;
+        if (url) {
+          img.addEventListener('error', () => img.classList.add('is-broken'), { once: true });
+          img.src = url;
+        } else img.classList.add('is-broken');
       }
     };
     this.hydrating = Promise.all([worker(), worker(), worker(), worker()]).then(() => {});

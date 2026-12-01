@@ -5274,3 +5274,13 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
   .demo-print-watermark.print-only { position: fixed !important; pointer-events: none; break-after: avoid; }
 }
 
+
+/* Imagem de print/diagrama que falhou ao carregar: placeholder discreto em vez de área vazia */
+.mockup-item-img.is-broken {
+  min-height: 120px;
+  background: #F4F6FA;
+  border: 1px dashed #C5CEDD;
+  color: #5B6B85;
+  font-size: 12px;
+  text-align: center;
+}
