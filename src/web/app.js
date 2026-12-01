@@ -171,6 +171,14 @@ class Shell {
   /** Carrega o Demo App (protegido) via bundle autenticado: fetch + Authorization -> Blob -> import(). */
   async loadRuntime() {
     if (this.runtime) return this.runtime;
+    if (api.isStatic()) {
+      // Modo estático (sem backend): os módulos do demo são servidos como arquivos ES (relativos a este módulo)
+      if (!api.hasToken()) { const e = new Error('Acesso não autorizado.'); e.status = 401; throw e; }
+      const [icons, demo] = await Promise.all([import('./components/icons.js'), import('./views/demo-app.js')]);
+      configurePropostaView({ lucide: icons.lucide });
+      this.runtime = { DemoApp: demo.DemoApp };
+      return this.runtime;
+    }
     const source = await api.getDemoBundleSource();
     const blobUrl = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
     let bundle;
