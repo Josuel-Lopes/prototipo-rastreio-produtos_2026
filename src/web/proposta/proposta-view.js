@@ -386,6 +386,111 @@ export class PropostaView {
     window.scrollTo(0, 0);
   }
 
+  /* ---- FAB "Salvar PDF" arrastável: posição (fração x/y da viewport) em localStorage ---- */
+  fabLoad() {
+    try {
+      const o = JSON.parse(localStorage.getItem('proposta_fab_pos'));
+      if (o && Number.isFinite(o.x) && Number.isFinite(o.y)) return o;
+    } catch { /* sem posição salva */ }
+    return null;
+  }
+
+  /** Posiciona por left/top (px), limitado à viewport com margem de 8px. */
+  fabPlace(fab, left, top) {
+    const vw = document.documentElement.clientWidth;
+    const vh = window.innerHeight;
+    const r = fab.getBoundingClientRect();
+    const l = Math.min(Math.max(8, left), Math.max(8, vw - r.width - 8));
+    // não deixa o FAB ficar sob as barras fixas do topo (header e chips de tópicos)
+    let topMin = 8;
+    this.container.querySelectorAll('.proposal-action-bar, .proposal-toc-bar').forEach((el) => {
+      const b = el.getBoundingClientRect();
+      if (b.height > 0 && b.bottom > 0 && b.bottom < vh / 2) topMin = Math.max(topMin, Math.ceil(b.bottom) + 8);
+    });
+    const t = Math.min(Math.max(topMin, top), Math.max(topMin, vh - r.height - 8));
+    fab.classList.add('is-moved');
+    fab.style.left = `${Math.round(l)}px`;
+    fab.style.top = `${Math.round(t)}px`;
+  }
+
+  fabSave(fab) {
+    const r = fab.getBoundingClientRect();
+    try {
+      localStorage.setItem('proposta_fab_pos', JSON.stringify({ x: r.left / document.documentElement.clientWidth, y: r.top / window.innerHeight }));
+    } catch { /* storage indisponível */ }
+  }
+
+  /** Restaura a posição salva (clampada) ou usa a padrão (alignFab). */
+  applyFab() {
+    const fab = this.container.querySelector('#btn-save-pdf');
+    if (!fab) return;
+    const pos = this.fabLoad();
+    if (pos) {
+      this.fabPlace(fab, pos.x * document.documentElement.clientWidth, pos.y * window.innerHeight);
+    } else {
+      fab.classList.remove('is-moved');
+      fab.style.left = '';
+      fab.style.top = '';
+      this.alignFab();
+    }
+  }
+
+  bindFabDrag() {
+    const fab = this.container.querySelector('#btn-save-pdf');
+    if (!fab || fab.dataset.dragBound) return;
+    fab.dataset.dragBound = '1';
+    let st = null; // { id, sx, sy, dx, dy, moving }
+    let justDragged = false;
+    fab.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const r = fab.getBoundingClientRect();
+      st = { id: e.pointerId, sx: e.clientX, sy: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, moving: false };
+      try { fab.setPointerCapture(e.pointerId); } catch { /* noop */ }
+    });
+    fab.addEventListener('pointermove', (e) => {
+      if (!st || e.pointerId !== st.id) return;
+      if (!st.moving) {
+        if (Math.hypot(e.clientX - st.sx, e.clientY - st.sy) < 6) return;
+        st.moving = true;
+        fab.classList.add('is-dragging');
+      }
+      this.fabPlace(fab, e.clientX - st.dx, e.clientY - st.dy);
+    });
+    const end = (e) => {
+      if (!st || e.pointerId !== st.id) return;
+      const moved = st.moving;
+      st = null;
+      try { fab.releasePointerCapture(e.pointerId); } catch { /* noop */ }
+      fab.classList.remove('is-dragging');
+      if (moved) {
+        this.fabSave(fab);
+        justDragged = true;
+        setTimeout(() => { justDragged = false; }, 60);
+      }
+    };
+    fab.addEventListener('pointerup', end);
+    fab.addEventListener('pointercancel', end);
+    // arraste não dispara "Salvar PDF" (captura antes do handler do PDF)
+    fab.addEventListener('click', (e) => {
+      if (justDragged) { e.preventDefault(); e.stopImmediatePropagation(); justDragged = false; }
+    }, true);
+    fab.addEventListener('keydown', (e) => {
+      if (e.key === 'Home') {
+        e.preventDefault();
+        try { localStorage.removeItem('proposta_fab_pos'); } catch { /* noop */ }
+        this.applyFab();
+        return;
+      }
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      const step = e.shiftKey ? 40 : 10;
+      const r = fab.getBoundingClientRect();
+      this.fabPlace(fab, r.left + d[0] * step, r.top + d[1] * step);
+      this.fabSave(fab);
+    });
+  }
+
   /** Define --fab-right: centro do FAB 0,2×largura à direita da borda do card (clamp ≥ 8px da viewport). */
   alignFab() {
     const fab = this.container.querySelector('#btn-save-pdf');
@@ -433,10 +538,11 @@ export class PropostaView {
             ${content}
           </main>
         </div>
-        <button class="btn-save-pdf btn-save-pdf--fab no-print" id="btn-save-pdf" title="Gerar e salvar proposta em formato PDF A4" aria-label="Salvar Proposta em PDF" ${data ? '' : 'disabled'}>
+        <button class="btn-save-pdf btn-save-pdf--fab no-print" id="btn-save-pdf" title="Salvar PDF (arraste para mover)" aria-label="Salvar Proposta em PDF" aria-describedby="fab-drag-hint" ${data ? '' : 'disabled'}>
           ${lucide('printer', { size: 20, strokeWidth: 2 })}
           <span class="btn-label-full">Salvar PDF</span>
         </button>
+        <span id="fab-drag-hint" hidden>Arraste para mover. Com o foco no botão, as setas movem 10 pixels (Shift: 40) e Home restaura a posição.</span>
         ${data ? this.renderPrintFooterStyle(id, data.meta.version) : ''}
         ${data ? `<style data-print-header>${this.buildPrintHeaderCss(tag)}</style>` : ''}
 
@@ -2957,10 +3063,11 @@ export class PropostaView {
     }
 
     // FAB "Salvar PDF": borda direita alinhada à do card da proposta (.proposal-sheet)
-    this.alignFab();
+    this.applyFab();
+    this.bindFabDrag();
     if (!this.fabResizeBound) {
       this.fabResizeBound = true;
-      window.addEventListener('resize', () => this.alignFab());
+      window.addEventListener('resize', () => this.applyFab());
     }
     this.container.querySelector('#btn-share-link')?.addEventListener('click', () => {
       if (typeof this.options.onShareLink === 'function') this.options.onShareLink();

@@ -401,52 +401,17 @@ body.route-demo-shell #app-view.is-flush {
   .proposal-bar-exit { padding: 0; min-width: 40px; min-height: 40px; }
 }
 
-/* ===== Demo App (nível 2): faixa superior com "Sair do acesso" ===== */
-body.route-demo-shell { padding-bottom: 0 !important; }
-.demo-topbar {
-  background: var(--gate-navy); color: #fff; min-height: 28px; padding: 0 16px;
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  font: 600 12px/1 var(--gate-font); border-bottom: 2px solid #F5B700;
-}
-.demo-topbar__label { display: inline-flex; align-items: center; gap: 8px; letter-spacing: .02em; }
-.demo-topbar__dot { width: 8px; height: 8px; border-radius: 50%; background: #F5B700; }
-.demo-topbar__exit {
-  background: none; border: 0; color: #E0E7FF; font: 600 12px/1 var(--gate-font);
-  display: inline-flex; gap: 6px; align-items: center; cursor: pointer;
-  text-decoration: underline; text-underline-offset: 3px; padding: 6px 4px; min-height: 28px;
-}
-.demo-topbar__exit:hover { color: #fff; }
-.demo-topbar__exit:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
-.demo-topbar__exit .gate-ic { font-size: 14px; }
-
-/* Login do demo: link "Voltar à proposta" (mantém o acesso) */
-.login-back-wrap { width: 100%; max-width: 520px; margin: 0 0 16px; }
+/* Login do demo: link "Voltar à proposta" (mantém o acesso), alinhado à esquerda do card */
+.login-back-wrap { width: 100%; max-width: 520px; margin: 0 0 8px; display: flex; justify-content: flex-start; }
 .login-back-link {
-  display: inline-flex; align-items: center; gap: 6px; color: var(--gate-royal);
-  font: 600 13px/1 var(--gate-font); text-decoration: underline; text-underline-offset: 3px; padding: 8px 0;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 4px; border-radius: 6px;
+  color: var(--gate-royal); font: 600 13px/1 var(--gate-font); text-decoration: none;
 }
+.login-back-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 .login-back-link:focus-visible { outline: 3px solid var(--gate-royal); outline-offset: 2px; }
 @media (max-width: 768px) {
   .login-back-wrap { max-width: 360px; width: calc(100% - 36px); }
 }
-
-/* ===== Header: conteúdo contido/centralizado como o header da proposta (fundo full-width) ===== */
-@media screen {
-  .demo-topbar {
-    padding-left: max(16px, calc((100% - 1200px) / 2 + 16px));
-    padding-right: max(16px, calc((100% - 1200px) / 2 + 16px));
-  }
-}
-@media screen and (max-width: 767px) {
-  .demo-topbar { padding-left: 12px; padding-right: 12px; }
-}
-@media screen and (min-width: 1280px) {
-  .demo-topbar {
-    padding-left: max(24px, calc((100% - 1440px) / 2 + 24px));
-    padding-right: max(24px, calc((100% - 1440px) / 2 + 24px));
-  }
-}
-
 
 /* ===== Loader de transição (entrada na proposta/demo): mesmo tema navy/azul da home ===== */
 html.has-loader, html.has-loader body { background: var(--gate-navy); }

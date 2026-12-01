@@ -4912,6 +4912,10 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
   box-shadow: 0 6px 18px rgba(11, 37, 69, 0.32);
 }
 .btn-save-pdf--fab:hover, .btn-save-pdf--fab:active { transform: translateY(-50%); }
+.btn-save-pdf--fab { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.btn-save-pdf--fab.is-moved, .btn-save-pdf--fab.is-moved:hover, .btn-save-pdf--fab.is-moved:active { right: auto; transform: none; } /* posição livre (left/top inline) */
+.btn-save-pdf--fab.is-dragging { cursor: grabbing; transition: none; box-shadow: 0 10px 26px rgba(11, 37, 69, 0.45); }
+.btn-save-pdf--fab[disabled] { cursor: default; }
 .btn-save-pdf--fab .btn-label-full { display: inline; }
 .btn-save-pdf--fab:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 2px; box-shadow: 0 0 0 5px var(--prop-royal), 0 6px 18px rgba(11, 37, 69, 0.32); }
 @media screen {

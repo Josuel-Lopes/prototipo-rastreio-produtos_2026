@@ -25,7 +25,11 @@ const dec = (s) => {
 export function rememberCredentials(empresa, id) {
   creds = empresa && id ? { empresa: String(empresa), id: String(id) } : null;
 }
-export const clearCredentials = () => { creds = null; pending = null; };
+/** Encerramento do acesso: apaga o par em memória e a posição salva do FAB "Salvar PDF". */
+export const clearCredentials = () => {
+  creds = null;
+  try { localStorage.removeItem('proposta_fab_pos'); } catch { /* storage indisponível */ }
+};
 export const hasCredentials = () => !!creds;
 
 /** Lê e limpa imediatamente `#acesso=` (preserva path e ?route=). Tolerante a erro. */

@@ -29,7 +29,7 @@ body.is-demo {
   padding-bottom: calc(var(--demo-ribbon-h) + env(safe-area-inset-bottom, 0px));
 }
 
-/* Rota proposta: mesma barra, sem rótulo "Ambiente de demonstração" / "Dados fictícios"; exibe a versão */
+/* Rota proposta: sem rótulo "Ambiente de demonstração" / "Dados fictícios"; exibe a versão (o rótulo só aparece no app-demo) */
 .demo-ribbon__proposal-only {
   display: none;
 }
@@ -56,6 +56,12 @@ body.route-proposta .demo-ribbon__proposal-only:not([hidden]) {
   body.route-proposta .demo-ribbon__maxcode > .demo-ribbon__sep { order: 2; }
   body.route-proposta .demo-ribbon__id { order: 3; }
   body.route-proposta .demo-ribbon__proposal-only { order: 4; }
+}
+
+/* Rota app-demo: "● Ambiente de demonstração · MAXCODE42 → Alvenius · Dados fictícios" (sem id da proposta) */
+body.route-demo-shell .demo-ribbon__id,
+body.route-demo-shell .demo-ribbon__maxcode > .demo-ribbon__sep {
+  display: none;
 }
 
 /* Ribbon */
@@ -93,9 +99,8 @@ body.route-proposta .demo-ribbon__proposal-only:not([hidden]) {
 }
 
 .demo-ribbon__label {
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 .demo-ribbon__sep {
@@ -135,6 +140,10 @@ body.route-proposta .demo-ribbon__proposal-only:not([hidden]) {
 
   .demo-ribbon__desk,
   .demo-ribbon__desk-inline {
+    display: none;
+  }
+
+  body.route-demo-shell .demo-ribbon__label + .demo-ribbon__sep {
     display: none;
   }
 }
