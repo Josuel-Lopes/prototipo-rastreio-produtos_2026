@@ -49,8 +49,16 @@ export class ToastManager {
 
     closeBtn.addEventListener('click', dismiss);
 
-    if (duration > 0) {
-      setTimeout(dismiss, duration);
+    if (duration > 0) { // pausa ao hover/foco; retoma com o tempo restante (mín. 1,5s)
+      let left = duration;
+      let started = Date.now();
+      let timer = setTimeout(dismiss, left);
+      const pause = () => { clearTimeout(timer); left = Math.max(1500, left - (Date.now() - started)); };
+      const resume = () => { started = Date.now(); clearTimeout(timer); timer = setTimeout(dismiss, left); };
+      toast.addEventListener('mouseenter', pause);
+      toast.addEventListener('mouseleave', resume);
+      toast.addEventListener('focusin', pause);
+      toast.addEventListener('focusout', resume);
     }
 
     this.root.appendChild(toast);

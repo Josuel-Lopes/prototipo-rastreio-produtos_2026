@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquete · Home / Gate de acesso</title>
+<style>
+/* ===== Tokens (ver tokens.json) ===== */
+:root{
+  --navy:#0B2545;--royal:#1F4FD8;--royal-h:#173EB0;--gray:#5B6670;--gray-l:#8E98A4;
+  --bg:#F2F4F7;--surface:#FFFFFF;--border:#D0D5DD;--border-s:#E4E7EC;--field-b:#6B7787;
+  --ok:#067647;--ok-bg:#ECFDF3;--ok-b:#ABEFC6;
+  --warn:#93370D;--warn-bg:#FFFAEB;--warn-b:#FEDF89;
+  --err:#B42318;--err-bg:#FEF3F2;--err-b:#FDA29B;
+  --info:#1E3A8A;--info-bg:#EFF8FF;--info-b:#B2DDFF;
+  --text:#101828;--focus:#1F4FD8;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --assets:../../../src/web/assets;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);color:var(--text);background:#E5E7EB}
+.ic{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0)}
+
+/* ===== Cenário da maquete (não faz parte do produto) ===== */
+.doc{max-width:1920px;margin:0 auto;padding:24px 20px 60px}
+.doc h1{font-size:22px;margin:0 0 4px;color:var(--navy)}
+.doc h2{font-size:16px;margin:32px 0 12px;color:var(--navy);border-bottom:2px solid var(--royal);padding-bottom:6px}
+.doc p.n{font-size:13px;color:var(--gray);margin:0 0 8px}
+.grid{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.fig{margin:0}
+.fig figcaption{font:600 12px/1.3 var(--font);color:var(--navy);margin:0 0 6px}
+.fig figcaption small{display:block;font-weight:400;color:var(--gray)}
+.dev{background:#fff;border:1px solid #98A2B3;box-shadow:0 2px 8px rgba(0,0,0,.12);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.dev.m{width:360px;height:740px}
+.dev.t{width:768px;height:1024px;zoom:.62}
+.dev.d{width:1897px;height:989px;zoom:.5}
+.dev>.scr{flex:1;min-height:0;overflow:hidden}
+
+/* ===== Produto: shell ===== */
+.scr{display:flex;flex-direction:column;background:var(--bg);font-family:var(--font)}
+.bar{background:var(--navy);color:#fff;border-bottom:2px solid var(--royal);box-shadow:0 4px 12px rgba(11,37,69,.15);min-height:64px;padding:8px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
+.bar-l,.bar-r{display:flex;align-items:center;gap:16px;min-width:0}
+.bar img.logo{height:38px;width:auto;display:block}
+.bar .div{width:1px;height:22px;background:#4F6279}
+.tag{display:inline-flex;align-items:center;gap:6px;background:#283F5B;border-radius:20px;padding:5px 12px;font:600 12px/1 var(--font);letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-link{color:#E0E7FF;font:600 14px/1 var(--font);text-transform:uppercase;letter-spacing:.04em;text-decoration:none;display:inline-flex;align-items:center;gap:6px;padding:8px 4px;border-radius:6px;white-space:nowrap}
+.bar-link:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
+.bar-link[aria-disabled=true]{opacity:.55;cursor:not-allowed;text-decoration:none}
+.bar-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:6px;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;font:600 13px/1 var(--font);cursor:pointer}
+.bar-btn:hover{background:rgba(255,255,255,.12)}
+.bar-btn.solid{background:#fff;color:var(--royal);border-color:#fff}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.bar a:focus-visible,.bar button:focus-visible,.ribbon button:focus-visible{outline-color:#fff}
+.main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 24px 32px;gap:20px;min-height:0}
+.foot{flex:none;text-align:center;font:400 12px/1.4 var(--font);color:var(--gray);padding:12px 16px 16px}
+
+/* ===== Gate card ===== */
+.gate{width:100%;max-width:480px;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 24px rgba(11,37,69,.10);padding:32px 32px 24px;position:relative}
+.gate-ico{width:48px;height:48px;border-radius:12px;background:#EBF1FF;color:var(--royal);display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 16px}
+.gate h2{margin:0 0 8px;text-align:center;font:800 24px/1.25 var(--font);color:var(--navy)}
+.gate .sub{margin:0 0 24px;text-align:center;font:400 14px/1.5 var(--font);color:var(--gray)}
+.fld{margin-bottom:20px}
+.fld label{display:flex;align-items:center;gap:6px;font:600 13px/1.2 var(--font);color:var(--navy);margin-bottom:6px}
+.fld label .ic{color:var(--gray);font-size:16px}
+.fld input{width:100%;height:48px;padding:0 14px;border:1px solid var(--field-b);border-radius:8px;background:#fff;font:400 16px/1 var(--font);color:var(--text)}
+.fld input::placeholder{color:#667085}
+.fld input:focus{border-color:var(--royal);box-shadow:0 0 0 3px rgba(31,79,216,.25);outline:none}
+.fld input[aria-invalid=true]{border-color:var(--err);background:var(--err-bg)}
+.fld input:disabled{background:#F2F4F7;color:#667085;cursor:not-allowed}
+.hint{font:400 12px/1.4 var(--font);color:var(--gray);margin:6px 0 0}
+.msg{display:flex;gap:10px;align-items:flex-start;border-radius:8px;border:1px solid;padding:12px 14px;font:500 14px/1.45 var(--font);margin:0 0 20px}
+.msg .ic{font-size:20px;margin-top:1px}
+.msg.err{background:var(--err-bg);border-color:var(--err-b);color:var(--err)}
+.msg.warn{background:var(--warn-bg);border-color:var(--warn-b);color:var(--warn)}
+.msg.info{background:var(--info-bg);border-color:var(--info-b);color:var(--info)}
+.msg.ok{background:var(--ok-bg);border-color:var(--ok-b);color:var(--ok)}
+.msg b{font-variant-numeric:tabular-nums}
+.cta{width:100%;height:48px;border:0;border-radius:8px;background:var(--royal);color:#fff;font:700 14px/1 var(--font);letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.cta:hover{background:var(--royal-h)}
+.cta:disabled,.cta[aria-disabled=true]{background:#D0D5DD;color:#475467;cursor:not-allowed}
+.cta.busy{background:var(--royal-h);cursor:progress}
+.spin{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lock{margin-top:20px;border-top:1px solid var(--border-s);padding-top:16px;display:flex;gap:10px;align-items:center;font:400 13px/1.4 var(--font);color:var(--gray)}
+.lock .ic{font-size:18px;color:var(--gray-l)}
+.lock strong{color:var(--navy);font-weight:600}
+.prog{height:4px;border-radius:2px;background:var(--ok-b);overflow:hidden;margin-top:20px}
+.prog i{display:block;height:100%;width:100%;background:var(--ok);transform-origin:left;animation:fill .8s ease-out both}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.spin,.prog i{animation:none}}
+.secure{display:flex;align-items:center;justify-content:center;gap:6px;font:400 12px/1.4 var(--font);color:var(--gray);margin:0}
+.secure .ic{font-size:14px}
+
+/* ===== Pós-gate: proposta ===== */
+.prop{flex:1;padding:20px;display:flex;flex-direction:column;gap:14px;max-width:1100px;width:100%;margin:0 auto;overflow:hidden}
+.hero{background:linear-gradient(135deg,#0B2545,#173B6C);border-radius:12px;padding:24px;color:#fff}
+.hero h3{margin:0 0 6px;font:800 22px/1.2 var(--font)}
+.hero p{margin:0;color:#CFE2FE;font:400 14px/1.4 var(--font)}
+.sk{background:#fff;border:1px solid var(--border-s);border-radius:8px;height:90px}
+.sk.s{height:60px}
+.sw{display:inline-flex;border:1px solid rgba(255,255,255,.3);border-radius:6px;overflow:hidden}
+.sw span{padding:10px 12px;font:600 12px/1 var(--font);color:#E0E7FF}
+.sw span.on{background:#fff;color:var(--navy)}
+
+/* ===== Pós-gate: demo N2 ===== */
+.ribbon{background:var(--navy);color:#fff;height:28px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;font:600 12px/1 var(--font);flex:none}
+.ribbon .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#F5B700;margin-right:8px}
+.ribbon button{background:none;border:0;color:#E0E7FF;font:600 12px/1 var(--font);display:inline-flex;gap:6px;align-items:center;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:4px}
+.dhead{background:#fff;border-bottom:1px solid #71889e;height:64px;display:flex;align-items:center;padding:0 20px;gap:12px;flex:none}
+.dhead img{height:36px}
+.dhead b{font:800 15px/1.1 var(--font);color:#0a2540;letter-spacing:.02em}
+.lc{width:100%;max-width:520px;background:#f4f6f8;border:1px solid #71889e;border-radius:0;box-shadow:0 1px 3px rgba(0,0,0,.05);padding:40px 36px 20px}
+.lc h2{font:700 26px/1.2 var(--font);color:#1e3a8a;text-align:center;margin:0 0 8px}
+.lc .sub{font-size:13px;color:#374151;text-align:center;margin:0 0 26px}
+.lc .fld input{border-radius:0;border-color:#71889e;height:44px}
+.lc .cta{border-radius:0;background:#1956ce;margin-top:32px;margin-bottom:28px}
+.lc .cta:hover{background:#1646a8}
+.lc .fine{text-align:right;font-size:11px;color:#6B7280}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--royal);font:600 13px/1 var(--font);text-decoration:underline;text-underline-offset:3px}
+.back-w{width:100%;max-width:520px}
+
+/* ===== Responsivo do produto (container-driven na maquete via .m/.t/.d) ===== */
+.m .bar{padding:8px 12px;gap:8px}
+.m .bar img.logo{height:30px}
+.m .bar .div,.m .bar .tag-t{display:none}
+.m .bar-link-t,.m .bar-btn-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.m .bar-link{border:1px solid rgba(255,255,255,.25);min-width:40px;min-height:40px;justify-content:center}
+.m .main{padding:24px 12px 16px;justify-content:flex-start}
+.m .gate{padding:24px 16px 20px;border-radius:12px}
+.m .gate h2{font-size:22px}
+.m .lc{padding:32px 24px 20px;max-width:336px}
+.t .main{padding:64px 32px 32px}
+.d .main{padding:72px 32px 40px}
+.d .gate{max-width:480px}
+.d .bar{padding:10px 24px}
+.d .main{justify-content:center}
+.m .sw{display:none}
+.m .prop{padding:12px}
+
+/* contagem */
+.countbox{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+
+<!-- Sprite Lucide (stroke 2, 24x24) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-log-in" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></symbol>
+  <symbol id="i-log-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4M10 10h4M10 14h4M10 18h4"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-cloud-off" viewBox="0 0 24 24"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></symbol>
+  <symbol id="i-spin" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></symbol>
+</svg>
+
+<div class="doc">
+<h1>Home / Gate de acesso à proposta — maquete estática</h1>
+<p class="n">Sem dados reais: nenhum nome de empresa, identificador ou ID em qualquer estado da home. Textos digitados na maquete são genéricos. Frames 360×740 (mobile), tablet 768×1024 e desktop 1897×989 (reduzidos por zoom apenas na visualização).</p>
+
+<!-- =================== MOBILE: TODOS OS ESTADOS =================== -->
+<h2>1 · Estados da home (mobile 360×740)</h2>
+<div class="grid">
+
+<!-- E1 VAZIO -->
+<figure class="fig"><figcaption>E1 · Vazio (inicial)<small>Foco no 1º campo ao carregar; botão habilitado (valida ao enviar)</small></figcaption>
+<div class="dev m"><div class="scr">
+  <header class="bar"><div class="bar-l"><img class="logo" src="../../../src/web/assets/logo-maxcode42-horizontal.png" alt="MAXCODE42"><span class="div"></span><span class="tag tag-t"><svg class="ic"><use href="#i-file"/></svg>Acesso à proposta</span></div></header>
+  <main class="main">
+    <form class="gate" novalidate aria-labelledby="t1">
+      <div class="gate-ico"><svg class="ic"><use href="#i-shield"/></svg></div>
+      <h2 id="t1">Acesso à proposta</h2>
+      <p class="sub">Informe os dados recebidos para visualizar a proposta comercial.</p>
+      <div class="fld"><label for="c1"><svg class="ic"><use href="#i-building"/></svg>Nome da empresa</label><input id="c1" type="text" autocomplete="organization" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="Digite o nome da empresa" required></div>
+      <div class="fld"><label for="p1"><svg class="ic"><use href="#i-hash"/></svg>Identificador da proposta</label><input id="p1" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="Digite o identificador" required><p class="hint">Maiúsculas, acentos e espaços extras são ignorados.</p></div>
+      <button class="cta" type="submit"><svg class="ic"><use href="#i-log-in"/></svg>Acessar proposta</button>
+      <div class="lock"><svg class="ic"><use href="#i-lock"/></svg><span><strong>Demo app</strong> — disponível após validar o acesso.</span></div>
+    </form>
+    <p class="secure"><svg class="ic"><use href="#i-lock"/></svg>Conexão protegida · acesso restrito</p>
+  </main>
+  <footer class="foot">© 2026 MAXCODE42</footer>
+</div></div></figure>
+
+<!-- E2 PREENCHENDO -->
+<figure class="fig"><figcaption>E2 · Preenchendo (foco no 2º campo)<small>Anel de foco 3px royal; Enter envia</small></figcaption>
+<div class="dev m"><div class="scr">
+  <header class="bar"><div class="bar-l"><img class="logo" src="../../../src/web/assets/logo-maxcode42-horizontal.png" alt="MAXCODE42"><span class="div"></span><span class="tag tag-t"><svg class="ic"><use href="#i-file"/></svg>Acesso à proposta</span></div></header>
+  <main class="main">
+    <form class="gate" novalidate aria-labelledby="t2">
+      <div class="gate-ico"><svg class="ic"><use href="#i-shield"/></svg></div>
+      <h2 id="t2">Acesso à proposta</h2>
+      <p class="sub">Informe os dados recebidos para visualizar a proposta comercial.</p>
+      <div class="fld"><label for="c2"><svg class="ic"><use href="#i-building"/></svg>Nome da empresa</label><input id="c2" type="text" value="Texto digitado" autocomplete="organization"></div>
+      <div class="fld"><label for="p2"><svg class="ic"><use href="#i-hash"/></svg>Identificador da proposta</label><input id="p2" type="text" value="Texto digitado" autocomplete="off" style="border-color:var(--royal);box-shadow:0 0 0 3px rgba(31,79,216,.25)"><p class="hint">Maiúsculas, acentos e espaços extras são ignorados.</p></div>
+      <button class="cta" type="submit"><svg class="ic"><use href="#i-log-in"/></svg>Acessar proposta</button>
+      <div class="lock"><svg class="ic"><use href="#i-lock"/></svg><span><strong>Demo app</strong> — disponível após validar o acesso.</span></div>
+    </form>
+  </main>
+  <footer class="foot">© 2026 MAXCODE42</footer>
+</div></div></figure>
+
+<!-- E3 VALIDANDO -->
+<figure class="fig"><figcaption>E3 · Validando (loading)<small>aria-busy=true; campos e botão desabilitados; "Validando…" em aria-live=polite</small></figcaption>
+<div class="dev m"><div class="scr">
+  <header class="bar"><div class="bar-l"><img class="logo" src="../../../src/web/assets/logo-maxcode42-horizontal.png" alt="MAXCODE42"><span class="div"></span><span class="tag tag-t"><svg class="ic"><use href="#i-file"/></svg>Acesso à proposta</span></div></header>
+  <main class="main">
+    <form class="gate" novalidate aria-busy="true" aria-labelledby="t3">
+      <div class="gate-ico"><svg class="ic"><use href="#i-shield"/></svg></div>
+      <h2 id="t3">Acesso à proposta</h2>
+      <p class="sub">Informe os dados recebidos para visualizar a proposta comercial.</p>
+      <div class="fld"><label for="c3"><svg class="ic"><use href="#i-building"/></svg>Nome da empresa</label><input id="c3" type="text" value="Texto digitado" disabled></div>
+      <div class="fld"><label for="p3"><svg class="ic"><use href="#i-hash"/></svg>Identificador da proposta</label><input id="p3" type="text" value="Texto digitado" disabled></div>
+      <div role="status" aria-live="polite" class="sr">Validando acesso…</div>
+      <button class="cta busy" type="submit" aria-disabled="true"><svg class="ic spin"><use href="#i-spin"/></svg>Validando…</button>
+      <div class="lock"><svg class="ic"><use href="#i-lock"/></svg><span><strong>Demo app</strong> — disponível após validar o acesso.</span></div>
+    </form>
+  </main>
+  <footer class="foot">© 2026 MAXCODE42</footer>
+</div></div></figure>
+
+<!-- E4 ERRO 401 -->
+<figure class="fig"><figcaption>E4 · Erro genérico (401)<small>role=alert; ambos os campos aria-invalid; foco volta ao 1º campo; toast espelha a mensagem</small></figcaption>
+<div class="dev m"><div class="scr">
+  <header class="bar"><div class="bar-l"><img class="logo" src="../../../src/web/assets/logo-maxcode42-horizontal.png" alt="MAXCODE42"><span class="div"></span><span class="tag tag-t"><svg class="ic"><use href="#i-file"/></svg>Acesso à proposta</span></div></header>
+  <main class="main">
+    <form class="gate" novalidate aria-labelledby="t4">
+      <div class="gate-ico"><svg class="ic"><use href="#i-shield"/></svg></div>
+      <h2 id="t4">Acesso à proposta</h2>
+      <p class="sub">Informe os dados recebidos para visualizar a proposta comercial.</p>
+      <div id="e4" class="msg err" role="alert"><svg class="ic"><use href="#i-alert"/></svg><span>Não foi possível validar o acesso. Verifique os dados informados.</span></div>
+      <div class="fld"><label for="c4"><svg class="ic"><use href="#i-building"/></svg>Nome da empresa</label><input id="c4" type="text" value="Texto digitado" aria-invalid="true" aria-describedby="e4"></div>
+      <div class="fld"><label for="p4"><svg class="ic"><use href="#i-hash"/></svg>Identificador da proposta</label><input id="p4" type="text" value="Texto digitado" aria-invalid="true" aria-describedby="e4"></div>
+      <button class="cta" type="submit"><svg class="ic"><use href="#i-log-in"/></svg>Acessar proposta</button>
+      <div class="lock"><svg class="ic"><use href="#i-lock"/></svg><span><strong>Demo app</strong> — disponível após validar o acesso.</span></div>
+    </form>
+  </main>
+  <footer class="foot">© 2026 MAXCODE42</footer>
+</div></div></figure>
+
+<!-- E4b VAZIO AO ENVIAR (400) -->
+<figure class="fig"><figcaption>E4b · Campos vazios ao enviar (400 / validação local)<small>Mensagem do contrato; sem citar campo específico</small></figcaption>
+<div class="dev m"><div class="scr">
+  <header class="bar"><div class="bar-l"><img class="logo" src="../../../src/web/assets/logo-maxcode42-horizontal.png" alt="MAXCODE42"><span class="div"></span><span class="tag tag-t"><svg class="ic"><use href="#i-file"/></svg>Acesso à proposta</span></div></header>
+  <main class="main">
+    <form class="gate" novalidate aria-labelledby="t4b">
+      <div class="gate-ico"><svg class="ic"><use href="#i-shield"/></svg></div>
+      <h2 id="t4b">Acesso à proposta</h2>
+      <p class="sub">Informe os dados recebidos para visualizar a proposta comercial.</p>
+      <div id="e4b" class="msg err" role="alert"><svg class="ic"><use href="#i-alert"/></svg><span>Informe os dados de acesso.</span></div>
+      <div class="fld"><label for="c4b"><svg class="ic"><use href="#i-building"/></svg>Nome da empresa</label><input id="c4b" type="text" placeholder="Digite o nome da empresa" aria-invalid="true" aria-describedby="e4b"></div>
+      <div class="fld"><label for="p4b"><svg class="ic"><use href="#i-hash"/></svg>Identificador da proposta</label><input id="p4b" type="text" placeholder="Digite o identificador" aria-invalid="true" aria-describedby="e4b"></div>
+      <button class="cta" type="submit"><svg class="ic"><use href="#i-log-in"/></svg>Acessar proposta</button>
+      <div class="lock"><svg class="ic"><use href="#i-lock"/></svg><span><strong>Demo app</strong> — disponível após validar o acesso.</span></div>
+    </form>
+  </main>
+  <footer class="foot">© 2026 MAXCODE42</footer>
+</div></div></figure>
+
+<!-- E5 BLOQUEADO -->
+<figure class="fig"><figcaption>E5 · Bloqueado por tentativas (429)<small>Contagem regressiva MM:SS (Retry-After); aria-live só a cada minuto; ao zerar → E1 com foco</small></figcaption>
+<div class="dev m"><div class="scr">
+  <header class="bar"><div class="bar-l"><img class="logo" src="../../../src/web/assets/logo-maxcode42-horizontal.png" alt="MAXCODE42"><span class="div"></span><span class="tag tag-t"><svg class="ic"><use href="#i-file"/></svg>Acesso à proposta</span></div></header>
+  <main class="main">
+    <form class="gate" novalidate aria-labelledby="t5">
+      <div class="gate-ico" style="background:var(--warn-bg);color:var(--warn)"><svg class="ic"><use href="#i-clock"/></svg></div>
+      <h2 id="t5">Acesso à proposta</h2>
+      <p class="sub">Informe os dados recebidos para visualizar a proposta comercial.</p>
+      <div class="msg warn"><svg class="ic"><use href="#i-clock"/></svg><span><span role="status" aria-live="polite" id="lim">Muitas tentativas. Tente novamente em 8 minutos.</span><br>Tempo restante: <b class="countbox" id="cd" aria-hidden="true">08:00</b></span></div>
+      <div class="fld"><label for="c5"><svg class="ic"><use href="#i-building"/></svg>Nome da empresa</label><input id="c5" type="text" disabled placeholder="Digite o nome da empresa"></div>
+      <div class="fld"><label for="p5"><svg class="ic"><use href="#i-hash"/></svg>Identificador da proposta</label><input id="p5" type="text" disabled placeholder="Digite o identificador"></div>
+      <button class="cta" type="submit" disabled><svg class="ic"><use href="#i-clock"/></svg>Aguarde <span class="countbox" id="cd2">08:00</span></button>
+      <div class="lock"><svg class="ic"><use href="#i-lock"/></svg><span><strong>Demo app</strong> — disponível após validar o acesso.</span></div>
+    </form>
+  </main>
+  <footer class="foot">© 2026 MAXCODE42</footer>
+</div></div></figure>
+
+<!-- E6 SESSÃO EXPIRADA -->
+<figure class="fig"><figcaption>E6 · Sessão expirada<small>Banner informativo (role=status) + toast "Seu acesso expirou"; campos limpos</small></figcaption>
+<div class="dev m"><div class="scr">
+  <header class="bar"><div class="bar-l"><img class="logo" src="../../../src/web/assets/logo-maxcode42-horizontal.png" alt="MAXCODE42"><span class="div"></span><span class="tag tag-t"><svg class="ic"><use href="#i-file"/></svg>Acesso à proposta</span></div></header>
+  <main class="main">
+    <form class="gate" novalidate aria-labelledby="t6">
+      <div class="gate-ico"><svg class="ic"><use href="#i-shield"/></svg></div>
+      <h2 id="t6">Acesso à proposta</h2>
+      <p class="sub">Informe os dados recebidos para visualizar a proposta comercial.</p>
+      <div class="msg info" role="status"><svg class="ic"><use href="#i-clock"/></svg><span>Seu acesso expirou. Informe os dados novamente para continuar.</span></div>
+      <div class="fld"><label for="c6"><svg class="ic"><use href="#i-building"/></svg>Nome da empresa</label><input id="c6" type="text" placeholder="Digite o nome da empresa"></div>
+      <div class="fld"><label for="p6"><svg class="ic"><use href="#i-hash"/></svg>Identificador da proposta</label><input id="p6" type="text" placeholder="Digite o identificador"></div>
+      <button class="cta" type="submit"><svg class="ic"><use href="#i-log-in"/></svg>Acessar proposta</button>
+      <div class="lock"><svg class="ic"><use href="#i-lock"/></svg><span><strong>Demo app</strong> — disponível após validar o acesso.</span></div>
+    </form>
+  </main>
+  <footer class="foot">© 2026 MAXCODE42</footer>
+</div></div></figure>
+
+<!-- E7 CONCEDIDO -->
+<figure class="fig"><figcaption>E7 · Acesso concedido (transição ≤ 800 ms)<small>role=status "Acesso confirmado. Abrindo a proposta…"; depois troca para a proposta; reduced-motion sem animação</small></figcaption>
+<div class="dev m"><div class="scr">
+  <header class="bar"><div class="bar-l"><img class="logo" src="../../../src/web/assets/logo-maxcode42-horizontal.png" alt="MAXCODE42"><span class="div"></span><span class="tag tag-t"><svg class="ic"><use href="#i-file"/></svg>Acesso à proposta</span></div></header>
+  <main class="main">
+    <div class="gate" aria-labelledby="t7">
+      <div class="gate-ico" style="background:var(--ok-bg);color:var(--ok)"><svg class="ic"><use href="#i-check"/></svg></div>
+      <h2 id="t7">Acesso confirmado</h2>
+      <p class="sub" role="status">Abrindo a proposta…</p>
+      <div class="prog" aria-hidden="true"><i></i></div>
+    </div>
+  </main>
+  <footer class="foot">© 2026 MAXCODE42</footer>
+</div></div></figure>
+
+<!-- E8 SERVIDOR INDISPONÍVEL -->
+<figure class="fig"><figcaption>E8 · Servidor indisponível (503/500/rede)<small>Não conta como tentativa; dados mantidos; "Tentar novamente"</small></figcaption>
+<div class="dev m"><div class="scr">
+  <header class="bar"><div class="bar-l"><img class="logo" src="../../../src/web/assets/logo-maxcode42-horizontal.png" alt="MAXCODE42"><span class="div"></span><span class="tag tag-t"><svg class="ic"><use href="#i-file"/></svg>Acesso à proposta</span></div></header>
+  <main class="main">
+    <form class="gate" novalidate aria-labelledby="t8">
+      <div class="gate-ico" style="background:var(--warn-bg);color:var(--warn)"><svg class="ic"><use href="#i-cloud-off"/></svg></div>
+      <h2 id="t8">Acesso à proposta</h2>
+      <p class="sub">Informe os dados recebidos para visualizar a proposta comercial.</p>
+      <div class="msg warn" role="alert"><svg class="ic"><use href="#i-cloud-off"/></svg><span>Serviço temporariamente indisponível. Tente novamente em instantes.</span></div>
+      <div class="fld"><label for="c8"><svg class="ic"><use href="#i-building"/></svg>Nome da empresa</label><input id="c8" type="text" value="Texto digitado"></div>
+      <div class="fld"><label for="p8"><svg class="ic"><use href="#i-hash"/></svg>Identificador da proposta</label><input id="p8" type="text" value="Texto digitado"></div>
+      <button class="cta" type="submit"><svg class="ic"><use href="#i-refresh"/></svg>Tentar novamente</button>
+      <div class="lock"><svg class="ic"><use href="#i-lock"/></svg><span><strong>Demo app</strong> — disponível após validar o acesso.</span></div>
+    </form>
+  </main>
+  <footer class="foot">© 2026 MAXCODE42</footer>
+</div></div></figure>
+
+</div>
+
+<!-- =================== PÓS-GATE MOBILE =================== -->
+<h2>2 · Pós-gate (mobile 360×740): proposta e login do Demo App</h2>
+<p class="n">Aqui (somente após N1 válido) podem aparecer identificação da proposta e marca Alvenius.</p>
+<div class="grid">
+
+<figure class="fig"><figcaption>P1 · Proposta com acesso concedido<small>"Acessar demo app" ativo (ícone) + "Sair do acesso" (ícone log-out, label sr-only)</small></figcaption>
+<div class="dev m"><div class="scr">
+  <header class="bar"><div class="bar-l"><img class="logo" src="../../../src/web/assets/logo-maxcode42-horizontal.png" alt="MAXCODE42"></div>
+    <div class="bar-r">
+      <a class="bar-link" href="#demo-login"><span class="bar-link-t">Acessar demo app</span><svg class="ic" style="font-size:16px"><use href="#i-ext"/></svg></a>
+      <button class="bar-btn" type="button" style="padding:0;width:40px;justify-content:center" aria-label="Sair do acesso"><svg class="ic" style="font-size:18px"><use href="#i-log-out"/></svg></button>
+    </div></header>
+  <div class="prop">
+    <div class="hero"><h3>Proposta Comercial</h3><p>Conteúdo carregado após validação.</p></div>
+    <div class="sk"></div><div class="sk s"></div><div class="sk"></div>
+  </div>
+</div></div></figure>
+
+<figure class="fig"><figcaption>D1 · Login do Demo App (N2) após o gate<small>Faixa "Ambiente de demonstração" sem ID; "Sair do acesso" encerra N1+N2; "Voltar à proposta" mantém N1</small></figcaption>
+<div class="dev m" id="demo-login"><div class="scr">
+  <div class="ribbon"><span><i class="dot"></i>Ambiente de demonstração</span><button type="button"><svg class="ic"><use href="#i-log-out"/></svg>Sair do acesso</button></div>
+  <div class="dhead"><img src="../../../src/web/assets/logo-alvenius-rings-clean.png" alt=""><b>RASTREIO DE PRODUTOS</b></div>
+  <main class="main" style="justify-content:flex-start;padding-top:32px;gap:16px">
+    <div class="back-w"><a class="back" href="#"><svg class="ic"><use href="#i-arrow-left"/></svg>Voltar à proposta</a></div>
+    <form class="lc" novalidate aria-labelledby="dl">
+      <h2 id="dl">Login</h2>
+      <p class="sub">Entre com seu usuário e senha para continuar.</p>
+      <div class="fld"><label for="du"><svg class="ic"><use href="#i-user"/></svg>Usuário</label><input id="du" type="text" placeholder="Digite seu nome de usuário" autocomplete="username"></div>
+      <div class="fld" style="margin:0"><label for="dp"><svg class="ic"><use href="#i-lock"/></svg>Senha</label><input id="dp" type="password" placeholder="Digite sua senha" autocomplete="current-password"></div>
+      <button class="cta" type="submit"><svg class="ic"><use href="#i-log-in"/></svg>Entrar</button>
+      <div class="fine">® 2026 - Alvenius Tubos e Conexões - vX.Y.Z</div>
+    </form>
+  </main>
+</div></div></figure>
+
+<figure class="fig"><figcaption>D2 · Demo bloqueado por N1 inválido/expirado<small>URL direta ao demo sem N1: redireciona à home (E1; E6 se expirou). Não há tela própria.</small></figcaption>
+<div class="dev m"><div class="scr" style="align-items:center;justify-content:center;padding:24px;text-align:center;gap:12px;font-size:14px;color:var(--gray)">
+  <svg class="ic" style="font-size:40px;color:var(--gray-l)"><use href="#i-lock"/></svg>
+  <b style="color:var(--navy)">Redirecionamento → Home (E1/E6)</b>
+  <span>Sem N1 o código do login mock nem é entregue.</span>
+</div></div></figure>
+
+</div>
+
+<!-- =================== TABLET =================== -->
+<h2>3 · Tablet 768×1024 (zoom visual .62)</h2>
+<div class="grid">
+<figure class="fig"><figcaption>Tablet · E1 Vazio</figcaption>
+<div class="dev t"><div class="scr">
+  <header class="bar"><div class="bar-l"><img class="logo" src="../../../src/web/assets/logo-maxcode42-horizontal.png" alt="MAXCODE42"><span class="div"></span><span class="tag"><svg class="ic"><use href="#i-file"/></svg>Acesso à proposta</span></div></header>
+  <main class="main">
+    <form class="gate" novalidate aria-labelledby="tt">
+      <div class="gate-ico"><svg class="ic"><use href="#i-shield"/></svg></div>
+      <h2 id="tt">Acesso à proposta</h2>
+      <p class="sub">Informe os dados recebidos para visualizar a proposta comercial.</p>
+      <div class="fld"><label for="ct"><svg class="ic"><use href="#i-building"/></svg>Nome da empresa</label><input id="ct" type="text" placeholder="Digite o nome da empresa"></div>
+      <div class="fld"><label for="pt"><svg class="ic"><use href="#i-hash"/></svg>Identificador da proposta</label><input id="pt" type="text" placeholder="Digite o identificador"><p class="hint">Maiúsculas, acentos e espaços extras são ignorados.</p></div>
+      <button class="cta" type="submit"><svg class="ic"><use href="#i-log-in"/></svg>Acessar proposta</button>
+      <div class="lock"><svg class="ic"><use href="#i-lock"/></svg><span><strong>Demo app</strong> — disponível após validar o acesso.</span></div>
+    </form>
+    <p class="secure"><svg class="ic"><use href="#i-lock"/></svg>Conexão protegida · acesso restrito</p>
+  </main>
+  <footer class="foot">© 2026 MAXCODE42</footer>
+</div></div></figure>
+</div>
+
+<!-- =================== DESKTOP =================== -->
+<h2>4 · Desktop 1897×989 (zoom visual .5)</h2>
+<div class="grid">
+<figure class="fig"><figcaption>Desktop · E1 Vazio</figcaption>
+<div class="dev d"><div class="scr">
+  <header class="bar"><div class="bar-l"><img class="logo" src="../../../src/web/assets/logo-maxcode42-horizontal.png" alt="MAXCODE42"><span class="div"></span><span class="tag"><svg class="ic"><use href="#i-file"/></svg>Acesso à proposta</span></div></header>
+  <main class="main">
+    <form class="gate" novalidate aria-labelledby="td">
+      <div class="gate-ico"><svg class="ic"><use href="#i-shield"/></svg></div>
+      <h2 id="td">Acesso à proposta</h2>
+      <p class="sub">Informe os dados recebidos para visualizar a proposta comercial.</p>
+      <div class="fld"><label for="cd1"><svg class="ic"><use href="#i-building"/></svg>Nome da empresa</label><input id="cd1" type="text" placeholder="Digite o nome da empresa"></div>
+      <div class="fld"><label for="pd1"><svg class="ic"><use href="#i-hash"/></svg>Identificador da proposta</label><input id="pd1" type="text" placeholder="Digite o identificador"><p class="hint">Maiúsculas, acentos e espaços extras são ignorados.</p></div>
+      <button class="cta" type="submit"><svg class="ic"><use href="#i-log-in"/></svg>Acessar proposta</button>
+      <div class="lock"><svg class="ic"><use href="#i-lock"/></svg><span><strong>Demo app</strong> — disponível após validar o acesso.</span></div>
+    </form>
+    <p class="secure"><svg class="ic"><use href="#i-lock"/></svg>Conexão protegida · acesso restrito</p>
+  </main>
+  <footer class="foot">© 2026 MAXCODE42</footer>
+</div></div></figure>
+
+<figure class="fig"><figcaption>Desktop · E4 Erro genérico</figcaption>
+<div class="dev d"><div class="scr">
+  <header class="bar"><div class="bar-l"><img class="logo" src="../../../src/web/assets/logo-maxcode42-horizontal.png" alt="MAXCODE42"><span class="div"></span><span class="tag"><svg class="ic"><use href="#i-file"/></svg>Acesso à proposta</span></div></header>
+  <main class="main">
+    <form class="gate" novalidate aria-labelledby="td2">
+      <div class="gate-ico"><svg class="ic"><use href="#i-shield"/></svg></div>
+      <h2 id="td2">Acesso à proposta</h2>
+      <p class="sub">Informe os dados recebidos para visualizar a proposta comercial.</p>
+      <div id="ed2" class="msg err" role="alert"><svg class="ic"><use href="#i-alert"/></svg><span>Não foi possível validar o acesso. Verifique os dados informados.</span></div>
+      <div class="fld"><label for="cd2b"><svg class="ic"><use href="#i-building"/></svg>Nome da empresa</label><input id="cd2b" type="text" value="Texto digitado" aria-invalid="true" aria-describedby="ed2"></div>
+      <div class="fld"><label for="pd2b"><svg class="ic"><use href="#i-hash"/></svg>Identificador da proposta</label><input id="pd2b" type="text" value="Texto digitado" aria-invalid="true" aria-describedby="ed2"></div>
+      <button class="cta" type="submit"><svg class="ic"><use href="#i-log-in"/></svg>Acessar proposta</button>
+      <div class="lock"><svg class="ic"><use href="#i-lock"/></svg><span><strong>Demo app</strong> — disponível após validar o acesso.</span></div>
+    </form>
+  </main>
+  <footer class="foot">© 2026 MAXCODE42</footer>
+</div></div></figure>
+
+<figure class="fig"><figcaption>Desktop · P1 Proposta com acesso concedido (barra completa)</figcaption>
+<div class="dev d"><div class="scr">
+  <header class="bar"><div class="bar-l"><img class="logo" src="../../../src/web/assets/logo-maxcode42-horizontal.png" alt="MAXCODE42"><span class="div"></span><span class="tag"><svg class="ic"><use href="#i-file"/></svg>Proposta Comercial · Alvenius</span></div>
+    <div class="bar-r">
+      <a class="bar-link" href="#demo-login">Acessar demo app <svg class="ic" style="font-size:16px"><use href="#i-ext"/></svg></a>
+      <span class="sw"><span>Resumido</span><span class="on">Detalhado</span></span>
+      <button class="bar-btn solid" type="button">Salvar proposta em PDF</button>
+      <button class="bar-btn" type="button"><svg class="ic" style="font-size:16px"><use href="#i-log-out"/></svg>Sair do acesso</button>
+    </div></header>
+  <div class="prop"><div class="hero"><h3>Proposta Comercial</h3><p>Conteúdo carregado após validação (layout existente da rota proposta).</p></div><div class="sk"></div><div class="sk s"></div></div>
+</div></div></figure>
+
+<figure class="fig"><figcaption>Desktop · D1 Login do Demo App (N2)</figcaption>
+<div class="dev d"><div class="scr">
+  <div class="ribbon"><span><i class="dot"></i>Ambiente de demonstração</span><button type="button"><svg class="ic"><use href="#i-log-out"/></svg>Sair do acesso</button></div>
+  <div class="dhead"><img src="../../../src/web/assets/logo-alvenius-rings-clean.png" alt=""><b>RASTREIO DE PRODUTOS</b></div>
+  <main class="main" style="padding-top:56px;gap:16px">
+    <div class="back-w"><a class="back" href="#"><svg class="ic"><use href="#i-arrow-left"/></svg>Voltar à proposta</a></div>
+    <form class="lc" novalidate aria-labelledby="dl2">
+      <h2 id="dl2">Login</h2>
+      <p class="sub">Entre com seu usuário e senha para continuar.</p>
+      <div class="fld"><label for="du2"><svg class="ic"><use href="#i-user"/></svg>Usuário</label><input id="du2" type="text" placeholder="Digite seu nome de usuário"></div>
+      <div class="fld" style="margin:0"><label for="dp2"><svg class="ic"><use href="#i-lock"/></svg>Senha</label><input id="dp2" type="password" placeholder="Digite sua senha"></div>
+      <button class="cta" type="submit"><svg class="ic"><use href="#i-log-in"/></svg>Entrar</button>
+      <div class="fine">® 2026 - Alvenius Tubos e Conexões - vX.Y.Z</div>
+    </form>
+  </main>
+</div></div></figure>
+</div>
+</div>
+
+<script>
+// Apenas na maquete: contagem regressiva do estado E5 (spec: aria-live só a cada minuto).
+(function(){var s=480,a=document.getElementById('cd'),b=document.getElementById('cd2');
+setInterval(function(){if(s<=0)return;s--;var t=('0'+Math.floor(s/60)).slice(-2)+':'+('0'+s%60).slice(-2);a.textContent=t;b.textContent=t;},1000);})();
+</script>
+</body>
+</html>
