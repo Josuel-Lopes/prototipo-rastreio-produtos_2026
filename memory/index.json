@@ -1,7 +1,7 @@
 {
   "entity": "spool-management-by-project",
-  "version": "2.9.0",
-  "lastUpdated": "2026-11-25T04:33:00Z",
+  "version": "2.11.0",
+  "lastUpdated": "2026-12-01T03:12:00Z",
   "decisions": [
     {
       "id": "DEC-001",
@@ -32,6 +32,30 @@
       "date": "2026-11-25",
       "subject": "leitor-qrcode-centralizado",
       "summary": "ModalQrCodeComponent unificado e reativo para modos cadastro, caldeiraria, validar-qrcode, transferencia-componente e transferencia-spool (com contexto por processo de destino)."
+    },
+    {
+      "id": "DEC-006",
+      "date": "2026-12-01",
+      "subject": "modo-estatico-github-pages",
+      "summary": "src/web/config.js tem ACCESS_MODE auto/api/static; estático (auto em *.github.io ou API 404/rede) valida por hashes SHA-256+salt, token fictício em sessionStorage, rate limit cliente 5/10min, proposta e prints por URL relativa ../../../proposals. Aviso: JSON/prints públicos por URL direta."
+    },
+    {
+      "id": "DEC-007",
+      "date": "2026-12-01",
+      "subject": "link-compartilhavel-e-fab-pdf",
+      "summary": "Link ?route=proposta#acesso=<base64url{empresa,id}> lido e limpo (history.replaceState) pelo Shell; par só em memória; FAB Salvar PDF arrastável (localStorage proposta_fab_pos), limpo por clearCredentials() em share-link.js em qualquer saída exceto resume."
+    },
+    {
+      "id": "DEC-008",
+      "date": "2026-12-01",
+      "subject": "versao-app-0-4-0-e-diagramas",
+      "summary": "APP_VERSION em src/web/config.js = 0.4.0 (src/web/version.js do demo segue v3.0.0); diagramas do detalhado assets/diagrams/* via URL relativa ao app, imagem quebrada ganha is-broken."
+    },
+    {
+      "id": "DEC-009",
+      "date": "2026-12-01",
+      "subject": "versao-app-0-5-0",
+      "summary": "APP_VERSION em src/web/config.js passou para 0.5.0; src/web/version.js do demo segue v3.0.0."
     }
   ]
 }

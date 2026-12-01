@@ -36,7 +36,7 @@ export const STATIC_ACCESS = {
 };
 
 /** Versão da home/proposta (fonte única, mantida manualmente). Independente do "version" do package.json (que é do app demo); não sincronizar. */
-export const APP_VERSION = '0.4.0';
+export const APP_VERSION = '0.5.0';
 
 /**
  * Máscara do identificador da proposta (apenas conveniência de UI; o backend valida).
