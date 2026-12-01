@@ -1725,7 +1725,8 @@ td.text-center {
   /* 1. Reset de margens e fundo */
   @page {
     size: A4 portrait;
-    margin: 10mm 10mm 10mm 10mm;
+    /* 28mm topo (nativo 0–8mm · header 8–20mm · respiro 8mm); 22mm base (7mm de respiro + traço + texto do rodapé); área útil 190x247mm */
+    margin: 28mm 10mm 22mm 10mm;
   }
 
   body {
@@ -3794,8 +3795,7 @@ body.toc-sheet-open {
   .toc-top-fab,
   .toc-sheet,
   .toc-sheet-backdrop,
-  .proposal-toc-overlays,
-  .btn-see-investment {
+  .proposal-toc-overlays {
     display: none !important;
   }
 
@@ -5099,5 +5099,111 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
   .proposal-scroll-fab-group {
     display: none !important;
   }
+}
+
+/* ==========================================================================
+   Paginação do PDF (docs/designer/layout-pdf-proposta-rodape v2)
+   Respiro só via @page margin; quebras: capa força página; resto flui.
+   ========================================================================== */
+@media print {
+  /* Sem altura/respiro vertical fora do @page */
+  html, body, #app, #app-view, .view-proposta-wrapper, .proposal-layout,
+  .proposal-container, .proposal-sheet {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+  body.is-demo { padding-bottom: 0 !important; }
+  .proposal-sheet > :last-child { margin-bottom: 0 !important; break-after: auto !important; page-break-after: auto !important; }
+  p:empty, br + br { display: none; }
+
+  /* Capa flui: o Sumário Executivo segue na pág. 1 (sem quebra forçada) */
+  .proposal-header { break-after: auto; page-break-after: auto; }
+
+  /* Cabeçalhos grudam no conteúdo seguinte */
+  h1, h2, h3, h4,
+  .proposal-section-header, .feature-card-header, .visual-area-title, .visual-area-header,
+  .feature-prints-header, .signatures-title, .sprints-group-header, .sprints-title,
+  .payment-title, .pillars-title, .area-sheet-header, .visual-annotations-title {
+    break-after: avoid; page-break-after: avoid;
+  }
+  .proposal-section-header + *, h2 + *, h3 + * { break-before: avoid; page-break-before: avoid; }
+  p, li { orphans: 3; widows: 3; }
+  figure, img, svg { break-inside: avoid; page-break-inside: avoid; }
+
+  /* Atômicos */
+  .validation-legend, .calc-legend, .out-of-scope-notice, .assumptions-card li, .warranty-card,
+  .visual-annotations, .mockup-item, .print-item, .signature-card, .signatures-box,
+  .sum-footer, .sum-person-card, .sum-payment-card, .metric-card, .proposal-goal-card,
+  .sprint-card, .payment-card, .proposal-meta-card, .feature-total-box, .estimation-method,
+  .methodology-box, .sum-deliverable, .sum-invest, .sum-oos, .sum-timeline li, .sum-done-item,
+  .pillars-list > *, .signature-party, tr,
+  .maxcode-intro-banner, .metrics-grid, .maxcode-pillars-box, .lead-profile-card, .proposal-header-brands,
+  .proposal-hero, .proposal-meta-grid, .engineering-tags-box {
+    break-inside: avoid; page-break-inside: avoid;
+  }
+
+  /* Fluxo: blocos longos dividem entre filhos atômicos */
+  .pdf-flow, .sum-section, .assumptions-card, .assumptions-grid, .warranty-grid,
+  .feature-visual-area, .feature-mockup-grid, .feature-prints, .feature-prints-list {
+    break-inside: auto !important; page-break-inside: auto !important;
+  }
+  .assumptions-card { box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+
+  /* Validado acompanha o grupo que valida (nunca isolado no topo) */
+  .calc-legend { break-after: avoid; page-break-after: avoid; }
+  .validation-legend { break-after: avoid; page-break-after: avoid; }
+
+  /* Premissas e Fora do escopo: 1 coluna empilhada no PDF */
+  .assumptions-grid { display: block !important; }
+  .assumptions-grid > .assumptions-card { width: auto !important; margin: 0 0 4mm !important; }
+  .assumptions-grid + .out-of-scope-notice { margin-top: 4mm; }
+
+  /* Figuras: grupo título+figura+legenda; imagem ≤150mm */
+  .pdf-group { break-inside: avoid; page-break-inside: avoid; max-height: 190mm; }
+  .mockup-item-img { max-height: 150mm !important; width: auto; max-width: 100%; object-fit: contain; margin-left: auto; margin-right: auto; display: block; }
+  .print-item-img { max-height: 170mm; object-fit: contain; }
+  .mockup-item figcaption, .mockup-item-caption { break-before: avoid; page-break-before: avoid; }
+
+  /* Aceite fluindo (sem página forçada), bloco único ≤165mm */
+  .signatures-box { margin-top: 6mm !important; }
+
+  /* Resumido: callout só texto; rodapé nunca órfão */
+  .sum-callout-btn { display: none !important; }
+  .sum-deliverables { display: grid !important; grid-template-columns: 1fr 1fr; gap: 3mm; }
+  /* Badges (horas à esquerda, valor à direita) distribuídos como na tela mobile */
+  .sum-deliverable-badges { width: 100%; margin-left: 0; justify-content: space-between; }
+  .sum-payment-grid { grid-template-columns: 1fr 1fr !important; }
+
+  /* Capa fiel à tela: nota de escopo, hero em gradiente, botão de investimento e 4 cards */
+  .proposal-main-title-box {
+    background: linear-gradient(135deg, #0B2545 0%, #173B6C 100%) !important;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .proposal-scope-notice { display: flex !important; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .btn-see-investment {
+    display: inline-flex !important;
+    background: #FFFFFF !important; color: var(--prop-royal) !important;
+    pointer-events: none; text-decoration: none;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  /* 4 cards em 4 colunas dentro de 190mm */
+  .proposal-meta-grid { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 3mm !important; }
+  .proposal-meta-card { padding: 3mm 2.5mm !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .proposal-meta-label { font-size: 6.2pt !important; letter-spacing: 0.2px !important; line-height: 1.25; margin-bottom: 1.5mm !important; }
+  .proposal-meta-value { font-size: 9pt !important; line-height: 1.25; }
+  .proposal-meta-sub { font-size: 7pt !important; }
+  .proposal-meta-value.highlight { font-size: 8.2pt !important; white-space: nowrap; }
+  .brand-maxcode-badge, .dev-avatar, .dev-avatar-fallback, .brand-maxcode-icon, .brand-alvenius-logo,
+  .proposal-header-brands img, .brand-maxcode-logo-plate, .brand-maxcode-logo-plate img { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  /* Header do PDF: gerado via @page @top-center (imagem SVG) em proposta-view.js (buildPrintHeaderCss) */
+
+  /* Marca d'água fora do fluxo */
+  .demo-print-watermark.print-only { position: fixed !important; pointer-events: none; break-after: avoid; }
 }
 

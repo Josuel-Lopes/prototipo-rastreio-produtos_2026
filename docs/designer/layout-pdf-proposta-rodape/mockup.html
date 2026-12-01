@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mockup PDF proposta — rodapé</title>
+<style>
+  @page {
+    size: A4; margin: 28mm 10mm 22mm 10mm; /* v4: topo 18→28mm p/ caber o header (8–20mm) + 8mm de respiro */
+    @bottom-left   { content: ""; width: 30mm; background: linear-gradient(#D5DAE0,#D5DAE0) 0 7mm/100% .2mm no-repeat; }
+    @bottom-center { content: "Proposta comercial PROP-2026-011 · v1.2 · MAXCODE42 → Alvenius";
+      width: 130mm; font: 400 7.5pt/1.2 sans-serif; color: #5B6670; white-space: nowrap;
+      background: linear-gradient(#D5DAE0,#D5DAE0) 0 7mm/100% .2mm no-repeat; padding-top: 8.5mm; vertical-align: top; }
+    @bottom-right  { content: "Página " counter(page) " de " counter(pages); width: 30mm;
+      font: 400 7.5pt/1.2 sans-serif; color: #5B6670; text-align: right;
+      background: linear-gradient(#D5DAE0,#D5DAE0) 0 7mm/100% .2mm no-repeat; padding-top: 8.5mm; vertical-align: top; }
+  }
+  body { margin: 0; font: 9.5pt/1.35 sans-serif; color: #1c2530; background: #e8eaed; }
+  h1,h2,h3,h4 { break-after: avoid; margin: 0 0 3mm; }
+  h1 { font-size: 16pt } h2 { font-size: 13pt } h4 { font-size: 10pt }
+  .keep, .card, tr, figure, .callout, .accept { break-inside: avoid; }
+  p, li { orphans: 3; widows: 3; }
+  .demo-ribbon, .demo-seal { display: none !important; }
+  .cover { break-after: page; }
+  .scope { background:#EFF8FF; border-left:1mm solid #1F4FD8; border-radius:0 2mm 2mm 0; padding:2.5mm 3.5mm; margin:0 0 4mm; font-size:8.5pt; line-height:1.45; color:#1E3A8A; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .scope b { color:#0B2545; }
+  .brands { display:flex; align-items:center; justify-content:space-between; gap:4mm; margin-bottom:6mm; }
+  .brand { display:flex; align-items:center; gap:3.5mm; flex:1 1 0; min-width:0; } .brand.r { justify-content:flex-end; }
+  .ico { width:12mm; height:12mm; flex:none; border-radius:2mm; background:#111; color:#fff; display:grid; place-items:center; font-size:14pt; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .nm { font-size:13pt; font-weight:800; color:#0B2545; } .ds { font-size:8pt; line-height:1.35; color:#5B6670; }
+  .vs { font-size:7pt; font-weight:600; letter-spacing:1px; color:#8E98A4; white-space:nowrap; }
+  .bd { font-size:6.5pt; font-weight:700; color:#1F4FD8; background:#EBF1FF; padding:.6mm 1.6mm; border-radius:1mm; vertical-align:middle; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .hero { background:linear-gradient(135deg,#0B2545,#173B6C); color:#fff; border-radius:2mm; padding:5mm 6mm; margin-bottom:6mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; break-inside:avoid; }
+  .hero h1 { font-size:16pt; font-weight:800; margin:0 0 1.5mm; } .hero p { margin:0; font-size:9.5pt; color:#CFE2FE; }
+  .pill { display:inline-block; margin-top:3.5mm; height:9mm; line-height:9mm; padding:0 4mm; border:.3mm solid #1F4FD8; border-radius:5mm; background:#fff; color:#1F4FD8; font-size:8.5pt; font-weight:700; }
+  .pill b { color:#0B2545; font-weight:800; margin-left:1.5mm; }
+  .mc { background:#F8FAFC; border:.2mm solid #E4E7EC; border-radius:2mm; padding:3mm 3.5mm; break-inside:avoid; }
+  .mc i { display:block; font-style:normal; font-size:7pt; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:#5B6670; margin-bottom:1mm; }
+  .mc b { font-size:9.5pt; color:#0B2545; display:block; } .mc b.hl { color:#1F4FD8; } .mc small { font-size:8pt; font-weight:500; color:#5B6670; }
+  .av { display:inline-block; width:6mm; height:6mm; line-height:6mm; border-radius:50%; background:#1F4FD8; color:#fff; font-size:6pt; text-align:center; vertical-align:middle; margin-right:1.5mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .grid2.mg { margin-top:0; }
+  .card, .callout { border: .2mm solid #D5DAE0; border-radius: 2mm; padding: 4mm; margin: 0 0 4mm; }
+  .ok { border-color: #12B76A; background: #F0FBF5; }
+  .bad { border-color: #D92D20; background: #FEF3F2; }
+  .warn { border-color: #F79009; background: #FFFAEB; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .grid2 > .card { margin: 0; }
+  .fig { border: .2mm solid #D5DAE0; padding: 4mm; margin: 0 0 4mm; }
+  .fig .img { height: 70mm; background: #EEF2F7; display: grid; place-items: center; color: #5B6670; margin-bottom: 2mm; }
+  .accept { border: .2mm solid #D5DAE0; padding: 5mm; height: 120mm; box-sizing: border-box; }
+  .gap { background: repeating-linear-gradient(45deg,#FDECEA,#FDECEA 2mm,#fff 2mm,#fff 4mm); color:#B42318; font-size: 8pt; text-align:center; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border-bottom: 0.2mm solid #D5DAE0; padding: 2mm; text-align: left; }
+  small.note { display:block; font-size:8pt; color:#B42318; margin-bottom:2mm }
+
+  /* v4 — Header do PDF = action bar da page SEM "Acessar demo app", toggle Detalhado/Resumido e "Salvar PDF".
+     Escala tela→print: 0.184 mm/px (logo 38px→7mm). Cores sólidas (sem rgba) + print-color-adjust:exact. */
+  .hdr { box-sizing: border-box; height: 12mm; padding: 0 5mm; display: flex; align-items: center; gap: 3mm;
+    background: #0B2545; color: #fff; border-bottom: .5mm solid #1F4FD8; border-radius: 0;
+    font: 600 8pt/1 -apple-system,'Segoe UI',Roboto,Arial,sans-serif; letter-spacing: .3px;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .hdr .logo { height: 7mm; width: 24.7mm; flex: none; display: flex; align-items: center; font: 900 11pt/1 sans-serif; letter-spacing: .5px; } /* trocar por <img assets/logo-maxcode42-horizontal.png> */
+  .hdr .div { width: .26mm; height: 4.5mm; background: #4F6279; flex: none; }
+  .hdr .tag { display: inline-flex; align-items: center; gap: 1.2mm; background: #283F5B; border-radius: 5mm; padding: 1mm 2.4mm; min-width: 0; }
+  .hdr .tag svg { width: 3.5mm; height: 3.5mm; flex: none; }
+  .hdr .tag span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hdr-fixed { display: none; }
+  @media print {
+    .page .hdr { display: none; }
+    /* 1 único header fixo: repete em TODAS as páginas, fora do fluxo (não altera paginação).
+       top = -(28mm margem − 8mm offset) → faixa 8–20mm da folha, abaixo do cabeçalho nativo (0–8mm) */
+    .hdr-fixed { display: flex; position: fixed; top: -20mm; left: 0; right: 0; }
+  }
+
+  /* Simulação em tela (não aparece no print): página 210×297, margens 28/10/22 */
+  @media screen {
+    .page { background: #fff; margin: 10mm auto; position: relative; box-sizing: border-box;
+      width: 210mm; height: 297mm; padding: 28mm 10mm 22mm; overflow: hidden; }
+    .page .hdr { position: absolute; top: 8mm; left: 10mm; right: 10mm; }
+    .page::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 8mm; background: #f3f4f6;
+      font: 7pt/8mm sans-serif; color: #999; text-align: center; content: "cabeçalho nativo (0–8mm)"; }
+    .page .area { height: 247mm; outline: .2mm dashed #98A2B3; overflow: hidden; }
+    .foot { position: absolute; left: 10mm; right: 10mm; bottom: 15mm; border-top: .2mm solid #D5DAE0;
+      padding-top: 1.5mm; font: 400 7.5pt/1.2 sans-serif; color: #5B6670; display: flex; justify-content: space-between; }
+    .foot em { font-style: normal; }
+  }
+  @media print { .foot, .legend { display: none; } .page { break-after: page; } .page:last-child { break-after: auto; } .area { height:auto } }
+</style>
+</head>
+<body>
+<!-- Header fixo (só print) — repete em todas as páginas -->
+<div class="hdr hdr-fixed" aria-hidden="true"><span class="logo">MAXCODE42</span><span class="div"></span><span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>Proposta Comercial PROP-2026-011 · Alvenius</span></span></div>
+<!-- Pág. 1: capa (altura < 250mm) — espelha a page atual -->
+<section class="page cover" data-p="1"><div class="hdr"><span class="logo">MAXCODE42</span><span class="div"></span><span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>Proposta Comercial PROP-2026-011 · Alvenius</span></span></div><div class="area">
+  <div class="scope"><b>Nota de Escopo:</b> Esta página interna é um utilitário de visualização e apoio comercial interno do sistema. Não faz parte do escopo técnico faturável nem dos entregáveis contratados do projeto Alvenius. Seu conteúdo é carregado da proposta oficial mantida pelo comercial.</div>
+  <div class="brands">
+    <div class="brand"><div class="ico" style="background:#fff;border:.2mm solid #1F4FD8;color:#1F4FD8">◎</div><div><b class="nm">Alvenius Tubos e Conexões</b><br><span class="ds">Líder em sistemas de tubulações ranhuradas (grooved), spools industriais, caldeiraria e revestimentos.</span></div></div>
+    <div class="vs">EM PARCERIA COM</div>
+    <div class="brand r"><div class="ico">◇</div><div><b class="nm" style="font-weight:900">MAXCODE42</b> <span class="bd">Software House</span><br><span class="ds">Construindo seu software - Código limpo, produto no centro e entregas orgânicas contínuas.</span></div></div>
+  </div>
+  <div class="hero"><h1>Sistema de Rastreio de Produtos e Gestão de Spools</h1>
+    <p>Proposta Comercial de Engenharia de Software e Rastreabilidade Fabril</p>
+    <span class="pill">Detalhes do investimento <b>95 h · R$ 8.550,00</b></span></div>
+  <div class="grid2">
+    <div class="mc"><i>Identificador / Versão</i><b class="hl">PROP-2026-011 · v1.2</b></div>
+    <div class="mc"><i>Data de Emissão / Início</i><b>25/11/2026</b><small>Início do projeto: 01/12/2026</small></div>
+    <div class="mc"><i>Prazo de Validade</i><b>30 dias corridos</b><small>até 25/12/2026</small></div>
+    <div class="mc"><i>Responsável Técnico</i><b><span class="av">JL</span> Josuel Lopes</b></div>
+  </div>
+</div><div class="foot"><em>Proposta comercial PROP-2026-011 · v1.2 · MAXCODE42 → Alvenius</em><em>Página 1 de 4</em></div></section>
+
+<!-- Pág. 2: tabela + Validado dentro do grupo + figura com título juntos -->
+<section class="page" data-p="2"><div class="hdr"><span class="logo">MAXCODE42</span><span class="div"></span><span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>Proposta Comercial PROP-2026-011 · Alvenius</span></span></div><div class="area">
+  <div class="keep">
+    <h2>3. Escopo — Fase 7 · Seleção de projetos</h2>
+    <div class="card"><table><tr><th>Item</th><th>Horas</th><th>Valor</th></tr><tr><td>Seleção</td><td>16</td><td>R$ 2.400</td></tr><tr><td>Projeto ativo</td><td>8</td><td>R$ 1.200</td></tr></table></div>
+    <div class="callout ok"><b>Validado</b> — estimativa de horas e valor validada pelo comercial. <small class="note">▲ fica DENTRO do grupo (nunca sozinho no topo da pág. seguinte)</small></div>
+  </div>
+  <div class="keep fig-group">
+    <h4>Representação visual &amp; diagramas do módulo</h4>
+    <figure class="fig"><div class="img">Diagrama: Login → Seleção → Projeto ativo → Menu (≤150mm)</div>
+      <figcaption><b>Fluxo Login → Seleção → Projeto → Menu</b><br>Destacar etapas novas</figcaption></figure>
+  </div>
+  <div class="callout warn keep"><b>Anotações a destacar nos prints</b><br>1. Fluxo Login → Seleção → Projeto → Menu</div>
+  <div class="gap" style="height:55mm;line-height:55mm">espaço restante ≤ 90mm (aceitável) — título+diagrama nunca separados</div>
+</div><div class="foot"><em>Proposta comercial PROP-2026-011 · v1.2 · MAXCODE42 → Alvenius</em><em>Página 2 de 4</em></div></section>
+
+<!-- Pág. 3: premissas e fora do escopo (1 col) + notice -->
+<section class="page" data-p="3"><div class="hdr"><span class="logo">MAXCODE42</span><span class="div"></span><span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>Proposta Comercial PROP-2026-011 · Alvenius</span></span></div><div class="area">
+  <div class="callout warn"><h4>Premissas do projeto</h4>
+    <ul><li>Backend estimado com base no escopo inicial.</li><li>Contador de spools via API externa.</li><li>Frontend reaproveita componentes do MVP.</li><li>Sem persistência em banco nesta fase.</li><li>Projetos do Protheus via wsrastreio.</li></ul></div>
+  <div class="callout bad"><h4>Fora do escopo contratado</h4>
+    <ul><li>Suíte de testes automatizados e homologação/QA ampliada.</li><li>Integração direta com ERP do cliente.</li><li>Ambientes adicionais.</li></ul>
+    <p>Por decisão do cliente, a suíte de testes foi removida do escopo; entregue apenas smoke test (limite 1 h por fase).</p></div>
+  <div class="gap" style="height:150mm;line-height:150mm">caixa "Fora do escopo" inteira na mesma página (ou dividida só entre &lt;li&gt;); aceite vai à pág. 4 (bloco 120mm não cabe aqui junto → move inteiro)</div>
+</div><div class="foot"><em>Proposta comercial PROP-2026-011 · v1.2 · MAXCODE42 → Alvenius</em><em>Página 3 de 4</em></div></section>
+
+<!-- Pág. 4: aceite formal + marca -->
+<section class="page" data-p="4"><div class="hdr"><span class="logo">MAXCODE42</span><span class="div"></span><span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><span>Proposta Comercial PROP-2026-011 · Alvenius</span></span></div><div class="area">
+  <div class="accept"><h2 style="text-align:center">Aceite formal da proposta comercial</h2>
+    <div class="grid2"><div class="card">Alvenius (Contratante)<br><br>Nome / cargo: ________<br>Data: __/__/2026<br>Assinatura: ________</div>
+    <div class="card">MAXCODE42 (Proponente)<br><br>Josuel Lopes · Dev Full Stack<br>Data: 25/11/2026<br>Assinatura: ________</div></div>
+    <p style="text-align:center;margin-top:6mm">MAXCODE42 — Construindo seu software com transparência</p></div>
+  <p class="legend" style="font-size:8pt;color:#5B6670">Áreas tracejadas = área útil 190×257mm (topo 18mm, base 22mm). Conteúdo termina ≥7mm acima da linha do rodapé.</p>
+</div><div class="foot"><em>Proposta comercial PROP-2026-011 · v1.2 · MAXCODE42 → Alvenius</em><em>Página 4 de 4</em></div></section>
+</body>
+</html>
