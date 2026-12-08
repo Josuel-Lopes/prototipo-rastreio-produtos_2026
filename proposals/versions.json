@@ -1,0 +1,56 @@
+{
+  "proposals": {
+    "PROP-2026-011": {
+      "defaultVersion": "1.2",
+      "versions": [
+        {
+          "version": "1.2",
+          "label": "v1.2 (Atual)",
+          "isDefault": true,
+          "file": "proposta-template.json",
+          "printsDir": "prints",
+          "status": "aprovada",
+          "date": "2026-11-25",
+          "appBuild": {
+            "version": "0.6.0",
+            "url": "?route=app-demo&versao=1.2",
+            "target": "_self"
+          }
+        }
+      ]
+    },
+    "PROP-2026-012": {
+      "defaultVersion": "2.0",
+      "versions": [
+        {
+          "version": "2.0",
+          "label": "v2.0 (Cards Triângulo)",
+          "isDefault": true,
+          "status": "active",
+          "date": "2026-12-08",
+          "file": "proposta-prop-2026-012.json",
+          "printsDir": "prints",
+          "appBuild": {
+            "version": "0.7.0",
+            "url": "?route=app-demo&versao=2.0",
+            "target": "_self"
+          }
+        },
+        {
+          "version": "1.0",
+          "label": "v1.0 (Cards Ícone Verde/Âmbar)",
+          "isDefault": false,
+          "status": "active",
+          "date": "2026-12-08",
+          "file": "proposta-prop-2026-012.json",
+          "printsDir": "prints",
+          "appBuild": {
+            "version": "0.7.0",
+            "url": "?route=app-demo&versao=1.0",
+            "target": "_self"
+          }
+        }
+      ]
+    }
+  }
+}

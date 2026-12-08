@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Preview Fase 11 — Select de Processo, Cadastro sem Componente e Cards (PROP-2026-012)</title>
+  <style>
+    :root {
+      --color-primary: #1956ce;
+      --color-primary-hover: #1646a8;
+      --color-navy: #0a2540;
+      --color-border: #7188a4;
+      --color-bg: #eaeff5;
+      --color-surface: #ffffff;
+      --color-text: #1e293b;
+      --color-muted: #64748b;
+      --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-family);
+      background: linear-gradient(135deg, #f7f9fa 0%, #eaeff5 100%);
+      color: var(--color-text);
+      min-height: 100vh;
+      padding-bottom: 48px;
+    }
+
+    /* Barra de controle do Preview */
+    .preview-toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: #0a2540;
+      color: #ffffff;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .preview-toolbar-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .preview-toolbar-title span {
+      color: #7dd3fc;
+      font-weight: 600;
+    }
+
+    .preview-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toolbar-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .toolbar-btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .toolbar-btn.is-active {
+      background: #1956ce;
+      border-color: #60a5fa;
+    }
+
+    /* Aviso de Regra de Negócio */
+    .rule-banner {
+      max-width: 1120px;
+      margin: 16px auto 0;
+      padding: 10px 14px;
+      background: #fffbeb;
+      border: 1px solid #f59e0b;
+      border-left: 4px solid #d97706;
+      color: #78350f;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    .rule-banner strong { color: #92400e; }
+
+    /* Palco Principal */
+    .preview-stage {
+      max-width: 1120px;
+      margin: 20px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .preview-stage.is-mobile {
+      grid-template-columns: 1fr;
+      justify-items: center;
+    }
+
+    .preview-column {
+      width: 100%;
+    }
+
+    .preview-stage.is-mobile .preview-column {
+      width: 360px;
+      background: #eaeff5;
+      border: 2px solid #94a3b8;
+      border-radius: 16px;
+      padding: 0 0 16px 0;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+      overflow: hidden;
+    }
+
+    .column-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #334155;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .preview-stage.is-mobile .column-label {
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 8px 12px;
+      margin-bottom: 0;
+      font-size: 11px;
+    }
+
+    /* Cabeçalho simulado do App Alvenius */
+    .mock-app-header {
+      background: #eaedf1;
+      border-bottom: 1px solid #cbd5e1;
+      padding: 10px 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      margin-bottom: 18px;
+    }
+
+    .mock-brand {
+      font-size: 12px;
+      font-weight: 800;
+      color: #0a2540;
+      letter-spacing: 0.4px;
+    }
+
+    .mock-pill-title {
+      position: absolute;
+      left: 50%;
+      bottom: -13px;
+      transform: translateX(-50%);
+      background: #ffffff;
+      border: 1.5px solid #7188a4;
+      padding: 3px 20px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0a2540;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    /* =======================================================
+       TELA DE CADASTRO (fiel a views.css + ajustes Fase 11)
+       ======================================================= */
+    .card-cadastro {
+      width: calc(100% - 24px);
+      max-width: 440px;
+      margin: 14px auto;
+      background: #ffffff;
+      border: 1.5px solid #7188a4;
+      border-radius: 0;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+      padding: 18px 12px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 540px;
+    }
+
+    .preview-stage.is-mobile .card-cadastro {
+      max-width: 330px;
+    }
+
+    .cadastro-info-banner {
+      background: #ebeef2;
+      padding: 8px 6px;
+      margin-bottom: 4px;
+      text-align: center;
+    }
+
+    .cadastro-info-banner-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #000000;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+
+    .cadastro-info-banner-desc {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 6px;
+      font-size: 10px;
+      color: #111827;
+      line-height: 1.3;
+      font-weight: 500;
+      text-align: left;
+    }
+
+    .cadastro-accent-line {
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #3b82f6 50%, transparent);
+      margin: 6px 0 12px 0;
+    }
+
+    .spool-data-section {
+      margin: 0 2px 12px 2px;
+    }
+
+    .spool-section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #000000;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    /* ProjectTag fiel a components.css */
+    .project-tag-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+      min-width: 0;
+    }
+
+    .project-tag-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #000000;
+      flex-shrink: 0;
+    }
+
+    .project-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      background: #eef4ff;
+      border: 1px solid #c7d7f5;
+      border-radius: 8px;
+      color: #1956ce;
+      font-size: 11px;
+      font-weight: 600;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .project-tag-code { font-weight: 700; flex-shrink: 0; }
+    .project-tag-name { color: #0a2540; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* NOVO: Campo Select de Processo */
+    .cadastro-process-group {
+      margin: 6px 0 10px 0;
+    }
+
+    .cadastro-process-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .cadastro-process-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #111827;
+    }
+
+    .cadastro-process-select-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .cadastro-process-select {
+      width: 100%;
+      height: 34px;
+      padding: 0 30px 0 10px;
+      background: #ffffff;
+      border: 1.5px solid #7188a4;
+      border-radius: 0;
+      font-family: var(--font-family);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #111827;
+      appearance: none;
+      cursor: pointer;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .cadastro-process-select:hover {
+      border-color: #1956ce;
+      background: #f8fafc;
+    }
+
+    .cadastro-process-select:focus {
+      outline: none;
+      border-color: #1956ce;
+      box-shadow: 0 0 0 2px rgba(25, 86, 206, 0.2);
+    }
+
+    .cadastro-process-chevron {
+      position: absolute;
+      right: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      color: #475569;
+      display: inline-flex;
+    }
+
+    .spool-meta-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 2px 0;
+      font-size: 13px;
+    }
+
+    .spool-meta-label {
+      font-weight: 500;
+      color: #111827;
+      white-space: pre;
+    }
+
+    .spool-meta-value {
+      color: #1e293b;
+      font-weight: 600;
+    }
+
+    /* Simulador rápido de leitura QRCode no preview */
+    .sim-strip {
+      display: flex;
+      gap: 6px;
+      margin: 8px 0 10px;
+    }
+
+    .sim-btn {
+      flex: 1;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 6px;
+      border: 1px dashed #1956ce;
+      background: #eff6ff;
+      color: #1d4ed8;
+      cursor: pointer;
+    }
+
+    .sim-btn:hover { background: #dbeafe; }
+
+    /* Quadro COMPONENTES + Badge OPCIONAL */
+    .cadastro-table-box {
+      width: 100%;
+      border: 1.5px solid #7188a4;
+      background: #ffffff;
+      margin-bottom: 14px;
+    }
+
+    .cadastro-table-header-title {
+      background: #e5e7eb;
+      font-weight: 700;
+      color: #000000;
+      padding: 5px 8px;
+      min-height: 28px;
+      border-bottom: 1.5px solid #7188a4;
+      font-size: 13px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .badge-optional {
+      background: #eef4ff;
+      border: 1px solid #c7d7f5;
+      color: #1956ce;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 2px;
+      letter-spacing: 0.4px;
+    }
+
+    .table-components-cadastro {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .table-components-cadastro thead { background: #ebeef2; }
+
+    .table-components-cadastro th {
+      padding: 4px 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #374151;
+      border-bottom: 1.5px solid #7188a4;
+      text-transform: uppercase;
+    }
+
+    .table-components-cadastro th.th-item { width: 18%; text-align: left; padding-left: 8px; }
+    .table-components-cadastro th.th-desc { width: 66%; text-align: center; }
+    .table-components-cadastro th.th-qtd { width: 16%; text-align: right; padding-right: 8px; }
+
+    .table-components-cadastro td {
+      padding: 6px 8px;
+      border-bottom: 1px solid #cbd5e1;
+      font-size: 12px;
+    }
+
+    .table-components-cadastro td.col-item { font-weight: 700; border-right: 1.5px solid #7188a4; }
+    .table-components-cadastro td.col-desc { border-right: 1.5px solid #7188a4; }
+    .table-components-cadastro td.col-qtd { text-align: right; font-weight: 600; }
+
+    .cadastro-empty-box {
+      min-height: 116px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      text-align: center;
+      color: #64748b;
+      font-size: 11.5px;
+      line-height: 1.4;
+    }
+
+    .spool-only-notice {
+      margin: 10px 8px;
+      padding: 9px 10px;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      font-size: 11px;
+      line-height: 1.38;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .spool-only-notice svg { flex-shrink: 0; margin-top: 1px; color: #d97706; }
+
+    /* Botões de rodapé */
+    .card-footer-actions-cadastro {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .btn-cadastro-col {
+      height: 44px;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 0;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .btn-cadastro-qrcode { background: #1956ce; color: #ffffff; }
+    .btn-cadastro-qrcode:hover { background: #1646a8; }
+
+    .btn-cadastro-limpar { background: #dedede; color: #d9777f; cursor: not-allowed; }
+    .btn-cadastro-limpar.btn-active { background: #ef4444; color: #ffffff; cursor: pointer; }
+    .btn-cadastro-limpar.btn-active:hover { background: #dc2626; }
+
+    .btn-cadastro-gravar { background: #dedede; color: #70c496; cursor: not-allowed; }
+    .btn-cadastro-gravar.btn-active { background: #16a34a; color: #ffffff; cursor: pointer; }
+    .btn-cadastro-gravar.btn-active:hover { background: #15803d; }
+
+    /* =======================================================
+       BADGES DE PROCESSO (CA / RV / PI)
+       ======================================================= */
+    .spool-badge-process {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: 0.3px;
+      border: 1px solid transparent;
+    }
+
+    .spool-badge-process.proc-CA { background: #e0f2fe; border-color: #7dd3fc; color: #0369a1; }
+    .spool-badge-process.proc-RV { background: #ede9fe; border-color: #c4b5fd; color: #6d28d9; }
+    .spool-badge-process.proc-PI { background: #ffedd5; border-color: #fdba74; color: #c2410c; }
+
+    /* =======================================================
+       SPOOL CARDS (fiel a components.css + ajustes Fase 11)
+       ======================================================= */
+    .cards-wrapper {
+      padding: 0 12px;
+    }
+
+    .spool-item-card {
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      position: relative;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .spool-item-card:hover {
+      border-color: #cbd5e1;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .spool-item-card.is-romaneio {
+      background: #ebeef2;
+      border-color: #d1d5db;
+    }
+
+    .spool-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .spool-item-top-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+      min-width: 0;
+    }
+
+    .spool-badge-seq {
+      padding: 2px 10px;
+      background: #e5e7eb;
+      color: #374151;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* NOVO: Ícones dedicados de status de componentes (com / sem componentes) */
+    .spool-badge-with-components,
+    .spool-badge-no-components {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      cursor: help;
+      flex-shrink: 0;
+      outline: none;
+    }
+
+    .spool-badge-with-components {
+      background: #dcfce7;
+      border: 1px solid #22c55e;
+      color: #15803d;
+    }
+
+    .spool-badge-with-components:hover,
+    .spool-badge-with-components:focus-visible {
+      background: #bbf7d0;
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.35);
+    }
+
+    .spool-badge-no-components {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #b45309;
+    }
+
+    .spool-badge-no-components:hover,
+    .spool-badge-no-components:focus-visible {
+      background: #fde68a;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+    }
+
+    .spool-badge-with-components::after,
+    .spool-badge-no-components::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 6px);
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 5px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+      z-index: 30;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+    }
+
+    .spool-badge-with-components:hover::after,
+    .spool-badge-with-components:focus-visible::after,
+    .spool-badge-with-components.is-tooltip-open::after,
+    .spool-badge-no-components:hover::after,
+    .spool-badge-no-components:focus-visible::after,
+    .spool-badge-no-components.is-tooltip-open::after {
+      opacity: 1;
+    }
+
+    .spool-badge-status {
+      padding: 3px 14px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .status-execucao { background: #00bcd4; }
+    .status-reservado { background: #f59e0b; }
+    .status-finalizado { background: #22c55e; }
+    .status-romaneio { background: #0ea5e9; }
+
+    .spool-item-code-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .spool-label-code { font-weight: 700; color: #000000; }
+    .spool-item-code-text { font-weight: 600; color: #000000; }
+
+    .spool-item-dates-grid {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 4px 0 8px;
+    }
+
+    .spool-date-col { flex: 1; }
+    .spool-date-divider { width: 1px; height: 24px; background: #e2e8f0; }
+    .spool-date-header { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: #000000; }
+    .spool-date-value { font-size: 10px; color: #64748b; margin-top: 2px; padding-left: 18px; }
+
+    .spool-item-desc-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+      font-size: 11.5px;
+    }
+
+    .spool-label-desc { font-weight: 700; color: #000000; flex-shrink: 0; }
+    .spool-desc-text { color: #374151; }
+
+    .spool-scrap-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #1f2937;
+    }
+
+    .spool-scrap-badge {
+      background: #e5e7eb;
+      color: #374151;
+      padding: 1px 7px;
+      border-radius: 10px;
+      font-size: 10px;
+    }
+
+    .card-legend {
+      margin: 8px 12px 0;
+      padding: 10px 12px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 11.5px;
+      color: #334155;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card-legend-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      background: #065f46;
+      color: #ffffff;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+      max-width: 340px;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 860px) {
+      .preview-stage { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="preview-toolbar">
+    <div class="preview-toolbar-title">
+      PROP-2026-012 · Fase 11 <span>— Select de Processo, Cadastro sem Componente e Ícone nos Cards</span>
+    </div>
+    <div class="preview-controls">
+      <button type="button" class="toolbar-btn is-active" id="btn-mode-desktop">Desktop</button>
+      <button type="button" class="toolbar-btn" id="btn-mode-mobile">Mobile 360×740</button>
+    </div>
+  </header>
+
+  <div class="rule-banner">
+    <strong>Regra de negócio alterada (Fase 11 · v1.0):</strong>
+    Obs.: Altera e quebra a regra base definida no início do projeto de só permitir cadastro com dados completos e apenas para <code>CA - Caldeiraria</code>.
+    <br/><strong>Fluxo final:</strong> Tela Cadastro exibe Processo somente leitura (<code>Processo : CA - Caldeiraria</code>); o <code>&lt;select&gt;</code> interativo fica na Modal <strong>"Ler QRCode"</strong> acima de <code>Spool:</code>.
+  </div>
+
+  <main class="preview-stage" id="preview-stage">
+    <!-- COLUNA 1: TELA DE CADASTRO -->
+    <section class="preview-column">
+      <div class="column-label">
+        <span>1. Tela de Cadastro (CadastroView)</span>
+        <span id="viewport-tag-1">Desktop</span>
+      </div>
+
+      <div class="mock-app-header">
+        <span class="mock-brand">ALVENIUS · RASTREIO</span>
+        <span style="font-size:11px;color:#64748b;">PRJ-2026-0414</span>
+        <span class="mock-pill-title">Cadastro</span>
+      </div>
+
+      <div class="card-cadastro">
+        <div>
+          <div class="cadastro-info-banner">
+            <div class="cadastro-info-banner-title">SPOOL</div>
+            <div class="cadastro-info-banner-desc">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" style="flex-shrink:0;margin-top:1px;">
+                <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+              </svg>
+              <span>Realiza o cadastro de Spool e componentes (opcional) para iniciar processo de produção.</span>
+            </div>
+          </div>
+          <div class="cadastro-accent-line"></div>
+
+          <div class="spool-data-section">
+            <div class="spool-section-title">SPOOL</div>
+
+            <div class="project-tag-row">
+              <span class="project-tag-label">Projeto:</span>
+              <span class="project-tag">
+                <span class="project-tag-code">PRJ-2026-0414</span>
+                <span>·</span>
+                <span class="project-tag-name">Adutora Norte</span>
+              </span>
+            </div>
+
+            <!-- Processo somente leitura (selecionado na Modal "Ler QRCode") -->
+            <div class="spool-meta-row">
+              <span class="spool-meta-label">Processo :</span>
+              <span class="spool-meta-value">
+                <span class="spool-badge-process proc-RV" id="cadastro-processo-pill" title="RV - Revestimento">RV - Revestimento</span>
+              </span>
+            </div>
+
+            <!-- Modal "Ler QRCode" simulada inline (select acima de SPOOL:) -->
+            <div style="border:1.5px solid #1956ce;background:#f8fafc;padding:8px 10px;margin:8px 0;">
+              <div style="font-size:10.5px;font-weight:700;color:#1956ce;text-transform:uppercase;margin-bottom:6px;">
+                Modal "Ler QRCode" (card branco inferior · select acima de SPOOL:)
+              </div>
+              <div class="cadastro-process-group" style="margin-bottom:4px;">
+                <div class="cadastro-process-label-row">
+                  <label class="cadastro-process-label" for="qrcode-cadastro-processo-select">Processo:</label>
+                  <span class="spool-badge-process proc-RV" id="selected-process-pill">RV</span>
+                </div>
+                <div class="cadastro-process-select-wrap">
+                  <select id="qrcode-cadastro-processo-select" class="cadastro-process-select" aria-label="Selecionar processo do cadastro">
+                    <option value="CA">CA - Caldeiraria</option>
+                    <option value="RV" selected>RV - Revestimento</option>
+                    <option value="PI">PI - Pintura</option>
+                  </select>
+                  <span class="cadastro-process-chevron" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <path d="m6 9 6 6 6-6"/>
+                    </svg>
+                  </span>
+                </div>
+              </div>
+              <div style="font-size:11px;font-weight:700;color:#0f172a;border-top:1px solid #cbd5e1;padding-top:4px;">Spool: <span style="font-weight:500;color:#475569;" id="modal-spool-preview">SP-0414-00001-002</span></div>
+            </div>
+
+            <div class="spool-meta-row">
+              <span class="spool-meta-label">Código  :</span>
+              <span class="spool-meta-value" id="val-codigo">SP-0414-00001-002</span>
+            </div>
+            <div class="spool-meta-row">
+              <span class="spool-meta-label">Descrição:</span>
+              <span class="spool-meta-value" id="val-descricao">Tubo Aço Carbono 4" Sch 40</span>
+            </div>
+
+            <!-- Botões de simulação interativa do preview -->
+            <div class="sim-strip">
+              <button type="button" class="sim-btn" id="sim-spool-only">Simular: Apenas SPOOL</button>
+              <button type="button" class="sim-btn" id="sim-full">Simular: SPOOL + Comp.</button>
+            </div>
+          </div>
+
+          <!-- Quadro COMPONENTES com badge OPCIONAL -->
+          <div class="cadastro-table-box">
+            <div class="cadastro-table-header-title">
+              <span>COMPONENTES</span>
+              <span class="badge-optional">OPCIONAL</span>
+            </div>
+            <table class="table-components-cadastro">
+              <thead>
+                <tr>
+                  <th class="th-item">ITENS</th>
+                  <th class="th-desc">DESCRIÇÃO</th>
+                  <th class="th-qtd">QTD.</th>
+                </tr>
+              </thead>
+              <tbody id="table-body"></tbody>
+            </table>
+            <div id="table-state-area"></div>
+          </div>
+        </div>
+
+        <div class="card-footer-actions-cadastro">
+          <button type="button" class="btn-cadastro-col btn-cadastro-qrcode" id="btn-qrcode">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2">
+              <rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/>
+            </svg>
+            <span>Ler QRCode</span>
+          </button>
+          <button type="button" class="btn-cadastro-col btn-cadastro-limpar btn-active" id="btn-limpar">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+            </svg>
+            <span>Limpar</span>
+          </button>
+          <button type="button" class="btn-cadastro-col btn-cadastro-gravar btn-active" id="btn-gravar">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/>
+            </svg>
+            <span>Gravar</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLUNA 2: LISTA DE CARDS (COMPARATIVO) -->
+    <section class="preview-column">
+      <div class="column-label">
+        <span>2. Cards de Spool (SpoolCard — Comparativo)</span>
+        <span id="viewport-tag-2">Desktop</span>
+      </div>
+
+      <div class="mock-app-header">
+        <span class="mock-brand">ALVENIUS · RASTREIO</span>
+        <span style="font-size:11px;color:#64748b;">Spools Cadastrados</span>
+        <span class="mock-pill-title">Processos</span>
+      </div>
+
+      <div class="cards-wrapper" id="cards-list"></div>
+
+      <div class="card-legend">
+        <div class="card-legend-row">
+          <span class="spool-badge-with-components" tabindex="0" aria-label="Cadastrado com componentes" data-tooltip="Cadastrado com componentes">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m16 16 2 2 4-4"/>
+              <path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/>
+              <path d="m7.5 4.27 9 5.15"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" x2="12" y1="22" y2="12"/>
+            </svg>
+          </span>
+          <span><strong>Ícone verde "com componentes":</strong> exibido quando o spool possui componentes vinculados (<code>#dcfce7</code> / <code>#22c55e</code> / <code>#15803d</code>).</span>
+        </div>
+        <div class="card-legend-row">
+          <span class="spool-badge-no-components" tabindex="0" aria-label="Cadastrado sem componentes" data-tooltip="Cadastrado sem componentes">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/>
+              <path d="m7.5 4.27 9 5.15"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" x2="12" y1="22" y2="12"/>
+              <path d="m17 13 5 5m-5 0 5-5"/>
+            </svg>
+          </span>
+          <span><strong>Ícone âmbar "sem componentes":</strong> exibido quando o spool foi gravado apenas com SPOOL (<code>#fef3c7</code> / <code>#f59e0b</code> / <code>#b45309</code>).</span>
+        </div>
+        <div class="card-legend-row">
+          <span class="spool-badge-process proc-CA">CA</span>
+          <span class="spool-badge-process proc-RV">RV</span>
+          <span class="spool-badge-process proc-PI">PI</span>
+          <span>Indicador harmônico do processo selecionado no cadastro.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const PROCESS_LABELS = {
+      CA: 'CA - Caldeiraria',
+      RV: 'RV - Revestimento',
+      PI: 'PI - Pintura'
+    };
+
+    const MOCK_COMPS = [
+      { item: '001', descricao: 'Flange Cego Aço Carbono 4" #150', qtd: '02' },
+      { item: '002', descricao: 'Curva 90° Raio Longo 4" Sch 40', qtd: '01' },
+      { item: '003', descricao: 'Redução Concêntrica 4" x 3"', qtd: '01' }
+    ];
+
+    const state = {
+      processo: 'RV',
+      codigo: 'SP-0414-00001-002',
+      descricao: 'Tubo Aço Carbono 4" Sch 40',
+      componentes: [],
+      cards: [
+        {
+          sequencial: '0001',
+          processo: 'CA',
+          semComponentes: false,
+          status: 'execucao',
+          statusLabel: 'Execução',
+          codigo: 'SP-0414-00001-001',
+          projetoCodigo: 'PRJ-2026-0414',
+          projetoNome: 'Adutora Norte',
+          inicio: '08/12/2026 às 08:15',
+          finalizado: '',
+          descricao: 'Tubo Condução Aço Carbono 4" Sch 40 (com 3 componentes)'
+        },
+        {
+          sequencial: '0002',
+          processo: 'RV',
+          semComponentes: true,
+          status: 'reservado',
+          statusLabel: 'Reservado',
+          codigo: 'SP-0414-00001-002',
+          projetoCodigo: 'PRJ-2026-0414',
+          projetoNome: 'Adutora Norte',
+          inicio: '08/12/2026 às 09:40',
+          finalizado: '',
+          descricao: 'Tubo Aço Carbono 4" Sch 40 — cadastrado apenas com SPOOL'
+        },
+        {
+          sequencial: '0003',
+          processo: 'PI',
+          semComponentes: true,
+          status: 'romaneio',
+          statusLabel: 'Romaneio',
+          codigo: 'SP-0414-00001-003',
+          projetoCodigo: 'PRJ-2026-0414',
+          projetoNome: 'Adutora Norte',
+          inicio: '08/12/2026 às 10:05',
+          finalizado: '08/12/2026 às 11:20',
+          descricao: 'Tubo Espiral 6" Pintura Epóxi — sem componentes'
+        }
+      ]
+    };
+
+    const ICON_PACKAGE_CHECK = `
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m16 16 2 2 4-4"/>
+        <path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/>
+        <path d="m7.5 4.27 9 5.15"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" x2="12" y1="22" y2="12"/>
+      </svg>
+    `;
+
+    const ICON_PACKAGE_X = `
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/>
+        <path d="m7.5 4.27 9 5.15"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" x2="12" y1="22" y2="12"/>
+        <path d="m17 13 5 5m-5 0 5-5"/>
+      </svg>
+    `;
+
+    const ICON_CALENDAR = `
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8">
+        <path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/>
+      </svg>
+    `;
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('is-visible');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('is-visible'), 3200);
+    }
+
+    function renderForm() {
+      const select = document.getElementById('qrcode-cadastro-processo-select');
+      const pill = document.getElementById('selected-process-pill');
+      const roPill = document.getElementById('cadastro-processo-pill');
+      select.value = state.processo;
+      pill.textContent = state.processo;
+      pill.className = `spool-badge-process proc-${state.processo}`;
+      if (roPill) {
+        roPill.textContent = PROCESS_LABELS[state.processo];
+        roPill.title = PROCESS_LABELS[state.processo];
+        roPill.className = `spool-badge-process proc-${state.processo}`;
+      }
+      const modalSpool = document.getElementById('modal-spool-preview');
+      if (modalSpool) modalSpool.textContent = state.codigo || 'Aguardando leitura do QRCode...';
+
+      document.getElementById('val-codigo').textContent = state.codigo;
+      document.getElementById('val-descricao').textContent = state.descricao;
+
+      const tbody = document.getElementById('table-body');
+      const stateArea = document.getElementById('table-state-area');
+      const hasSpool = Boolean(state.codigo);
+
+      if (state.componentes.length > 0) {
+        tbody.innerHTML = state.componentes.map(c => `
+          <tr>
+            <td class="col-item">${c.item}</td>
+            <td class="col-desc">${c.descricao}</td>
+            <td class="col-qtd">${c.qtd}</td>
+          </tr>
+        `).join('');
+        stateArea.innerHTML = '';
+      } else {
+        tbody.innerHTML = '';
+        stateArea.innerHTML = hasSpool
+          ? `<div class="spool-only-notice" role="status" aria-live="polite">
+               ${ICON_PACKAGE_X}
+               <span><strong>Cadastro apenas com SPOOL (sem componentes).</strong> O botão <strong>Gravar</strong> está habilitado para concluir em <strong>${PROCESS_LABELS[state.processo]}</strong>.</span>
+             </div>`
+          : `<div class="cadastro-empty-box">Leia o QRCode do SPOOL para iniciar.<br/>Componentes são opcionais.</div>`;
+      }
+
+      const btnLimpar = document.getElementById('btn-limpar');
+      const btnGravar = document.getElementById('btn-gravar');
+      btnLimpar.disabled = !hasSpool;
+      btnGravar.disabled = !hasSpool;
+      btnLimpar.classList.toggle('btn-active', hasSpool);
+      btnGravar.classList.toggle('btn-active', hasSpool);
+    }
+
+    function renderCards() {
+      const list = document.getElementById('cards-list');
+      list.innerHTML = state.cards.map(c => `
+        <article class="spool-item-card ${c.status === 'romaneio' ? 'is-romaneio' : ''}">
+          <div class="spool-item-top">
+            <div class="spool-item-top-left">
+              <span class="spool-badge-seq">${c.sequencial}</span>
+              <span class="spool-badge-process proc-${c.processo}" title="${PROCESS_LABELS[c.processo]}" aria-label="Processo ${PROCESS_LABELS[c.processo]}">${c.processo}</span>
+              ${c.semComponentes ? `
+                <span class="spool-badge-no-components" role="img" tabindex="0" aria-label="Cadastrado sem componentes" data-tooltip="Cadastrado sem componentes" title="Cadastrado sem componentes">
+                  ${ICON_PACKAGE_X}
+                </span>
+              ` : `
+                <span class="spool-badge-with-components" role="img" tabindex="0" aria-label="Cadastrado com componentes" data-tooltip="Cadastrado com componentes" title="Cadastrado com componentes">
+                  ${ICON_PACKAGE_CHECK}
+                </span>
+              `}
+            </div>
+            <span class="spool-badge-status status-${c.status}">${c.statusLabel}</span>
+          </div>
+
+          <div class="spool-item-code-row">
+            <span class="spool-label-code">Código:</span>
+            <span class="spool-item-code-text">${c.codigo}</span>
+          </div>
+
+          <div class="project-tag-row">
+            <span class="project-tag-label">Projeto:</span>
+            <span class="project-tag">
+              <span class="project-tag-code">${c.projetoCodigo}</span>
+              <span>·</span>
+              <span class="project-tag-name">${c.projetoNome}</span>
+            </span>
+          </div>
+
+          <div class="spool-item-dates-grid">
+            <div class="spool-date-col">
+              <div class="spool-date-header">${ICON_CALENDAR}<span>Início:</span></div>
+              <div class="spool-date-value">${c.inicio}</div>
+            </div>
+            <div class="spool-date-divider"></div>
+            <div class="spool-date-col">
+              <div class="spool-date-header">${ICON_CALENDAR}<span>Finalizado:</span></div>
+              <div class="spool-date-value">${c.finalizado || '-- / -- / ---- às -- : --'}</div>
+            </div>
+          </div>
+
+          <div class="spool-item-desc-row">
+            <span class="spool-label-desc">Descrição:</span>
+            <span class="spool-desc-text">${c.descricao}</span>
+          </div>
+
+          <div class="spool-scrap-header">
+            <span class="spool-scrap-badge">00</span>
+            <span>Histórico de sucata:</span>
+          </div>
+        </article>
+      `).join('');
+
+      // Suporte a toque nos ícones em mobile
+      list.querySelectorAll('.spool-badge-no-components, .spool-badge-with-components').forEach(badge => {
+        badge.addEventListener('click', (e) => {
+          e.stopPropagation();
+          badge.classList.toggle('is-tooltip-open');
+        });
+      });
+    }
+
+    // Eventos
+    document.getElementById('qrcode-cadastro-processo-select').addEventListener('change', (e) => {
+      state.processo = e.target.value;
+      renderForm();
+    });
+
+    document.getElementById('sim-spool-only').addEventListener('click', () => {
+      state.codigo = `SP-0414-00001-00${state.cards.length + 1}`;
+      state.descricao = 'Tubo Aço Carbono 4" Sch 40 (sem componentes)';
+      state.componentes = [];
+      renderForm();
+    });
+
+    document.getElementById('sim-full').addEventListener('click', () => {
+      state.codigo = `SP-0414-00001-00${state.cards.length + 1}`;
+      state.descricao = 'Tubo Condução 4" Sch 40 (completo)';
+      state.componentes = [...MOCK_COMPS];
+      renderForm();
+    });
+
+    document.getElementById('btn-qrcode').addEventListener('click', () => {
+      state.codigo = `SP-0414-00001-00${state.cards.length + 1}`;
+      state.descricao = 'Tubo Lido via QRCode (apenas SPOOL)';
+      state.componentes = [];
+      renderForm();
+      showToast(`QRCode lido para ${PROCESS_LABELS[state.processo]} (componentes opcionais).`);
+    });
+
+    document.getElementById('btn-limpar').addEventListener('click', () => {
+      state.codigo = '';
+      state.descricao = '';
+      state.componentes = [];
+      renderForm();
+    });
+
+    document.getElementById('btn-gravar').addEventListener('click', () => {
+      if (!state.codigo) return;
+      const semComp = state.componentes.length === 0;
+      const nextSeq = String(state.cards.length + 1).padStart(4, '0');
+      state.cards.unshift({
+        sequencial: nextSeq,
+        processo: state.processo,
+        semComponentes: semComp,
+        status: 'reservado',
+        statusLabel: 'Reservado',
+        codigo: state.codigo,
+        projetoCodigo: 'PRJ-2026-0414',
+        projetoNome: 'Adutora Norte',
+        inicio: '08/12/2026 às 17:20',
+        finalizado: '',
+        descricao: state.descricao
+      });
+      renderCards();
+      showToast(
+        semComp
+          ? `Spool ${state.codigo} gravado em ${PROCESS_LABELS[state.processo]} sem componentes.`
+          : `Spool ${state.codigo} gravado em ${PROCESS_LABELS[state.processo]} (${state.componentes.length} componentes).`
+      );
+      state.codigo = '';
+      state.descricao = '';
+      state.componentes = [];
+      renderForm();
+    });
+
+    // Alternância Desktop / Mobile 360x740
+    const stage = document.getElementById('preview-stage');
+    const btnDesk = document.getElementById('btn-mode-desktop');
+    const btnMob = document.getElementById('btn-mode-mobile');
+    btnDesk.addEventListener('click', () => {
+      stage.classList.remove('is-mobile');
+      btnDesk.classList.add('is-active');
+      btnMob.classList.remove('is-active');
+      document.getElementById('viewport-tag-1').textContent = 'Desktop';
+      document.getElementById('viewport-tag-2').textContent = 'Desktop';
+    });
+    btnMob.addEventListener('click', () => {
+      stage.classList.add('is-mobile');
+      btnMob.classList.add('is-active');
+      btnDesk.classList.remove('is-active');
+      document.getElementById('viewport-tag-1').textContent = 'Mobile 360×740';
+      document.getElementById('viewport-tag-2').textContent = 'Mobile 360×740';
+    });
+
+    renderForm();
+    renderCards();
+  </script>
+</body>
+</html>

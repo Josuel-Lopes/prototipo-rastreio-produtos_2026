@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Preview — Seletor de Versões da Proposta &amp; Build do Demo App</title>
+  <style>
+    :root {
+      /* Tokens oficiais herdados de src/web/styles/proposta.css */
+      --prop-navy: #0B2545;
+      --prop-royal: #1F4FD8;
+      --prop-royal-hover: #173EB0;
+      --prop-gray: #5B6670;
+      --prop-gray-light: #8E98A4;
+      --prop-bg: #F2F4F7;
+      --prop-surface: #FFFFFF;
+      --prop-border: #D0D5DD;
+      --prop-border-subtle: #E4E7EC;
+      --prop-success: #12B76A;
+      --prop-info-bg: #EFF8FF;
+
+      /* Tokens da barra */
+      --bar-btn-h: 40px;
+      --bar-btn-px: 14px;
+      --bar-btn-gap: 8px;
+      --bar-btn-fs: 13px;
+      --bar-btn-fw: 600;
+      --bar-btn-ls: 0.04em;
+      --bar-btn-radius: 8px;
+      --bar-btn-border: 1px solid rgba(255, 255, 255, 0.25);
+      --bar-btn-icon: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: #E2E8F0;
+      color: #0F172A;
+    }
+
+    /* ==================== PAINEL DE CONTROLE DO PREVIEW ==================== */
+    .preview-toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 500;
+      background: #0F172A;
+      color: #F8FAFC;
+      padding: 12px 20px;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 20px;
+    }
+    .preview-toolbar-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #93C5FD;
+      margin-right: auto;
+    }
+    .preview-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .preview-group-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94A3B8;
+      font-weight: 700;
+      margin-right: 4px;
+    }
+    .preview-btn {
+      appearance: none;
+      border: 1px solid #334155;
+      background: #1E293B;
+      color: #E2E8F0;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .preview-btn:hover { background: #334155; color: #FFFFFF; }
+    .preview-btn[aria-pressed="true"] {
+      background: #1F4FD8;
+      border-color: #60A5FA;
+      color: #FFFFFF;
+    }
+    .preview-btn:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+
+    /* ==================== PALCO DO PREVIEW ==================== */
+    .preview-stage {
+      padding: 24px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .preview-meta-bar {
+      width: 100%;
+      max-width: 1280px;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      font-size: 12.5px;
+      color: #334155;
+    }
+    .preview-pill-ok {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #ECFDF3;
+      color: #027A48;
+      border: 1px solid #A6F4C5;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .preview-pill-warn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #FCD34D;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    /* Moldura do viewport simulado */
+    .viewport-frame {
+      width: 100%;
+      max-width: 1280px;
+      min-height: 620px;
+      background: var(--prop-bg);
+      border: 1px solid #94A3B8;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+      transition: width 0.2s ease, max-width 0.2s ease;
+    }
+    .viewport-frame.is-mobile {
+      width: 360px;
+      max-width: 360px;
+      height: 740px;
+      min-height: 740px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      border: 8px solid #1E293B;
+      border-radius: 26px;
+    }
+    .viewport-frame.is-tablet {
+      width: 820px;
+      max-width: 100%;
+    }
+    .viewport-frame.is-print-sim {
+      background: #FFFFFF;
+      max-width: 794px; /* ~A4 96dpi */
+      border: 1px solid #CBD5E1;
+      border-radius: 4px;
+    }
+
+    /* ==================== ACTION BAR REAL (proposta.css) ==================== */
+    .proposal-action-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: var(--prop-navy);
+      color: #FFFFFF;
+      min-height: 64px;
+      padding: 8px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 12px rgba(11, 37, 69, 0.15);
+      border-bottom: 2px solid var(--prop-royal);
+    }
+    .proposal-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .proposal-bar-logo {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      text-decoration: none;
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      padding: 6px 0;
+      border-radius: 6px;
+    }
+    .proposal-bar-logo-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #1F4FD8, #3B82F6);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 800;
+      margin-right: 8px;
+      flex-shrink: 0;
+    }
+    .proposal-bar-divider {
+      flex-shrink: 0;
+      width: 1px;
+      height: 24px;
+      background: rgba(255, 255, 255, 0.28);
+    }
+    .proposal-bar-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      padding: 0 10px;
+      border-radius: 999px;
+      letter-spacing: 0.2px;
+      min-width: 0;
+      max-width: 280px;
+    }
+    .proposal-bar-tag svg {
+      flex-shrink: 0;
+    }
+    .proposal-bar-tag-text {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .proposal-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .view-switch {
+      display: inline-flex;
+      box-sizing: border-box;
+      height: var(--bar-btn-h);
+      padding: 3px;
+      border-radius: var(--bar-btn-radius);
+      background: rgba(255, 255, 255, 0.12);
+      border: var(--bar-btn-border);
+      align-items: stretch;
+    }
+    .view-switch-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--bar-btn-gap);
+      padding: 0 12px;
+      border: 0;
+      border-radius: calc(var(--bar-btn-radius) - 3px);
+      background: transparent;
+      color: #E0E7FF;
+      font: inherit;
+      font-size: var(--bar-btn-fs);
+      font-weight: var(--bar-btn-fw);
+      letter-spacing: var(--bar-btn-ls);
+      text-transform: uppercase;
+      line-height: 1;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .view-switch-btn[aria-pressed="true"] {
+      background: #FFFFFF;
+      color: var(--prop-navy);
+    }
+
+    .proposal-bar-link {
+      position: relative;
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--bar-btn-gap);
+      height: var(--bar-btn-h);
+      min-height: var(--bar-btn-h);
+      padding: 0 var(--bar-btn-px);
+      font: inherit;
+      font-size: var(--bar-btn-fs);
+      font-weight: var(--bar-btn-fw);
+      line-height: 1;
+      text-transform: uppercase;
+      letter-spacing: var(--bar-btn-ls);
+      white-space: nowrap;
+      text-decoration: none;
+      color: #E0E7FF;
+      background: transparent;
+      cursor: pointer;
+      border: var(--bar-btn-border);
+      border-radius: var(--bar-btn-radius);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .proposal-bar-link:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+    }
+    .proposal-bar-link:focus-visible {
+      outline: 2px solid #FFFFFF;
+      outline-offset: 2px;
+    }
+    .proposal-bar-link-icon {
+      display: inline-flex;
+      align-items: center;
+      flex: 0 0 auto;
+    }
+
+    /* ==================== NOVOS COMPONENTES ESPECIFICADOS ==================== */
+    /* 1. Dropdown compacto estilizado como pill inline após .proposal-bar-tag */
+    .proposal-version-dropdown {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .proposal-version-dropdown[hidden] {
+      display: none !important;
+    }
+    .proposal-version-trigger {
+      appearance: none;
+      -webkit-appearance: none;
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 26px;
+      width: auto;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(147, 197, 253, 0.65);
+      background-color: rgba(31, 79, 216, 0.42);
+      color: #FFFFFF;
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+    }
+    .proposal-version-trigger:hover:not(:disabled) {
+      background-color: rgba(31, 79, 216, 0.62);
+      border-color: #93C5FD;
+      color: #FFFFFF;
+    }
+    .proposal-version-trigger:focus-visible,
+    .proposal-version-dropdown.is-simulated-focus .proposal-version-trigger {
+      outline: 2px solid #FFFFFF;
+      outline-offset: 2px;
+      border-color: #FFFFFF;
+    }
+    .proposal-version-dropdown.is-open .proposal-version-trigger {
+      background-color: var(--prop-royal);
+      border-color: #93C5FD;
+      color: #FFFFFF;
+    }
+    .proposal-version-trigger:disabled {
+      cursor: default;
+      opacity: 1;
+    }
+    .proposal-version-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: #4ADE80;
+      box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.24);
+      flex-shrink: 0;
+    }
+    .proposal-version-dot-spacer {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      flex-shrink: 0;
+    }
+    .proposal-version-chevron {
+      display: inline-flex;
+      align-items: center;
+      font-size: 10px;
+      line-height: 1;
+      color: #DBEAFE;
+      transition: transform 0.15s ease;
+      flex-shrink: 0;
+    }
+    .proposal-version-dropdown.is-open .proposal-version-chevron {
+      transform: rotate(180deg);
+    }
+    .proposal-version-spinner {
+      display: none;
+      width: 12px;
+      height: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #FFFFFF;
+      border-radius: 50%;
+      animation: proposal-spin 0.7s linear infinite;
+      flex-shrink: 0;
+      pointer-events: none;
+    }
+    .proposal-version-dropdown.is-loading .proposal-version-trigger {
+      opacity: 0.65;
+      cursor: progress;
+    }
+    .proposal-version-dropdown.is-loading .proposal-version-chevron {
+      display: none;
+    }
+    .proposal-version-dropdown.is-loading .proposal-version-spinner {
+      display: inline-block;
+    }
+
+    /* Menu flutuante logo abaixo do trigger */
+    .proposal-version-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      z-index: 200;
+      min-width: 156px;
+      max-width: 220px;
+      padding: 4px;
+      border-radius: 10px;
+      background-color: var(--prop-navy);
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      box-shadow: 0 10px 24px rgba(11, 37, 69, 0.42), 0 2px 6px rgba(0, 0, 0, 0.22);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .proposal-version-dropdown.is-open .proposal-version-menu:not([hidden]) {
+      display: flex;
+    }
+    .proposal-version-option {
+      appearance: none;
+      -webkit-appearance: none;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      height: 32px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: #E0E7FF;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .proposal-version-option:hover:not(:disabled) {
+      background-color: rgba(31, 79, 216, 0.45);
+      color: #FFFFFF;
+    }
+    .proposal-version-option:focus-visible {
+      outline: 2px solid #FFFFFF;
+      outline-offset: -2px;
+      background-color: rgba(31, 79, 216, 0.45);
+      color: #FFFFFF;
+    }
+    .proposal-version-option.is-active,
+    .proposal-version-option:disabled {
+      background-color: rgba(31, 79, 216, 0.32);
+      color: #FFFFFF;
+      cursor: default;
+      opacity: 1;
+    }
+    .proposal-version-option-meta {
+      margin-left: auto;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: #93C5FD;
+    }
+
+    @keyframes proposal-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* 2. Indicação sutil de build em Acessar demo app */
+    .proposal-bar-build-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      height: 20px;
+      padding: 0 6px;
+      margin-left: 2px;
+      border-radius: 999px;
+      background: rgba(31, 79, 216, 0.35);
+      border: 1px solid rgba(147, 197, 253, 0.38);
+      color: #DBEAFE;
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.03em;
+      text-transform: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .proposal-bar-link:hover .proposal-bar-build-badge {
+      background: rgba(31, 79, 216, 0.55);
+      border-color: rgba(191, 219, 254, 0.65);
+      color: #FFFFFF;
+    }
+    .proposal-bar-build-dot {
+      display: none;
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: #60A5FA;
+      border: 1.5px solid var(--prop-navy);
+      pointer-events: none;
+    }
+    .proposal-bar-build-badge[hidden],
+    .proposal-bar-build-dot[hidden] {
+      display: none !important;
+    }
+
+    .sr-only-inline {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* ==================== HEADER RESPONSIVO EM 2 LINHAS (<= 1120px: Tablet e Mobile) ==================== */
+    .proposal-bar-brand {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .proposal-bar-doc-inline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .viewport-frame.is-tablet .proposal-action-bar,
+    .viewport-frame.is-mobile .proposal-action-bar {
+      flex-wrap: wrap;
+      height: auto;
+      min-height: auto;
+      padding-top: 10px;
+      padding-bottom: 10px;
+      row-gap: 8px;
+      column-gap: 12px;
+    }
+    .viewport-frame.is-tablet .proposal-bar-brand,
+    .viewport-frame.is-mobile .proposal-bar-brand {
+      order: 1;
+    }
+    .viewport-frame.is-tablet .proposal-bar-right,
+    .viewport-frame.is-mobile .proposal-bar-right {
+      order: 2;
+      margin-left: auto;
+      gap: 8px;
+    }
+    .viewport-frame.is-tablet .proposal-bar-doc-inline,
+    .viewport-frame.is-mobile .proposal-bar-doc-inline {
+      order: 3;
+      flex: 1 0 100%;
+      width: 100%;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .viewport-frame.is-tablet .proposal-bar-divider,
+    .viewport-frame.is-mobile .proposal-bar-divider {
+      display: none;
+    }
+    .viewport-frame.is-tablet .proposal-bar-tag,
+    .viewport-frame.is-mobile .proposal-bar-tag {
+      display: inline-flex;
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .viewport-frame.is-tablet .proposal-bar-link-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+    .viewport-frame.is-tablet .proposal-bar-link {
+      min-width: var(--bar-btn-h);
+      padding: 0;
+    }
+
+    /* ==================== ADAPTAÇÃO MOBILE 360x740 (--prop-bar-h: 94px) ==================== */
+    .viewport-frame.is-mobile .proposal-action-bar {
+      --bar-btn-h: 36px;
+      --bar-btn-px: 0px;
+      padding: 8px 10px;
+      row-gap: 8px;
+      column-gap: 8px;
+    }
+    .viewport-frame.is-mobile .proposal-bar-logo {
+      min-width: 32px;
+      min-height: 32px;
+      justify-content: center;
+      padding: 0;
+    }
+    .viewport-frame.is-mobile .proposal-bar-logo-mark {
+      margin-right: 0;
+    }
+    .viewport-frame.is-mobile .proposal-bar-logo-wordmark {
+      display: none;
+    }
+    .viewport-frame.is-mobile .proposal-bar-doc-inline {
+      gap: 6px;
+      padding-top: 6px;
+    }
+    .viewport-frame.is-mobile .proposal-bar-tag {
+      padding: 4px 8px;
+      font-size: 11.5px;
+      gap: 5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .viewport-frame.is-mobile .proposal-version-trigger {
+      height: 24px;
+      padding: 0 8px;
+      gap: 4px;
+      font-size: 11px;
+    }
+    .viewport-frame.is-mobile .proposal-version-dot {
+      width: 5px;
+      height: 5px;
+    }
+    .viewport-frame.is-mobile .proposal-version-menu {
+      left: auto;
+      right: 0;
+    }
+    .viewport-frame.is-mobile .proposal-bar-right {
+      gap: 6px;
+    }
+    .viewport-frame.is-mobile .view-switch {
+      padding: 2px;
+    }
+    .viewport-frame.is-mobile .view-switch-text,
+    .viewport-frame.is-mobile .proposal-bar-link-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+    .viewport-frame.is-mobile .view-switch-btn {
+      min-width: 34px;
+      padding: 0 6px;
+    }
+    .viewport-frame.is-mobile .proposal-bar-link {
+      min-width: var(--bar-btn-h);
+      width: var(--bar-btn-h);
+    }
+    .viewport-frame.is-mobile .proposal-bar-build-badge {
+      display: none;
+    }
+    .viewport-frame.is-mobile .proposal-bar-build-dot:not([hidden]) {
+      display: block;
+    }
+
+    /* ==================== NOVOS BADGES E ALERTA DE QUEBRA DE REGRA ==================== */
+    .brand-maxcode-badge {
+      display: inline-block;
+      background: #EBF1FF;
+      color: var(--prop-royal);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      vertical-align: middle;
+    }
+    .feature-in-dev-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background-color: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #F59E0B;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+    .rule-break-alert {
+      margin: 14px 0 18px;
+      padding: 12px 14px;
+      background: linear-gradient(135deg, #fffbeb 0%, #fef2f2 100%);
+      border: 1px solid #f59e0b;
+      border-left: 4px solid #dc2626;
+      border-radius: 8px;
+      color: #7f1d1d;
+      font-size: 13px;
+      line-height: 1.55;
+      box-shadow: 0 1px 3px rgba(220, 38, 38, 0.08);
+    }
+    .rule-break-alert-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #991b1b;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ==================== SIMULAÇÃO DE IMPRESSÃO (@media print) ==================== */
+    .print-header-sim,
+    .print-footer-sim {
+      display: none;
+    }
+    .viewport-frame.is-print-sim .no-print {
+      display: none !important;
+    }
+    .viewport-frame.is-print-sim .print-header-sim {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--prop-navy);
+      color: #FFFFFF;
+      padding: 10px 24px;
+      border-bottom: 2px solid var(--prop-royal);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .viewport-frame.is-print-sim .print-footer-sim {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 24px;
+      border-top: 1px solid #D5DAE0;
+      font-size: 11px;
+      color: var(--prop-gray);
+      margin-top: 24px;
+    }
+    @media print {
+      .preview-toolbar,
+      .preview-meta-bar,
+      .no-print,
+      .proposal-action-bar,
+      .proposal-version-dropdown,
+      .proposal-version-menu,
+      .proposal-bar-build-badge,
+      .proposal-bar-build-dot {
+        display: none !important;
+      }
+      .viewport-frame {
+        border: 0 !important;
+        box-shadow: none !important;
+        max-width: 100% !important;
+        width: 100% !important;
+      }
+    }
+
+    /* ==================== CONTEÚDO SIMULADO DA PROPOSTA ==================== */
+    .proposal-container {
+      max-width: 980px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+    .viewport-frame.is-mobile .proposal-container {
+      margin: 14px auto;
+      padding: 0 10px;
+    }
+    .proposal-sheet {
+      background: var(--prop-surface);
+      border: 1px solid var(--prop-border);
+      border-radius: 12px;
+      padding: 32px 36px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    }
+    .viewport-frame.is-mobile .proposal-sheet {
+      padding: 18px 16px;
+      border-radius: 10px;
+    }
+    .proposal-scope-notice {
+      background: var(--prop-info-bg);
+      border-left: 4px solid var(--prop-royal);
+      border-radius: 0 8px 8px 0;
+      padding: 10px 14px;
+      margin-bottom: 20px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #1E3A8A;
+    }
+    .proposal-kicker {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--prop-royal);
+    }
+    .proposal-title {
+      margin: 6px 0 8px;
+      font-size: 24px;
+      line-height: 1.25;
+      color: var(--prop-navy);
+    }
+    .viewport-frame.is-mobile .proposal-title {
+      font-size: 18px;
+    }
+    .proposal-meta-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      font-size: 13px;
+      color: var(--prop-gray);
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--prop-border-subtle);
+    }
+    .proposal-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .viewport-frame.is-mobile .proposal-cards {
+      grid-template-columns: 1fr;
+    }
+    .proposal-card {
+      border: 1px solid var(--prop-border-subtle);
+      border-radius: 8px;
+      padding: 14px;
+      background: #F8FAFC;
+    }
+    .proposal-card-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--prop-gray);
+      font-weight: 700;
+    }
+    .proposal-card-value {
+      margin-top: 4px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--prop-navy);
+    }
+    .proposal-card-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--prop-gray);
+      word-break: break-all;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .proposal-version-spinner { animation: none; }
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Controles interativos do preview -->
+  <div class="preview-toolbar no-print" role="region" aria-label="Controles do preview de layout">
+    <div class="preview-toolbar-title">PREVIEW · Seletor de Versões &amp; Build Demo App</div>
+
+    <div class="preview-group" role="group" aria-label="Proposta isolada">
+      <span class="preview-group-label">Proposta:</span>
+      <button type="button" class="preview-btn" data-prop="PROP-2026-012" aria-pressed="true">PROP-2026-012 (v2.0 / v1.0)</button>
+      <button type="button" class="preview-btn" data-prop="PROP-2026-011" aria-pressed="false">PROP-2026-011 (v1.2 única)</button>
+    </div>
+
+    <div class="preview-group" role="group" aria-label="Viewport">
+      <span class="preview-group-label">Viewport:</span>
+      <button type="button" class="preview-btn" data-vp="desktop" aria-pressed="true">Desktop (1280px · 64px)</button>
+      <button type="button" class="preview-btn" data-vp="tablet" aria-pressed="false">Tablet (820px · 98px)</button>
+      <button type="button" class="preview-btn" data-vp="mobile" aria-pressed="false">Mobile (360×740 · 94px)</button>
+    </div>
+
+    <div class="preview-group" role="group" aria-label="Estado do seletor">
+      <span class="preview-group-label">Estado:</span>
+      <button type="button" class="preview-btn" data-state="default" aria-pressed="true">1. Padrão</button>
+      <button type="button" class="preview-btn" data-state="open" aria-pressed="false">2. Aberto/Foco</button>
+      <button type="button" class="preview-btn" data-state="loading" aria-pressed="false">3. Carregando</button>
+      <button type="button" class="preview-btn" data-state="single" aria-pressed="false">4. Versão única</button>
+      <button type="button" class="preview-btn" data-state="print" aria-pressed="false">5. Impressão</button>
+    </div>
+  </div>
+
+  <main class="preview-stage">
+    <div class="preview-meta-bar no-print" id="audit-bar">
+      <div><strong>Proposta:</strong> <span id="audit-prop">PROP-2026-012</span> · <strong>Estado:</strong> <span id="audit-state">1. Padrão</span> · <strong>Viewport:</strong> <span id="audit-vp">Desktop (1280px · --prop-bar-h: 64px)</span></div>
+      <div id="audit-overflow" class="preview-pill-ok">✓ Overflow horizontal na action bar: 0px</div>
+    </div>
+
+    <div class="viewport-frame" id="viewport-frame">
+      <!-- Header simulado de impressão A4 -->
+      <div class="print-header-sim">
+        <span>MAXCODE42</span>
+        <span>|</span>
+        <span id="print-header-tag">Proposta Comercial PROP-2026-012 · v2.0 · Alvenius</span>
+      </div>
+
+      <!-- Barra superior de ações da proposta (1 linha >1120px / 2 linhas <=1120px) -->
+      <header class="proposal-action-bar has-version-selector no-print" id="proposal-action-bar" role="region" aria-label="Ações Rápidas da Proposta">
+        <div class="proposal-bar-brand">
+          <a class="proposal-bar-logo" href="#demo" title="Acessar demo app" aria-label="MAXCODE42 - Acessar demo app">
+            <span class="proposal-bar-logo-mark" aria-hidden="true">M42</span>
+            <span class="proposal-bar-logo-wordmark">MAXCODE42</span>
+          </a>
+        </div>
+
+        <div class="proposal-bar-doc-inline">
+          <span class="proposal-bar-divider" aria-hidden="true"></span>
+          <span class="proposal-bar-tag" id="proposal-bar-tag" title="Proposta Comercial PROP-2026-012 · Alvenius">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+            <span class="proposal-bar-tag-text" id="proposal-bar-tag-text">Proposta Comercial PROP-2026-012 · Alvenius</span>
+          </span>
+
+          <!-- Dropdown compacto estilizado como pill inline após .proposal-bar-tag -->
+          <div class="proposal-version-dropdown no-print" id="version-dropdown" data-version-dropdown>
+            <!-- Renderizado dinamicamente pelo preview -->
+          </div>
+        </div>
+
+        <div class="proposal-bar-right">
+          <div class="view-switch" role="group" aria-label="Modo de visualização da proposta">
+            <button type="button" class="view-switch-btn" aria-pressed="true" title="Resumido">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+              <span class="view-switch-text">Resumido</span>
+            </button>
+            <button type="button" class="view-switch-btn" aria-pressed="false" title="Detalhado">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><path d="M14 4h7"/><path d="M14 9h7"/><path d="M14 15h7"/><path d="M14 20h7"/></svg>
+              <span class="view-switch-text">Detalhado</span>
+            </button>
+          </div>
+
+          <!-- Link Acessar demo app com indicação sutil de build -->
+          <a class="proposal-bar-link" id="btn-back-menu" href="?route=app-demo&versao=1.2" title="Acessar demo app — Build v3.0.0" aria-label="Acessar demo app (build v3.0.0)">
+            <span class="proposal-bar-link-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="10 7 15 10 10 13 10 7"/><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M12 17v4"/><path d="M8 21h8"/></svg>
+            </span>
+            <span class="proposal-bar-link-text">Acessar demo app</span>
+            <span class="proposal-bar-build-badge no-print" id="demo-build-badge" aria-hidden="true">v3.0.0</span>
+            <span class="proposal-bar-build-dot no-print" id="demo-build-dot" aria-hidden="true"></span>
+          </a>
+
+          <button type="button" class="proposal-bar-link" title="Compartilhar link de acesso" aria-label="Compartilhar link de acesso">
+            <span class="proposal-bar-link-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+            </span>
+            <span class="proposal-bar-link-text">Compartilhar</span>
+          </button>
+
+          <button type="button" class="proposal-bar-link" title="Sair do acesso" aria-label="Sair do acesso">
+            <span class="proposal-bar-link-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+            </span>
+            <span class="proposal-bar-link-text">Sair</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Conteúdo simulado da folha da proposta -->
+      <div class="proposal-container">
+        <article class="proposal-sheet">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <div>
+              <strong style="color:#0B2545;font-size:15px;">MAXCODE42</strong>
+              <span class="brand-maxcode-badge" style="margin-left:8px;">Software Architect House</span>
+            </div>
+            <span class="feature-in-dev-badge" id="dev-badge">⚡ Em desenvolvimento</span>
+          </div>
+
+          <span class="proposal-kicker">Proposta Comercial · Rastreamento de Spools</span>
+          <h1 class="proposal-title" id="proposal-title">Fase 11 — Select de Processo e Cadastro sem Componentes</h1>
+          <div class="proposal-meta-list">
+            <span><strong>Identificador / Versão:</strong> <span id="doc-id-version">PROP-2026-012 · v2.0</span></span>
+            <span><strong>Status:</strong> <span id="doc-status">Ativa</span></span>
+            <span><strong>Data:</strong> <span id="doc-date">2026-12-08</span></span>
+          </div>
+
+          <div class="rule-break-alert" id="rule-break-box" role="alert">
+            <div class="rule-break-alert-label">⚠ Quebra de Regra Base (ruleBreakNotice)</div>
+            <div>Obs.: Altera e quebra a regra base definida no início do projeto de só permitir cadastro com dados completos e apenas para <strong>CA - Caldeiraria</strong>.</div>
+          </div>
+
+          <div class="proposal-cards">
+            <div class="proposal-card">
+              <div class="proposal-card-label">Versão Sincronizada</div>
+              <div class="proposal-card-value" id="card-version">v2.0 (Cards Triângulo)</div>
+              <div class="proposal-card-sub" id="card-query">?route=proposta&amp;versao=2.0</div>
+            </div>
+            <div class="proposal-card">
+              <div class="proposal-card-label">Build Demo Vinculado</div>
+              <div class="proposal-card-value" id="card-build">v0.7.0</div>
+              <div class="proposal-card-sub" id="card-url">?route=app-demo&amp;versao=2.0</div>
+            </div>
+            <div class="proposal-card">
+              <div class="proposal-card-label">document.title / PDF</div>
+              <div class="proposal-card-value" id="card-title-sync" style="font-size:12.5px;">PROP-2026-012 (v2.0)</div>
+              <div class="proposal-card-sub" id="card-tooltip">title: Acessar demo app — Build v0.7.0</div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Rodapé simulado de impressão A4 -->
+      <div class="print-footer-sim">
+        <span></span>
+        <span id="print-footer-text">Proposta comercial PROP-2026-012 · v2.0 · MAXCODE42 → Alvenius</span>
+        <span>Página 1 de 4</span>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const PROPOSALS = {
+      'PROP-2026-011': {
+        title: 'Sistema de Gerenciamento de Spools por Projeto',
+        hasRuleBreak: false,
+        inDev: false,
+        defaultVersion: '1.2',
+        versions: {
+          '1.2': { label: 'v1.2 (Atual)', short: 'v1.2', meta: 'Atual', status: 'Aprovada', date: '2026-11-25', buildVersion: '0.6.0', url: '?route=app-demo&versao=1.2', target: '_self' }
+        }
+      },
+      'PROP-2026-012': {
+        title: 'Fase 11 — Select de Processo e Cadastro sem Componentes',
+        hasRuleBreak: true,
+        inDev: true,
+        defaultVersion: '2.0',
+        versions: {
+          '2.0': { label: 'v2.0 (Cards Triângulo)', short: 'v2.0', meta: 'Atual', status: 'Ativa', date: '2026-12-08', buildVersion: '0.7.0', url: '?route=app-demo&versao=2.0', target: '_self' },
+          '1.0': { label: 'v1.0 (Cards Ícone Verde/Âmbar)', short: 'v1.0', meta: 'Anterior', status: 'Ativa', date: '2026-12-08', buildVersion: '0.7.0', url: '?route=app-demo&versao=1.0', target: '_self' }
+        }
+      }
+    };
+
+    const frame = document.getElementById('viewport-frame');
+    const actionBar = document.getElementById('proposal-action-bar');
+    const versionDropdown = document.getElementById('version-dropdown');
+    const demoLink = document.getElementById('btn-back-menu');
+    const buildBadge = document.getElementById('demo-build-badge');
+    const buildDot = document.getElementById('demo-build-dot');
+    const auditProp = document.getElementById('audit-prop');
+    const auditState = document.getElementById('audit-state');
+    const auditVp = document.getElementById('audit-vp');
+    const auditOverflow = document.getElementById('audit-overflow');
+
+    let currentProp = 'PROP-2026-012';
+    let currentVp = 'desktop';
+    let currentState = 'default';
+    let currentVersion = PROPOSALS[currentProp].defaultVersion;
+    let isMenuOpen = false;
+
+    function getPropCatalog() {
+      return PROPOSALS[currentProp];
+    }
+
+    function setMenuOpen(open) {
+      const keys = Object.keys(getPropCatalog().versions);
+      if (currentState === 'single' || currentState === 'loading' || keys.length <= 1) {
+        isMenuOpen = false;
+      } else {
+        isMenuOpen = Boolean(open);
+      }
+      versionDropdown.classList.toggle('is-open', isMenuOpen);
+      const trigger = versionDropdown.querySelector('.proposal-version-trigger');
+      const menu = versionDropdown.querySelector('.proposal-version-menu');
+      if (trigger && keys.length > 1 && currentState !== 'single') {
+        trigger.setAttribute('aria-expanded', String(isMenuOpen));
+      }
+      if (menu) menu.hidden = !isMenuOpen;
+    }
+
+    function renderVersionDropdown() {
+      const prop = getPropCatalog();
+      const keys = Object.keys(prop.versions);
+      const isSingle = currentState === 'single' || keys.length <= 1;
+      const isLoading = currentState === 'loading';
+      const isOpenState = currentState === 'open' && !isSingle;
+      const active = prop.versions[currentVersion] || prop.versions[prop.defaultVersion];
+
+      versionDropdown.innerHTML = '';
+      versionDropdown.classList.toggle('is-loading', isLoading);
+      versionDropdown.classList.toggle('is-simulated-focus', isOpenState);
+      if (isLoading) versionDropdown.setAttribute('aria-busy', 'true');
+      else versionDropdown.removeAttribute('aria-busy');
+
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'proposal-version-trigger' + (isSingle ? ' is-single' : '');
+      trigger.innerHTML = `<span class="proposal-version-dot" aria-hidden="true"></span><span class="proposal-version-label">${active.short}</span>`;
+
+      if (isSingle) {
+        trigger.disabled = true;
+        trigger.title = 'Versão única disponível';
+      } else {
+        trigger.disabled = isLoading;
+        trigger.title = 'Selecionar versão da proposta';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+        trigger.innerHTML += `<span class="proposal-version-chevron" aria-hidden="true">▾</span><span class="proposal-version-spinner" aria-hidden="true"></span>`;
+        trigger.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (!isLoading) setMenuOpen(!isMenuOpen);
+        });
+      }
+      versionDropdown.appendChild(trigger);
+
+      if (!isSingle) {
+        const menu = document.createElement('div');
+        menu.className = 'proposal-version-menu';
+        menu.setAttribute('role', 'listbox');
+        menu.hidden = true;
+        keys.forEach((key) => {
+          const v = prop.versions[key];
+          const isActive = key === currentVersion;
+          const opt = document.createElement('button');
+          opt.type = 'button';
+          opt.className = 'proposal-version-option' + (isActive ? ' is-active' : '');
+          opt.setAttribute('role', 'option');
+          opt.setAttribute('aria-selected', String(isActive));
+          opt.innerHTML = `<span class="${isActive ? 'proposal-version-dot' : 'proposal-version-dot-spacer'}" aria-hidden="true"></span><span class="proposal-version-option-ver">${v.short}</span><span class="proposal-version-option-meta">${v.meta}</span>`;
+          if (isActive) opt.disabled = true;
+          else opt.addEventListener('click', () => {
+            currentVersion = key;
+            setMenuOpen(false);
+            applyVersionData(currentVersion);
+            renderVersionDropdown();
+          });
+          menu.appendChild(opt);
+        });
+        versionDropdown.appendChild(menu);
+      }
+      setMenuOpen(isOpenState);
+    }
+
+    function applyVersionData(versionKey) {
+      const prop = getPropCatalog();
+      const v = prop.versions[versionKey] || prop.versions[prop.defaultVersion];
+      const tagText = `Proposta Comercial ${currentProp} · Alvenius`;
+      const docTitle = `Proposta Comercial ${currentProp} (${v.short}) — Alvenius`;
+
+      document.title = docTitle;
+      auditProp.textContent = `${currentProp} (${v.short})`;
+      document.getElementById('proposal-bar-tag').title = tagText;
+      document.getElementById('proposal-bar-tag-text').textContent = tagText;
+      document.getElementById('print-header-tag').textContent = `${tagText} · ${v.short}`;
+      document.getElementById('proposal-title').textContent = prop.title;
+      document.getElementById('doc-id-version').textContent = `${currentProp} · ${v.short}`;
+      document.getElementById('doc-status').textContent = v.status;
+      document.getElementById('doc-date').textContent = v.date;
+      document.getElementById('dev-badge').style.display = prop.inDev ? 'inline-flex' : 'none';
+      document.getElementById('rule-break-box').style.display = prop.hasRuleBreak ? 'block' : 'none';
+      document.getElementById('card-version').textContent = v.label;
+      document.getElementById('card-query').textContent = `?route=proposta&versao=${versionKey}`;
+      document.getElementById('card-build').textContent = `v${v.buildVersion}`;
+      document.getElementById('card-url').textContent = v.url;
+      document.getElementById('card-title-sync').textContent = `${currentProp} (${v.short})`;
+      document.getElementById('card-tooltip').textContent = `title: Acessar demo app — Build v${v.buildVersion}`;
+      document.getElementById('print-footer-text').textContent = `Proposta comercial ${currentProp} · ${v.short} · MAXCODE42 → Alvenius`;
+
+      demoLink.setAttribute('href', v.url);
+      demoLink.setAttribute('title', `Acessar demo app — Build v${v.buildVersion}`);
+      buildBadge.hidden = false;
+      buildBadge.textContent = `v${v.buildVersion}`;
+      buildDot.hidden = false;
+      measureOverflow();
+    }
+
+    function applyState(state) {
+      currentState = state;
+      frame.classList.toggle('is-print-sim', state === 'print');
+      renderVersionDropdown();
+      const labels = {
+        default: '1. Padrão',
+        open: '2. Aberto / Foco',
+        loading: '3. Carregando',
+        single: '4. Versão única (.is-single)',
+        print: '5. Impressão (no-print oculto)'
+      };
+      auditState.textContent = labels[state];
+      measureOverflow();
+    }
+
+    function applyViewport(vp) {
+      currentVp = vp;
+      frame.classList.remove('is-mobile', 'is-tablet');
+      if (vp === 'mobile') frame.classList.add('is-mobile');
+      if (vp === 'tablet') frame.classList.add('is-tablet');
+      const labels = {
+        desktop: 'Desktop (1280px · 1 linha · --prop-bar-h: 64px)',
+        tablet: 'Tablet (820px · 2 linhas · --prop-bar-h: 98px)',
+        mobile: 'Mobile (360×740 · 2 linhas · --prop-bar-h: 94px)'
+      };
+      auditVp.textContent = labels[vp];
+      setTimeout(measureOverflow, 220);
+    }
+
+    function measureOverflow() {
+      if (currentState === 'print') {
+        auditOverflow.className = 'preview-pill-ok';
+        auditOverflow.textContent = '✓ Modo impressão: barra e dropdown ocultos (no-print)';
+        return;
+      }
+      const overflow = Math.max(0, Math.round(actionBar.scrollWidth - actionBar.clientWidth));
+      auditOverflow.className = overflow === 0 ? 'preview-pill-ok' : 'preview-pill-warn';
+      auditOverflow.textContent = overflow === 0
+        ? `✓ Overflow horizontal na action bar: 0px (${actionBar.clientWidth}px)`
+        : `⚠ Overflow detectado: +${overflow}px`;
+    }
+
+    document.addEventListener('click', (e) => {
+      if (isMenuOpen && !versionDropdown.contains(e.target)) setMenuOpen(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isMenuOpen) setMenuOpen(false);
+    });
+    document.querySelectorAll('[data-prop]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-prop]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        currentProp = btn.dataset.prop;
+        currentVersion = PROPOSALS[currentProp].defaultVersion;
+        applyVersionData(currentVersion);
+        renderVersionDropdown();
+      });
+    });
+    document.querySelectorAll('[data-vp]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-vp]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        applyViewport(btn.dataset.vp);
+      });
+    });
+    document.querySelectorAll('[data-state]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-state]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        applyState(btn.dataset.state);
+      });
+    });
+
+    window.addEventListener('resize', measureOverflow);
+    applyVersionData(currentVersion);
+    applyState('default');
+  </script>
+</body>
+</html>

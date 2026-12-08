@@ -1,0 +1,3984 @@
+{
+  "meta": {
+    "id": "PROP-2026-012",
+    "version": "1.0",
+    "issuedAt": "2026-12-08",
+    "validityDays": 30,
+    "startDate": "2026-12-18",
+    "currency": "BRL",
+    "hourlyRate": 90,
+    "hoursPerBusinessDay": 8,
+    "title": "Sistema de Rastreio de Produtos e Gestão de Spools",
+    "pricingBasis": "existing-project",
+    "pricingNote": "Projeto já existente (Fases 0–6) e evoluções contratadas na PROP-2026-011 em desenvolvimento (Fases 7–10 e Fase 12) com 0 h / R$ 0,00; somente a nova Fase 11 (Cadastro com Select de Processo CA/RV/PI, Sem Componente e Ícone nos Cards) é precificada nesta proposta.",
+    "schemaNotes": {
+      "additiveFields": "Campos aditivos (opcionais) introduzidos na v1.1; consumidores antigos podem ignorá-los.",
+      "features[].status": "existing | in_development | new",
+      "features[].statusLabel": "Rótulo legível do status (ex.: \"Em desenvolvimento\", \"Nova\")",
+      "features[].correlationScenario": "A (reaproveitamento) | B (alteração) | C (independente); pode ser composto, ex.: \"A+B\"",
+      "features[].disciplines": "Lista por disciplina (backend, frontend, designer, database, tests) com reused/new/adjusted (textos), baseHours, reusedHours (subtraídas), adjustmentHours (somadas), hours e price finais",
+      "features[].reuseRatio": "reusedHours / baseHours do desenvolvimento (0–1)",
+      "features[].development": "Subtotal do desenvolvimento (soma das disciplinas)",
+      "features[].testsAdjustDeploy": "Removido nas funcionalidades novas (v1.2): Testes/Ajustes/Deploy passam a ser cobrados uma única vez em investment.phases[phase=12] (featureId null), já contratada na PROP-2026-011. features[].hours/price refletem somente o desenvolvimento.",
+      "features[].visuals[].annotation": "Destaque obrigatório a marcar no print",
+      "investment.phases[].featureId": "Vínculo da fase com a funcionalidade. Pode ser null para fases transversais (ex.: fase 12 – entrega final).",
+      "investment.testsAdjustDeploy": "Consolidado único de Testes/Ajustes/Deploy (fase 12 – entrega final); chargedOnce=true, phase=12, já contratado na PROP-2026-011 (0 h / R$ 0,00 nesta proposta).",
+      "investment.payment[].scope": "existing | new-features",
+      "features[].note": "Observação de status ou alteração de regra de negócio",
+      "investment.phases[].note": "Observação de status da fase",
+      "investment.payment[].status": "active (omitido) | superseded — marcos substituídos não entram na soma",
+      "investment.payment[].dueInDays": "Vencimento em dias corridos a partir da data de início (meta.startDate); presente apenas em marcos ativos",
+      "meta.startDate": "Data de início do projeto (ISO 8601); base para vencimentos e cronograma",
+      "investment.payment[].dueDate": "Data de vencimento (ISO 8601) = meta.startDate + dueInDays dias corridos; apenas marcos ativos",
+      "investment.sprints[].startDate/endDate": "Datas (ISO 8601) da sprint em dias úteis a partir de meta.startDate; presentes apenas em sprints com esforço",
+      "estimationMethod": "Objeto com fórmulas (hours, price, duration, testsAdjustDeploy), definições das colunas, fonte da estimativa, nota de transparência e status de validação por área (validationByArea[].status)",
+      "features[].breakdown / investment.phases[].breakdown": "Array uniforme por área: {area, label, fromScratch, reused, adjustments, hours, price, validation, note?}. reused é negativo (horas subtraídas); hours = fromScratch + reused + adjustments; price = hours × hourlyRate; validation ∈ estimationMethod.validationStatusValues",
+      "features[].breakdownTotal / investment.phases[].breakdownTotal": "Soma das colunas do breakdown {fromScratch, reused, adjustments, hours, price}",
+      "features[].testsAdjustDeployBreakdown(+Total)": "Removido (v1.2); ver investment.phases[phase=12].breakdown (tests, adjustments, deploy).",
+      "estimationMethod.sourceRepository": "URL do repositório real usado como base da estimativa",
+      "estimationMethod.referenceDocs": "Documentos internos de referência (levantamentos detalhados; não compõem o preço)",
+      "features[].dependsOn": "IDs de funcionalidades das quais esta depende",
+      "features[].prints": "Prints anotados (spec docs/designer/proposta_prints_anotacoes): [{id, title, path (desktop 1726x768; null se mobileOnly ou pendente), mobilePath, mobilePath2?, rawPath, mobileOnly?, status?, legend:[{n, type: novo|ajustado|incluso, text}], note?}]",
+      "features[].visuals[].src": "Caminho do print anotado correspondente (desktop) quando disponível; null se pendente",
+      "features[].includedItems": "Itens complementares inclusos sem cobrança: [{title, hours: 0, price: 0, note, files?, prints?}]",
+      "features[].inventory": "Inventário real do MVP: {new[], reused[], adjusted[], outOfScope[], source}",
+      "features[].breakdown[].note": "Observação da área (ex.: justificativa de ajuste fino)",
+      "features[].deliveredNote": "Texto curto exibido no lugar dos visuais em funcionalidades 'existing' (já entregues); quando presente, não renderizar placeholders de print/diagrama pendente. visuals fica [] nessas features.",
+      "features[].deliveryNote": "Texto curto informando que ajustes/deploy da funcionalidade são cobertos pela fase de entrega final (12) e que testes limitam-se a smoke test (1 h).",
+      "outOfScopeNotice": "Objeto {label, text} (aditivo v1.3) com aviso 'FORA DO ESCOPO' relativo a testes; label deve ser exibido em vermelho. Presente em: raiz (global), features[] 7–11, investment.phases[] 7–12 e investment.testsAdjustDeploy. Distinto do array raiz 'outOfScope' (lista de strings).",
+      "ruleBreakNotice": "Objeto {label, text} (aditivo) com aviso em destaque de quebra de regra base do projeto; presente na Fase 11 em features[], investment.phases[] e no item da Fase 11 em summaryView.",
+      "summaryView": "Bloco aditivo (visão 'Resumido'). sections[] ordenadas por order; cada seção traz source (dot-path ou 'text') e fields; textos novos ficam aqui, valores numéricos são sempre derivados dos campos referenciados. excluded[] lista o que não aparece no Resumido.",
+      "investment.sprints[].note": "Observação opcional da sprint (ex.: sprint em desenvolvimento ou entrega final)."
+    }
+  },
+  "theme": {
+    "navy": "#0B2545",
+    "royal": "#1F4FD8",
+    "industrialGray": "#5B6670",
+    "background": "#F2F4F7"
+  },
+  "proponent": {
+    "name": "MAXCODE42",
+    "url": "https://maxcode42.com.br",
+    "slogan": "Construindo seu software — Código limpo, produto no centro e entregas orgânicas contínuas.",
+    "stats": [
+      {
+        "label": "Anos de experiência",
+        "value": "8+"
+      },
+      {
+        "label": "Repositórios",
+        "value": "50"
+      },
+      {
+        "label": "Projetos entregues",
+        "value": "26"
+      },
+      {
+        "label": "Humano + IA",
+        "value": "100%"
+      }
+    ],
+    "pillars": [
+      "Custo",
+      "Valor",
+      "Tempo",
+      "Qualidade"
+    ],
+    "engineering": [
+      "Clean Architecture",
+      "APIs & Microsserviços",
+      "Cloud/Kubernetes",
+      "Segurança Zero Trust",
+      "LGPD",
+      "Continuous QA"
+    ],
+    "responsible": {
+      "name": "Josuel Lopes",
+      "url": "https://josuellopes.maxcode42.com.br",
+      "role": "Desenvolvedor Full Stack",
+      "bio": "8+ anos em engenharia de software corporativa, arquitetura, Node.js, React, TypeScript, APIs RESTful e IA contextual."
+    }
+  },
+  "client": {
+    "name": "Alvenius Tubos e Conexões",
+    "url": "https://alvenius.ind.br",
+    "about": "Líder em sistemas de tubulações ranhuradas (grooved), spools industriais, caldeiraria e revestimentos."
+  },
+  "executiveSummary": {
+    "context": "Quanto maior o volume de peças, maior o desafio de saber onde cada spool está, em que etapa e quanto custou — agora com flexibilidade no cadastro por processo (CA/RV/PI) e possibilidade de registrar spools sem componentes.",
+    "outcomes": [
+      "Flexibilidade operacional: cadastro direto em CA = Caldeiraria, RV = Revestimento ou PI = Pintura.",
+      "Agilidade no chão de fábrica: cadastro permitido apenas com SPOOL (sem componentes obrigatórios).",
+      "Rastreabilidade visual imediata: cards exibem badge do processo e ícone dedicado para spools sem componentes."
+    ]
+  },
+  "summaryView": {
+    "enabled": true,
+    "label": "Resumido",
+    "detailedLabel": "Detalhado",
+    "defaultView": "detailed",
+    "conventions": {
+      "source": "Caminho no JSON (dot-path) ou \"text\" (usar o campo text da própria seção). Valores numéricos (horas, R$, dias, datas, percentuais) NUNCA são duplicados aqui: o frontend deve derivá-los dos campos referenciados.",
+      "phaseRef": "{ \"phase\": N } localiza investment.phases[] com phase == N; hours, price e name vêm de lá.",
+      "currencyFormat": "R$ pt-BR com 2 casas (meta.currency)"
+    },
+    "sections": [
+      {
+        "id": "valueProposition",
+        "order": 1,
+        "title": "Proposta de valor",
+        "source": "text",
+        "headline": "Cadastro flexível por processo (CA/RV/PI) e apenas com SPOOL, com sinalização visual nos cards.",
+        "text": "Sobre a base existente e as fases 7–10 em desenvolvimento (PROP-2026-011), o cadastro passa a permitir selecionar o processo (CA = Caldeiraria, RV = Revestimento ou PI = Pintura) e gravar apenas o SPOOL sem componentes, com ícone dedicado e badge de processo nos cards. Obs.: Altera e quebra a regra base definida no início do projeto de só permitir cadastro com dados completos e apenas para CA = Caldeiraria.",
+        "fields": [
+          "meta.title",
+          "client.name",
+          "meta.id",
+          "meta.issuedAt"
+        ]
+      },
+      {
+        "id": "deliverables",
+        "order": 2,
+        "title": "O que será entregue",
+        "source": "text",
+        "items": [
+          {
+            "phase": 11,
+            "text": "Cadastro com select de processo (CA/RV/PI), permissão sem componentes (apenas SPOOL) e ícone dedicado nos cards. Obs.: Altera e quebra a regra base definida no início do projeto de só permitir cadastro com dados completos e apenas para CA = Caldeiraria.",
+            "ruleBreakNotice": {
+              "label": "ATENÇÃO — QUEBRA DE REGRA BASE",
+              "text": "Obs.: Altera e quebra a regra base definida no início do projeto de só permitir cadastro com dados completos e apenas para CA = Caldeiraria."
+            }
+          },
+          {
+            "phase": 12,
+            "text": "Entrega final (smoke test, ajustes finais e deploy em produção) — já contratada na PROP-2026-011 (R$ 0,00)."
+          }
+        ],
+        "derive": {
+          "name": "investment.phases[phase=N].name (opcional; preferir o text)",
+          "hours": "investment.phases[phase=N].hours",
+          "price": "investment.phases[phase=N].price"
+        },
+        "render": "1 linha por item: text + horas + R$"
+      },
+      {
+        "id": "investment",
+        "order": 3,
+        "title": "Investimento total",
+        "source": "investment.totals",
+        "fields": [
+          "investment.totals.hours",
+          "investment.totals.price",
+          "meta.hourlyRate"
+        ],
+        "note": "Destaque principal da página (24 h; R$ 2.160,00). Conferir: soma das linhas de 'deliverables' deve ser igual a investment.totals."
+      },
+      {
+        "id": "schedule",
+        "order": 4,
+        "title": "Prazo",
+        "source": "investment.sprints",
+        "fields": [
+          "meta.startDate",
+          "investment.totals.businessDays",
+          "investment.totals.approxWeeks",
+          "investment.sprints[sprint=9].startDate",
+          "investment.sprints[sprint=9].endDate"
+        ],
+        "render": "Linha única: início (meta.startDate) → entrega da Fase 11 (endDate da sprint 9), em dias úteis e semanas. Sprints 1–8 e 10 (businessDays 0) não geram prazo adicional nesta proposta."
+      },
+      {
+        "id": "payment",
+        "order": 5,
+        "title": "Condições de pagamento",
+        "source": "investment.payment",
+        "filter": "scope == 'new-features' && status != 'superseded'",
+        "fields": [
+          "milestone",
+          "percent",
+          "amount",
+          "dueDate"
+        ],
+        "render": "Parcela única (100% — R$ 2.160,00) com vencimento em 15/01/2027. Marcos superseded são ocultados."
+      },
+      {
+        "id": "reuse",
+        "order": 6,
+        "title": "Base já entregue e em desenvolvimento (sem custo)",
+        "source": "text",
+        "text": "O sistema atual (Fases 0–6) já está entregue e as Fases 7–10 e Fase 12 (entrega final) já foram contratadas na PROP-2026-011 e estão em desenvolvimento; ambas permanecem com valor R$ 0,00 nesta proposta, cobrando-se apenas a nova Fase 11.",
+        "fields": [
+          "investment.phases[phase<=10].name",
+          "meta.pricingNote"
+        ],
+        "derive": {
+          "hours": "soma de investment.phases[phase<=10 ou phase=12].hours (= 0)",
+          "price": "soma de investment.phases[phase<=10 ou phase=12].price (= 0)"
+        },
+        "render": "Frase + selo 'Fases 0–10 e 12: 0 h / R$ 0,00'."
+      },
+      {
+        "id": "assumptions",
+        "order": 7,
+        "title": "Principais premissas",
+        "source": "assumptions",
+        "include": [
+          0,
+          1,
+          5
+        ],
+        "note": "Índices em assumptions[]: 0 projeto existente + PROP-2026-011 em desenvolvimento (só a Fase 11 é cobrada); 1 dados via APIs externas; 5 ajustes na API Protheus (aceitar processo CA/RV/PI e cadastro sem componentes) são responsabilidade da Alvenius."
+      },
+      {
+        "id": "outOfScope",
+        "order": 8,
+        "title": "Fora do escopo",
+        "source": "outOfScopeNotice",
+        "fields": [
+          "outOfScopeNotice.label",
+          "outOfScopeNotice.text",
+          "outOfScope"
+        ],
+        "render": "label em vermelho + texto (testes limitados a smoke test de 1 h; sem suíte automatizada nem homologação ampliada) + lista outOfScope[] em bullets curtos."
+      },
+      {
+        "id": "warranty",
+        "order": 9,
+        "title": "Garantia",
+        "source": "postDelivery.warranty",
+        "fields": [
+          "postDelivery.warranty.days",
+          "postDelivery.warranty.coverage",
+          "postDelivery.newRequests.hourlyRate"
+        ],
+        "render": "1 linha: 90 dias sem custo para desvios do escopo homologado; novas solicitações a R$ 90,00/h com aprovação prévia."
+      },
+      {
+        "id": "nextSteps",
+        "order": 10,
+        "title": "Próximos passos",
+        "source": "text",
+        "items": [
+          "Aprovar a proposta PROP-2026-012 (aceite do cliente).",
+          "Confirmar o início da Fase 11 (pagamento único de 100% em 15/01/2027).",
+          "Alvenius confirmar adequação do endpoint de cadastro no Protheus (processo CA/RV/PI e componentes opcionais).",
+          "Acompanhar a entrega da Fase 11 e a entrada em produção conjunta na Fase 12."
+        ],
+        "fields": [
+          "meta.validityDays",
+          "meta.issuedAt",
+          "meta.startDate",
+          "proponent.responsible.name",
+          "proponent.responsible.role",
+          "proponent.responsible.url",
+          "proponent.name",
+          "proponent.url"
+        ],
+        "render": "Passos + 'Proposta válida por 30 dias (emitida em issuedAt)' + contato do responsável."
+      }
+    ],
+    "excluded": [
+      {
+        "source": "estimationMethod",
+        "reason": "Cálculo e metodologia; cliente decide pelo resultado, consulta no Detalhado."
+      },
+      {
+        "source": "features[]",
+        "reason": "Detalhamento por funcionalidade (passos, regras, inventário) é técnico demais para a decisão."
+      },
+      {
+        "source": "features[].disciplines/breakdown, investment.phases[].breakdown",
+        "reason": "Planilhas por área (5 disciplinas) e matriz A/B/C: não ajudam a decidir."
+      },
+      {
+        "source": "features[].visuals, features[].prints",
+        "reason": "Prints anotados e diagramas: detalhamento."
+      },
+      {
+        "source": "investment.sprints (detalhe), testsAdjustDeploy",
+        "reason": "Sprints detalhadas e consolidado de testes/ajustes/deploy: só datas de início/fim e total entram."
+      },
+      {
+        "source": "proponent.stats/pillars/engineering, theme",
+        "reason": "Institucional; permanece no cabeçalho/rodapé comum às duas visões."
+      },
+      {
+        "source": "investment.payment[status=superseded], postDelivery.homologation",
+        "reason": "Marcos obsoletos e regras de homologação: ruído."
+      }
+    ]
+  },
+  "estimationMethod": {
+    "title": "Metodologia de estimativa — lógica e fonte das horas",
+    "formulas": {
+      "hours": "Horas (por área) = Do zero − Reaproveitado + Ajustes",
+      "price": "Valor = Horas × R$ 90,00",
+      "duration": "Prazo (dias úteis) = Horas ÷ 8 h/dia útil",
+      "testsAdjustDeploy": "Testes, Ajustes e Deploy para produção (Fase 12 – entrega final) já foram contratados na PROP-2026-011 sem cobrança adicional nesta proposta (0 h / R$ 0,00). Na Fase 11, a área Testes permanece limitada a 1 h (smoke test – teste básico de sanidade); testes automatizados e homologação ampliada estão fora do escopo."
+    },
+    "definitions": {
+      "fromScratch": "Do zero: horas para construir a entrega da área como se nada existisse",
+      "reused": "Reaproveitado: horas economizadas por reúso de componentes, endpoints, layouts e estruturas já existentes (subtraídas)",
+      "adjustments": "Ajustes: horas para adaptar funcionalidades existentes impactadas pela nova entrega (somadas)"
+    },
+    "hourlyRate": 90,
+    "hoursPerBusinessDay": 8,
+    "areas": [
+      "Backend",
+      "Frontend",
+      "Designer",
+      "Database",
+      "Testes"
+    ],
+    "source": "Estimativa elaborada pelo comercial com base exclusivamente no escopo da PROP-2026-012 (Fase 11), no planejamento visual do designer (docs/designer/cadastro_select_processo_sem_componente/) e no código do repositório real (https://github.com/maxcode42/client-alvenius-rastreabilidade-produtos): NextJS pages router, React, TailwindCSS, Node, PostgreSQL + node-pg-migrate, Jest e integração ERP Protheus via API externa. Referências de mercado não são base desta proposta.",
+    "transparencyNote": "Proposta derivada integralmente da PROP-2026-011: as Fases 0–6 (já existentes), Fases 7–10 (em desenvolvimento) e Fase 12 (entrega final já contratada na PROP-2026-011) permanecem com 0 h / R$ 0,00. Somente a nova Fase 11 (24 h / R$ 2.160,00, taxa R$ 90,00/h) compõe o investimento desta proposta. Qualquer alteração de valor só será aplicada mediante aprovação prévia e aceite do cliente Alvenius.",
+    "validationStatusValues": [
+      "estimado pelo comercial",
+      "validado",
+      "já existente",
+      "em desenvolvimento"
+    ],
+    "validationByArea": [
+      {
+        "area": "backend",
+        "label": "Backend",
+        "status": "estimado pelo comercial"
+      },
+      {
+        "area": "frontend",
+        "label": "Frontend",
+        "status": "estimado pelo comercial"
+      },
+      {
+        "area": "designer",
+        "label": "Designer",
+        "status": "validado"
+      },
+      {
+        "area": "database",
+        "label": "Database",
+        "status": "estimado pelo comercial"
+      },
+      {
+        "area": "tests",
+        "label": "Testes",
+        "status": "estimado pelo comercial"
+      },
+      {
+        "area": "testsAdjustDeploy",
+        "label": "Testes/Ajustes/Deploy",
+        "status": "em desenvolvimento"
+      }
+    ],
+    "sourceRepository": "https://github.com/maxcode42/client-alvenius-rastreabilidade-produtos",
+    "referenceDocs": [
+      "_docs/estimativas/2026-11-25_selecao-projetos-estimativas-areas.md",
+      "_docs/2026-12-07_new_requste_select_process.md",
+      "docs/designer/cadastro_select_processo_sem_componente/README.md",
+      "docs/designer/cadastro_select_processo_sem_componente/tokens.json"
+    ]
+  },
+  "features": [
+    {
+      "id": "descoberta-design-telas",
+      "phase": 0,
+      "title": "Descoberta, alinhamento e design das telas (já existente)",
+      "businessGoal": "Já existente — Alinhar o escopo com o cliente e definir o design das telas antes do desenvolvimento, reduzindo retrabalho.",
+      "steps": [
+        "Levantamento das necessidades e do processo atual junto ao cliente.",
+        "Alinhamento do escopo e das prioridades de entrega.",
+        "Definição do design e do fluxo das telas do sistema."
+      ],
+      "visuals": [],
+      "hours": 0,
+      "businessDays": 0,
+      "price": 0,
+      "assumption": "A Alvenius disponibiliza responsáveis para o levantamento e a validação do design.",
+      "status": "existing",
+      "note": "Funcionalidade já implementada e em operação no sistema atual; não compõe o investimento desta proposta.",
+      "breakdown": [
+        {
+          "area": "backend",
+          "label": "Backend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "frontend",
+          "label": "Frontend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "designer",
+          "label": "Designer",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "database",
+          "label": "Database",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "tests",
+          "label": "Testes",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        }
+      ],
+      "breakdownTotal": {
+        "fromScratch": 0,
+        "reused": 0,
+        "adjustments": 0,
+        "hours": 0,
+        "price": 0
+      },
+      "deliveredNote": "Módulo já entregue e em operação no ambiente do cliente. Representação visual dispensada nesta proposta, pois não há alteração de escopo."
+    },
+    {
+      "id": "qr-rastreio",
+      "phase": 1,
+      "title": "Rastreio de Produtos por QR Code (já existente)",
+      "businessGoal": "Já existente — Saber em segundos o que é, onde está e em que etapa está cada peça, sem planilhas e papel.",
+      "steps": [
+        "O sistema gera uma etiqueta com QR Code para cada spool/produto.",
+        "O encarregado cola a etiqueta na peça.",
+        "A cada etapa, o operador aponta o celular para o QR Code.",
+        "Confirma a etapa com um toque; o sistema registra data, hora e responsável.",
+        "O histórico completo da peça fica disponível para consulta."
+      ],
+      "visuals": [],
+      "hours": 0,
+      "businessDays": 0,
+      "price": 0,
+      "status": "existing",
+      "note": "Funcionalidade já implementada e em operação no sistema atual; não compõe o investimento desta proposta.",
+      "breakdown": [
+        {
+          "area": "backend",
+          "label": "Backend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "frontend",
+          "label": "Frontend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "designer",
+          "label": "Designer",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "database",
+          "label": "Database",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "tests",
+          "label": "Testes",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        }
+      ],
+      "breakdownTotal": {
+        "fromScratch": 0,
+        "reused": 0,
+        "adjustments": 0,
+        "hours": 0,
+        "price": 0
+      },
+      "deliveredNote": "Módulo já entregue e em operação no ambiente do cliente. Representação visual dispensada nesta proposta, pois não há alteração de escopo."
+    },
+    {
+      "id": "gestao-spools",
+      "phase": 2,
+      "title": "Gestão de Spools e Projetos (já existente)",
+      "businessGoal": "Já existente — Dar visão agrupada por projeto para saber se o pedido será entregue no prazo.",
+      "steps": [
+        "O gerente cadastra o projeto/pedido e seus spools (ou importa uma lista).",
+        "Define prazo, prioridade e responsável.",
+        "O encarregado vê a fila de trabalho do dia e atualiza o andamento.",
+        "O sistema calcula automaticamente o percentual de conclusão.",
+        "Atrasos e pendências ficam destacados em cores."
+      ],
+      "visuals": [],
+      "hours": 0,
+      "businessDays": 0,
+      "price": 0,
+      "status": "existing",
+      "note": "Funcionalidade já implementada e em operação no sistema atual; não compõe o investimento desta proposta.",
+      "breakdown": [
+        {
+          "area": "backend",
+          "label": "Backend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "frontend",
+          "label": "Frontend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "designer",
+          "label": "Designer",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "database",
+          "label": "Database",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "tests",
+          "label": "Testes",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        }
+      ],
+      "breakdownTotal": {
+        "fromScratch": 0,
+        "reused": 0,
+        "adjustments": 0,
+        "hours": 0,
+        "price": 0
+      },
+      "deliveredNote": "Módulo já entregue e em operação no ambiente do cliente. Representação visual dispensada nesta proposta, pois não há alteração de escopo."
+    },
+    {
+      "id": "sucata-retrabalho",
+      "phase": 3,
+      "title": "Controle de Sucata e Retrabalho (já existente)",
+      "businessGoal": "Já existente — Tornar visível o custo escondido de material descartado ou refeito e seus motivos.",
+      "steps": [
+        "Na leitura do QR Code, o operador escolhe Sucata ou Retrabalho.",
+        "Informa o motivo em uma lista simples e, opcionalmente, anexa foto.",
+        "O sistema abre a ocorrência e avisa o responsável.",
+        "Ao resolver, o encarregado encerra a ocorrência.",
+        "Relatórios mostram motivos mais frequentes e custo estimado das perdas."
+      ],
+      "visuals": [],
+      "hours": 0,
+      "businessDays": 0,
+      "price": 0,
+      "status": "existing",
+      "note": "Funcionalidade já implementada e em operação no sistema atual; não compõe o investimento desta proposta.",
+      "breakdown": [
+        {
+          "area": "backend",
+          "label": "Backend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "frontend",
+          "label": "Frontend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "designer",
+          "label": "Designer",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "database",
+          "label": "Database",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "tests",
+          "label": "Testes",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        }
+      ],
+      "breakdownTotal": {
+        "fromScratch": 0,
+        "reused": 0,
+        "adjustments": 0,
+        "hours": 0,
+        "price": 0
+      },
+      "deliveredNote": "Módulo já entregue e em operação no ambiente do cliente. Representação visual dispensada nesta proposta, pois não há alteração de escopo."
+    },
+    {
+      "id": "painel-gerencial",
+      "phase": 4,
+      "title": "Painel Gerencial (já existente)",
+      "businessGoal": "Já existente — Oferecer visão única da fábrica a diretores e gerentes, sem relatórios manuais.",
+      "steps": [
+        "O gestor acessa o painel pelo navegador, no computador ou celular.",
+        "Vê spools por etapa, entregas no prazo, atrasos e perdas.",
+        "Filtra por projeto, cliente ou período.",
+        "Exporta relatórios em PDF ou planilha."
+      ],
+      "visuals": [],
+      "hours": 0,
+      "businessDays": 0,
+      "price": 0,
+      "status": "existing",
+      "note": "Funcionalidade já implementada e em operação no sistema atual; não compõe o investimento desta proposta.",
+      "breakdown": [
+        {
+          "area": "backend",
+          "label": "Backend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "frontend",
+          "label": "Frontend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "designer",
+          "label": "Designer",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "database",
+          "label": "Database",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "tests",
+          "label": "Testes",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        }
+      ],
+      "breakdownTotal": {
+        "fromScratch": 0,
+        "reused": 0,
+        "adjustments": 0,
+        "hours": 0,
+        "price": 0
+      },
+      "deliveredNote": "Módulo já entregue e em operação no ambiente do cliente. Representação visual dispensada nesta proposta, pois não há alteração de escopo."
+    },
+    {
+      "id": "integracao-erp",
+      "phase": 5,
+      "title": "Integração com o ERP / Sistema Atual (já existente)",
+      "businessGoal": "Já existente — Eliminar digitação dupla, reduzindo erros e perda de tempo.",
+      "steps": [
+        "O sistema recebe automaticamente pedidos e cadastros já existentes.",
+        "Na expedição do spool, o status retorna ao sistema atual.",
+        "Falhas de comunicação são registradas e reenviadas automaticamente."
+      ],
+      "visuals": [],
+      "hours": 0,
+      "businessDays": 0,
+      "price": 0,
+      "assumption": "A Alvenius disponibiliza acesso e documentação do sistema a ser integrado.",
+      "status": "existing",
+      "note": "Funcionalidade já implementada e em operação no sistema atual; não compõe o investimento desta proposta.",
+      "breakdown": [
+        {
+          "area": "backend",
+          "label": "Backend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "frontend",
+          "label": "Frontend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "designer",
+          "label": "Designer",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "database",
+          "label": "Database",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "tests",
+          "label": "Testes",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        }
+      ],
+      "breakdownTotal": {
+        "fromScratch": 0,
+        "reused": 0,
+        "adjustments": 0,
+        "hours": 0,
+        "price": 0
+      },
+      "deliveredNote": "Módulo já entregue e em operação no ambiente do cliente. Representação visual dispensada nesta proposta, pois não há alteração de escopo."
+    },
+    {
+      "id": "homologacao-producao",
+      "phase": 6,
+      "title": "Homologação, Treinamento e Entrada em Produção (já existente)",
+      "businessGoal": "Já existente — Garantir que o sistema seja validado, os usuários sejam capacitados e a operação entre em produção com segurança.",
+      "steps": [
+        "O cliente homologa as funcionalidades em ambiente de validação.",
+        "As equipes de produção e gestão são treinadas no uso do sistema.",
+        "O sistema entra em produção e passa a operar no ambiente do cliente."
+      ],
+      "visuals": [],
+      "hours": 0,
+      "businessDays": 0,
+      "price": 0,
+      "assumption": "A Alvenius disponibiliza usuários-chave para homologação e treinamento.",
+      "status": "existing",
+      "note": "Funcionalidade já implementada e em operação no sistema atual; não compõe o investimento desta proposta.",
+      "breakdown": [
+        {
+          "area": "backend",
+          "label": "Backend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "frontend",
+          "label": "Frontend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "designer",
+          "label": "Designer",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "database",
+          "label": "Database",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        },
+        {
+          "area": "tests",
+          "label": "Testes",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "já existente",
+          "note": "Já existente — implementado e em operação; não compõe o investimento."
+        }
+      ],
+      "breakdownTotal": {
+        "fromScratch": 0,
+        "reused": 0,
+        "adjustments": 0,
+        "hours": 0,
+        "price": 0
+      },
+      "deliveredNote": "Módulo já entregue e em operação no ambiente do cliente. Representação visual dispensada nesta proposta, pois não há alteração de escopo."
+    },
+    {
+      "id": "selecao-projetos",
+      "phase": 7,
+      "status": "in_development",
+      "statusLabel": "Em desenvolvimento",
+      "title": "Seleção de Projetos (pós-login) (Em desenvolvimento)",
+      "label": "Fase 7 – Seleção de Projetos (pós-login) (Em desenvolvimento)",
+      "note": "Em desenvolvimento — módulo já contratado na PROP-2026-011; não compõe o investimento desta proposta (0 h / R$ 0,00).",
+      "businessGoal": "Contextualizar toda a operação por projeto: o usuário escolhe o projeto logo após o login e todos os módulos passam a trabalhar no projeto ativo, evitando registros no projeto errado.",
+      "steps": [
+        "O usuário faz login (fluxo existente).",
+        "É exibida a nova tela inicial, no mesmo padrão do menu atual, com 2 opções: Listar Projetos e Validar QRCode.",
+        "Em Listar Projetos, abre-se um modal com cards de projetos (número, status, código, cliente, início/previsão, descrição e contador de spools), carregados da API externa via backend.",
+        "Ao escolher um projeto, abre-se o menu atual (Cadastro, Caldeiraria, Revestimento, Pintura, Transferência) com nome e código do projeto no topo; Validar QRCode deixa de constar nesse menu.",
+        "A qualquer momento o usuário pode usar Trocar projeto; o projeto ativo fica salvo apenas na sessão (sem banco) e é limpo no logout."
+      ],
+      "visuals": [
+        {
+          "type": "screenshot",
+          "caption": "Nova tela inicial pós-login",
+          "annotation": "Destacar card Listar Projetos e card Validar QRCode (nova tela)",
+          "src": "proposals/prints/fase-1/01-home-projetos.png"
+        },
+        {
+          "type": "screenshot",
+          "caption": "Modal Listar Projetos",
+          "annotation": "Destacar modal e um card de projeto (número, status, código, cliente, datas, contador de spools)",
+          "src": "proposals/prints/fase-1/02-modal-projetos.png"
+        },
+        {
+          "type": "screenshot",
+          "caption": "Menu de módulos com projeto ativo",
+          "annotation": "Destacar faixa nome/código do projeto no topo e ação Trocar projeto; anotar remoção de Validar QRCode do menu",
+          "src": "proposals/prints/fase-1/03-menu-projeto-ativo.png"
+        },
+        {
+          "type": "diagram",
+          "caption": "Fluxo Login → Seleção → Projeto → Menu",
+          "annotation": "Destacar etapas novas (Seleção e Projeto ativo)",
+          "src": "assets/diagrams/fase7-login-selecao-projeto-menu.svg"
+        }
+      ],
+      "correlationScenario": "A+B",
+      "correlationNote": "Módulo em desenvolvimento (contratado na PROP-2026-011). A (reaproveitamento): login, menu, cards, modal, design system e cliente da API externa. B (alteração): menu atual, fluxo pós-login e endpoints/módulos passam a usar projectId.",
+      "disciplines": [
+        {
+          "discipline": "backend",
+          "label": "Backend (NodeJS)",
+          "reused": [
+            "Autenticação/sessão e gestão de login em PostgreSQL",
+            "Cliente HTTP da API externa e padrão de tratamento/normalização de dados",
+            "Estrutura de rotas/controllers existente"
+          ],
+          "new": [
+            "GET /api/projects: busca projetos na API externa, normaliza (número, status, código, cliente, início/previsão, descrição) e calcula contador de spools",
+            "GET /api/projects/:id para validar/carregar o projeto ativo"
+          ],
+          "adjusted": [
+            "Endpoints de módulos (Cadastro, Caldeiraria, Revestimento, Pintura, Transferência) passam a receber/filtrar por projectId"
+          ],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        },
+        {
+          "discipline": "frontend",
+          "label": "Frontend (NextJS/React/Tailwind)",
+          "reused": [
+            "Layout/cards do menu atual (module-card)",
+            "Card de spool (spool-card) como base do card de projeto",
+            "Padrão de modal existente",
+            "Header, sessão de login e consumo da API do backend"
+          ],
+          "new": [
+            "Tela inicial pós-login com 2 opções: Listar Projetos e Validar QRCode",
+            "Modal Listar Projetos com cards de projeto",
+            "Faixa no topo com nome e código do projeto ativo + ação Trocar projeto"
+          ],
+          "adjusted": [
+            "Menu atual: remoção de Validar QRCode e exibição do projeto ativo",
+            "Fluxo pós-login redireciona para a nova tela inicial",
+            "Projeto ativo persistido na sessão; logout limpa o projeto",
+            "Chamadas dos módulos enviam projectId"
+          ],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        },
+        {
+          "discipline": "designer",
+          "label": "Designer (UI/UX)",
+          "reused": [
+            "Design system, cores, tipografia e ícones",
+            "Cards de módulo e de spool",
+            "Padrão de modal"
+          ],
+          "new": [
+            "Layout da tela de seleção (2 opções)",
+            "Layout do modal de projetos e da faixa de projeto ativo"
+          ],
+          "adjusted": [
+            "Menu atual sem Validar QRCode e com faixa de projeto"
+          ],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        },
+        {
+          "discipline": "database",
+          "label": "Database (PostgreSQL)",
+          "reused": [
+            "Tabelas existentes de usuários/login"
+          ],
+          "new": [],
+          "adjusted": [
+            "Sem alteração: nesta fase não há persistência; os dados de projetos são consumidos da API externa, tratados no backend e fornecidos via API ao frontend."
+          ],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        },
+        {
+          "discipline": "tests",
+          "label": "Testes (desenvolvimento)",
+          "reused": [
+            "Estrutura de testes existente"
+          ],
+          "new": [
+            "Smoke test (teste básico de sanidade) do fluxo de seleção de projetos"
+          ],
+          "adjusted": [],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        }
+      ],
+      "reuseRatio": 0.35,
+      "development": {
+        "baseHours": 0,
+        "reusedHours": 0,
+        "adjustmentHours": 0,
+        "hours": 0,
+        "price": 0
+      },
+      "hours": 0,
+      "businessDays": 0,
+      "price": 0,
+      "outOfScopeNotice": {
+        "label": "FORA DO ESCOPO",
+        "text": "Testes automatizados (unitários, integração e E2E/regressão) e homologação ampliada não fazem parte desta fase. Entrega limitada a smoke test (teste básico de sanidade), limitado a 1 h."
+      },
+      "assumptions": [
+        "Módulo já contratado na PROP-2026-011 e em desenvolvimento; mantido como histórico com 0 h / R$ 0,00 nesta proposta."
+      ],
+      "breakdown": [
+        {
+          "area": "backend",
+          "label": "Backend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "em desenvolvimento",
+          "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+        },
+        {
+          "area": "frontend",
+          "label": "Frontend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "em desenvolvimento",
+          "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+        },
+        {
+          "area": "designer",
+          "label": "Designer",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "em desenvolvimento",
+          "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+        },
+        {
+          "area": "database",
+          "label": "Database",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "em desenvolvimento",
+          "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+        },
+        {
+          "area": "tests",
+          "label": "Testes",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "em desenvolvimento",
+          "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+        }
+      ],
+      "breakdownTotal": {
+        "fromScratch": 0,
+        "reused": 0,
+        "adjustments": 0,
+        "hours": 0,
+        "price": 0
+      },
+      "prints": [
+        {
+          "id": "01-home-projetos",
+          "title": "Home pós-login",
+          "path": "proposals/prints/fase-1/01-home-projetos.png",
+          "mobilePath": "proposals/prints/fase-1/01-home-projetos-mobile.png",
+          "rawPath": "proposals/prints/fase-1/_raw/01-home-projetos.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Card LISTAR PROJETOS abre a lista de projetos"
+            },
+            {
+              "n": 2,
+              "type": "novo",
+              "text": "VALIDAR QRCODE disponível já na home pós-login"
+            }
+          ]
+        },
+        {
+          "id": "02-modal-projetos",
+          "title": "Modal de projetos",
+          "path": "proposals/prints/fase-1/02-modal-projetos.png",
+          "mobilePath": "proposals/prints/fase-1/02-modal-projetos-mobile.png",
+          "rawPath": "proposals/prints/fase-1/_raw/02-modal-projetos.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Card de projeto: código, nome, cliente e status"
+            },
+            {
+              "n": 2,
+              "type": "novo",
+              "text": "Barra de progresso com % de spools concluídos"
+            }
+          ]
+        },
+        {
+          "id": "03-menu-projeto-ativo",
+          "title": "Menu com projeto ativo",
+          "path": "proposals/prints/fase-1/03-menu-projeto-ativo.png",
+          "mobilePath": "proposals/prints/fase-1/03-menu-projeto-ativo-mobile.png",
+          "rawPath": "proposals/prints/fase-1/_raw/03-menu-projeto-ativo.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Bloco PROJETO ATIVO no topo do menu"
+            },
+            {
+              "n": 2,
+              "type": "novo",
+              "text": "Botão Trocar projeto volta à home de projetos"
+            }
+          ]
+        },
+        {
+          "id": "04-menu-sem-validar-qrcode",
+          "title": "Menu sem Validar QRCode",
+          "path": "proposals/prints/fase-1/04-menu-sem-validar-qrcode.png",
+          "mobilePath": "proposals/prints/fase-1/04-menu-sem-validar-qrcode-mobile.png",
+          "rawPath": "proposals/prints/fase-1/_raw/04-menu-sem-validar-qrcode.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "ajustado",
+              "text": "Validar QRCode saiu do menu (foi para a home)"
+            }
+          ]
+        },
+        {
+          "id": "05-drawer-trocar-projeto-mobile",
+          "title": "Menu lateral – Trocar projeto (complemento incluso)",
+          "path": null,
+          "mobilePath": "proposals/prints/fase-1/05-drawer-trocar-projeto-mobile.png",
+          "rawPath": "proposals/prints/fase-1/_raw/05-drawer-trocar-projeto-mobile.png",
+          "mobileOnly": true,
+          "legend": [
+            {
+              "n": 1,
+              "type": "incluso",
+              "text": "Projeto ativo exibido no menu lateral"
+            },
+            {
+              "n": 2,
+              "type": "incluso",
+              "text": "Item TROCAR PROJETO no menu lateral"
+            }
+          ]
+        },
+        {
+          "id": "06-drawer-home-trocar-projeto-mobile",
+          "title": "Menu lateral da home – Trocar projeto (complemento incluso)",
+          "path": null,
+          "mobilePath": "proposals/prints/fase-1/06-drawer-home-trocar-projeto-mobile.png",
+          "rawPath": "proposals/prints/fase-1/_raw/06-drawer-home-trocar-projeto-mobile.png",
+          "mobileOnly": true,
+          "legend": [
+            {
+              "n": 1,
+              "type": "incluso",
+              "text": "Projeto ativo no menu lateral da home"
+            },
+            {
+              "n": 2,
+              "type": "incluso",
+              "text": "Atalho TROCAR PROJETO no menu da home"
+            }
+          ]
+        }
+      ],
+      "includedItems": [
+        {
+          "title": "Trocar projeto + projeto ativo no menu lateral",
+          "hours": 0,
+          "price": 0,
+          "note": "Complemento da Fase 7 – Seleção de Projetos (incluso, sem cobrança adicional); 0 h.",
+          "files": [
+            "header.js",
+            "header.css",
+            "app.js"
+          ],
+          "prints": [
+            "proposals/prints/fase-1/05-drawer-trocar-projeto-mobile.png",
+            "proposals/prints/fase-1/06-drawer-home-trocar-projeto-mobile.png"
+          ]
+        }
+      ],
+      "deliveryNote": "Módulo em desenvolvimento (contratado na PROP-2026-011). Ajustes e deploy cobertos na Fase 12 – Testes, ajustes e deploy para produção (entrega final)."
+    },
+    {
+      "id": "vincular-cadastro-projeto",
+      "phase": 8,
+      "status": "in_development",
+      "statusLabel": "Em desenvolvimento",
+      "title": "Vincular Cadastro ao Projeto (Em desenvolvimento)",
+      "label": "Fase 8 – Vincular Cadastro ao Projeto (Em desenvolvimento)",
+      "note": "Em desenvolvimento — módulo já contratado na PROP-2026-011; não compõe o investimento desta proposta (0 h / R$ 0,00).",
+      "businessGoal": "Garantir que todo spool/componente cadastrado pertença ao projeto ativo, exibindo o projeto em cards, na leitura de QRCode e na validação, com listas sempre filtradas pelo projeto.",
+      "steps": [
+        "Com o projeto ativo selecionado (Fase 7), o usuário abre o Cadastro.",
+        "A modal de leitura de QRCode exibe no topo o projeto ativo; o spool/componente lido é cadastrado já vinculado a ele.",
+        "O backend envia o código do projeto ao Protheus junto com o cadastro (sem gravação em banco local).",
+        "Os cards de spool/componente exibem um badge com código + nome do projeto; as listas mostram apenas itens do projeto ativo.",
+        "Em Validar QRCode, o sistema mostra o projeto ao qual o spool pertence.",
+        "Sem projeto ativo, o usuário é redirecionado para a seleção de projetos."
+      ],
+      "visuals": [
+        {
+          "type": "screenshot",
+          "caption": "Card de spool com projeto",
+          "annotation": "Destacar badge de projeto (código + nome) no card",
+          "src": "proposals/prints/fase-2/05-lista-filtrada-projeto.png"
+        },
+        {
+          "type": "screenshot",
+          "caption": "Modal de leitura de QRCode no cadastro",
+          "annotation": "Destacar projeto ativo no topo da modal QRCode",
+          "src": "proposals/prints/fase-2/02-modal-qrcode-projeto-ativo.png"
+        },
+        {
+          "type": "screenshot",
+          "caption": "Validar QRCode",
+          "annotation": "Destacar bloco \"Projeto do spool\"",
+          "src": "proposals/prints/fase-2/03-validar-qrcode-projeto-spool.png"
+        },
+        {
+          "type": "diagram",
+          "caption": "Cadastro → Protheus com vínculo de projeto",
+          "annotation": "Destacar envio do código do projeto no payload",
+          "src": "assets/diagrams/fase8-cadastro-protheus-projeto.svg"
+        }
+      ],
+      "correlationScenario": "A+B",
+      "correlationNote": "Módulo em desenvolvimento (contratado na PROP-2026-011). A (reaproveitamento da Fase 7): contexto de projeto ativo, guard, faixa, card/badge de projeto, endpoint /api/v1/project e filtro por projectCode. B (alteração): cadastro (register), modais de QRCode, cards de spool e Validar QRCode.",
+      "dependsOn": [
+        "selecao-projetos"
+      ],
+      "disciplines": [
+        {
+          "discipline": "backend",
+          "label": "Backend (NodeJS)",
+          "reused": [
+            "Sessão/token Protheus e padrão next-connect (pages/api/v1/register)",
+            "Provider infra/provider/api-protheus (handleSend/retry/timeout)",
+            "Filtro por projectCode nos models (Fase 7)",
+            "Endpoint /api/v1/project (Fase 7)"
+          ],
+          "new": [
+            "Validação: cadastro sem projeto ativo é rejeitado (400) em pages/api/v1/register"
+          ],
+          "adjusted": [
+            "models/register.js: payload QrCode passa a enviar o código do projeto ao Protheus",
+            "adapters/api-protheus/response: parse de spool/componente inclui código e nome do projeto",
+            "models/component.js / rota component/[code]: retorna o projeto do spool para Validar QRCode"
+          ],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        },
+        {
+          "discipline": "frontend",
+          "label": "Frontend (NextJS/React/Tailwind)",
+          "reused": [
+            "Contexto de projeto ativo, guard e faixa de projeto (Fase 7)",
+            "Card de projeto/badge de status (Fase 7)",
+            "Modais de QRCode existentes (components/ui/modal/qr-code-register, qr-code-flow)",
+            "Cards de spool (components/ui/card-item, card-items-header)"
+          ],
+          "new": [
+            "Badge de projeto (código + nome) nos cards de spool/componente",
+            "Cabeçalho de projeto ativo na modal de leitura de QRCode",
+            "Bloco \"Projeto do spool\" em Validar QRCode"
+          ],
+          "adjusted": [
+            "components/container/process-register: envia o projeto ativo no cadastro",
+            "pages/validates-qrcode: exibe o projeto retornado",
+            "Listas dos módulos filtradas pelo projeto ativo",
+            "Guard sem projeto → redireciona para a seleção"
+          ],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        },
+        {
+          "discipline": "designer",
+          "label": "Designer (UI/UX)",
+          "reused": [
+            "Faixa e card de projeto da Fase 7",
+            "Design system, cores de status e modais existentes"
+          ],
+          "new": [
+            "Badge de projeto no card",
+            "Cabeçalho de projeto na modal QRCode"
+          ],
+          "adjusted": [
+            "Validar QRCode com bloco de projeto"
+          ],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        },
+        {
+          "discipline": "database",
+          "label": "Database (PostgreSQL)",
+          "reused": [
+            "Tabelas de usuários/sessões"
+          ],
+          "new": [],
+          "adjusted": [
+            "Sem alteração: vínculo spool↔projeto gravado e consultado no Protheus via backend; nenhuma tabela/migration nova."
+          ],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        },
+        {
+          "discipline": "tests",
+          "label": "Testes (desenvolvimento)",
+          "reused": [
+            "Estrutura de testes e mocks Protheus existentes"
+          ],
+          "new": [
+            "Smoke test (teste básico de sanidade) do cadastro com projeto"
+          ],
+          "adjusted": [],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        }
+      ],
+      "reuseRatio": 0.38,
+      "development": {
+        "baseHours": 0,
+        "reusedHours": 0,
+        "adjustmentHours": 0,
+        "hours": 0,
+        "price": 0
+      },
+      "breakdown": [
+        {
+          "area": "backend",
+          "label": "Backend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "em desenvolvimento",
+          "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+        },
+        {
+          "area": "frontend",
+          "label": "Frontend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "em desenvolvimento",
+          "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+        },
+        {
+          "area": "designer",
+          "label": "Designer",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "em desenvolvimento",
+          "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+        },
+        {
+          "area": "database",
+          "label": "Database",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "em desenvolvimento",
+          "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+        },
+        {
+          "area": "tests",
+          "label": "Testes",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "em desenvolvimento",
+          "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+        }
+      ],
+      "breakdownTotal": {
+        "fromScratch": 0,
+        "reused": 0,
+        "adjustments": 0,
+        "hours": 0,
+        "price": 0
+      },
+      "hours": 0,
+      "businessDays": 0,
+      "price": 0,
+      "outOfScopeNotice": {
+        "label": "FORA DO ESCOPO",
+        "text": "Testes automatizados (unitários, integração e E2E/regressão) e homologação ampliada não fazem parte desta fase. Entrega limitada a smoke test (teste básico de sanidade), limitado a 1 h."
+      },
+      "assumptions": [
+        "Módulo já contratado na PROP-2026-011 e em desenvolvimento; mantido como histórico com 0 h / R$ 0,00 nesta proposta."
+      ],
+      "prints": [
+        {
+          "id": "01-cadastro-tag-projeto",
+          "title": "Cadastro com projeto",
+          "path": "proposals/prints/fase-2/01-cadastro-tag-projeto.png",
+          "mobilePath": "proposals/prints/fase-2/01-cadastro-tag-projeto-mobile.png",
+          "rawPath": "proposals/prints/fase-2/_raw/01-cadastro-tag-projeto.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Projeto ativo exibido no topo do cadastro"
+            }
+          ],
+          "note": "Lista de spools do cadastro vazia na demo; a tag nos cards aparece no print 05."
+        },
+        {
+          "id": "02-modal-qrcode-projeto-ativo",
+          "title": "Modal QRCode com projeto",
+          "path": "proposals/prints/fase-2/02-modal-qrcode-projeto-ativo.png",
+          "mobilePath": "proposals/prints/fase-2/02-modal-qrcode-projeto-ativo-mobile.png",
+          "rawPath": "proposals/prints/fase-2/_raw/02-modal-qrcode-projeto-ativo.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Projeto ativo no topo da modal de QRCode"
+            }
+          ],
+          "note": "Recapturado em 2026-11-25 após a Fase 9 (somente marcações da Fase 8)."
+        },
+        {
+          "id": "03-validar-qrcode-projeto-spool",
+          "title": "Validar QRCode – spool com projeto",
+          "path": "proposals/prints/fase-2/03-validar-qrcode-projeto-spool.png",
+          "mobilePath": "proposals/prints/fase-2/03-validar-qrcode-projeto-spool-mobile.png",
+          "rawPath": "proposals/prints/fase-2/_raw/03-validar-qrcode-projeto-spool.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Projeto do spool lido exibido na validação"
+            }
+          ]
+        },
+        {
+          "id": "04-validar-qrcode-spool-sem-projeto",
+          "title": "Validar QRCode – spool sem projeto",
+          "path": "proposals/prints/fase-2/04-validar-qrcode-spool-sem-projeto.png",
+          "mobilePath": "proposals/prints/fase-2/04-validar-qrcode-spool-sem-projeto-mobile.png",
+          "rawPath": "proposals/prints/fase-2/_raw/04-validar-qrcode-spool-sem-projeto.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Aviso quando o spool não tem projeto vinculado"
+            }
+          ]
+        },
+        {
+          "id": "05-lista-filtrada-projeto",
+          "title": "Lista filtrada pelo projeto",
+          "path": "proposals/prints/fase-2/05-lista-filtrada-projeto.png",
+          "mobilePath": "proposals/prints/fase-2/05-lista-filtrada-projeto-mobile.png",
+          "rawPath": "proposals/prints/fase-2/_raw/05-lista-filtrada-projeto.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "ajustado",
+              "text": "Lista mostra só spools do projeto ativo"
+            },
+            {
+              "n": 2,
+              "type": "novo",
+              "text": "Tag confirma o projeto de cada spool"
+            }
+          ],
+          "note": "Recapturado em 2026-11-25 após a Fase 9 (somente marcações da Fase 8)."
+        },
+        {
+          "id": "06-modal-cadastro-leitura-projeto",
+          "title": "Leitura no cadastro",
+          "path": "proposals/prints/fase-2/06-modal-cadastro-leitura-projeto.png",
+          "mobilePath": "proposals/prints/fase-2/06-modal-cadastro-leitura-projeto-mobile.png",
+          "rawPath": "proposals/prints/fase-2/_raw/06-modal-cadastro-leitura-projeto.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Projeto ativo que será vinculado ao cadastro"
+            },
+            {
+              "n": 2,
+              "type": "ajustado",
+              "text": "Confirmação no visor: spool lido e componentes"
+            }
+          ]
+        },
+        {
+          "id": "07-validar-leitor-sucesso-projeto",
+          "title": "Validar QRCode – leitor",
+          "path": "proposals/prints/fase-2/07-validar-leitor-sucesso-projeto.png",
+          "mobilePath": "proposals/prints/fase-2/07-validar-leitor-sucesso-projeto-mobile.png",
+          "rawPath": "proposals/prints/fase-2/_raw/07-validar-leitor-sucesso-projeto.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "QRCode válido com o projeto do spool no visor"
+            }
+          ]
+        }
+      ],
+      "inventory": {
+        "new": [
+          "components/project-tag.js (badge reutilizado em cards, cadastro, modal QRCode e validação)",
+          "Guard de rotas PROJECT_ROUTES (sem projeto → seleção)",
+          "Faixa \"Projeto ativo\" na modal QRCode + lookup do projeto do spool no Validar QRCode",
+          "Gravação do cadastro com projeto + bloqueio de duplicidade"
+        ],
+        "reused": [
+          "spool-card",
+          "process-stage-view (filtro/busca)",
+          "cards da modal QRCode",
+          "toast",
+          "getActiveProject / getProjectRef (Fase 7)"
+        ],
+        "adjusted": [
+          "spools-mock (projetoId, getSpoolsByProject, addSpool)",
+          "modal-qrcode (payload com projeto)",
+          "process-stage-view (filtro por projeto + empty state)",
+          "CSS (components/modals/views)"
+        ],
+        "outOfScope": [
+          "Contadores do menu por projeto",
+          "Projeto nos cards de transferência"
+        ],
+        "source": "Inventário real do MVP reportado pelo frontend (2026-11-25)"
+      },
+      "deliveryNote": "Módulo em desenvolvimento (contratado na PROP-2026-011). Ajustes e deploy cobertos na Fase 12 – Testes, ajustes e deploy para produção (entrega final)."
+    },
+    {
+      "id": "vincular-etapas-projeto",
+      "phase": 9,
+      "status": "in_development",
+      "statusLabel": "Em desenvolvimento",
+      "title": "Vincular Etapas ao Projeto (Em desenvolvimento)",
+      "label": "Fase 9 – Vincular Etapas (Caldeiraria, Revestimento, Pintura) ao Projeto (Em desenvolvimento)",
+      "note": "Em desenvolvimento — módulo já contratado na PROP-2026-011; não compõe o investimento desta proposta (0 h / R$ 0,00).",
+      "businessGoal": "Garantir que as movimentações de Caldeiraria, Revestimento e Pintura ocorram somente para spools do projeto ativo, com contadores por projeto e bloqueio de spools de outro projeto.",
+      "steps": [
+        "Com o projeto ativo (Fase 7), o usuário abre uma etapa (Caldeiraria, Revestimento ou Pintura).",
+        "O topo da etapa exibe a faixa \"Projeto ativo\" e os contadores passam a considerar apenas o projeto.",
+        "Na leitura de QRCode da etapa, a modal mostra o projeto ativo no topo.",
+        "Se o spool lido pertencer a outro projeto, a ação é bloqueada: aviso com o projeto do spool, toast e botão desabilitado.",
+        "Ao avançar o status, a movimentação é enviada ao Protheus com o código do projeto (sem gravação em banco local).",
+        "Sem projeto ativo, a etapa redireciona para a seleção de projetos."
+      ],
+      "visuals": [
+        {
+          "type": "screenshot",
+          "caption": "Etapa com projeto ativo e contadores",
+          "annotation": "Destacar faixa Projeto ativo e contadores por projeto",
+          "src": "proposals/prints/fase-3/01-caldeiraria-projeto.png"
+        },
+        {
+          "type": "screenshot",
+          "caption": "Modal QRCode da etapa – spool de outro projeto",
+          "annotation": "Destacar aviso com o projeto do spool e ação desabilitada",
+          "src": "proposals/prints/fase-3/05-spool-outro-projeto-bloqueado.png"
+        },
+        {
+          "type": "diagram",
+          "caption": "Etapa → Protheus com projeto na movimentação",
+          "annotation": "Destacar validação spool×projeto e envio do projeto",
+          "src": "assets/diagrams/fase9-etapa-protheus-projeto.svg"
+        }
+      ],
+      "correlationScenario": "A+B",
+      "correlationNote": "Módulo em desenvolvimento (contratado na PROP-2026-011). A (reaproveitamento das Fases 7–8): ProjectTag, helpers de projeto, tag nos cards, getSpoolsByProject, projeto do spool retornado pelo Protheus, ProcessesAccordion, toasts. B (alteração): process-stage-view, modal-qrcode (modo etapa) e models das 3 etapas.",
+      "dependsOn": [
+        "selecao-projetos",
+        "vincular-cadastro-projeto"
+      ],
+      "disciplines": [
+        {
+          "discipline": "backend",
+          "label": "Backend (NodeJS)",
+          "reused": [
+            "Sessão/token Protheus e padrão next-connect (pages/api/v1/boilermaking|coating|painting)",
+            "Provider infra/provider/api-protheus e adapters de resposta",
+            "Projeto do spool retornado pelo Protheus (Fase 8) e filtro por projectCode (Fase 7)"
+          ],
+          "new": [
+            "Validação spool×projeto ativo nas rotas de etapa: spool de outro projeto é rejeitado (409) com o projeto dele na resposta"
+          ],
+          "adjusted": [
+            "models/boilermaking.js, coating.js, painting.js: movimentação envia o código do projeto ao Protheus",
+            "Contadores das etapas por projeto (consulta filtrada por projectCode)"
+          ],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        },
+        {
+          "discipline": "frontend",
+          "label": "Frontend (NextJS/React/Tailwind)",
+          "reused": [
+            "ProjectTag e tag de projeto nos cards (Fase 8)",
+            "getProjectRef/getActiveProject, getSpoolsByProject",
+            "ProcessesAccordion",
+            "Toasts"
+          ],
+          "new": [
+            "getCountersByProject (contadores por projeto)",
+            "Faixa \"Projeto ativo\" no topo de cada etapa",
+            "Bloqueio na leitura de QRCode da etapa para spool de outro projeto (aviso com o projeto dele + toast + ação desabilitada) + guard extra em ProcessStageView",
+            "updateSpoolStatus grava o projeto na movimentação"
+          ],
+          "adjusted": [
+            "process-stage-view (contadores + projeto na movimentação)",
+            "modal-qrcode (topo com projeto no modo etapa)",
+            "CSS modals/views"
+          ],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        },
+        {
+          "discipline": "designer",
+          "label": "Designer",
+          "reused": [
+            "Faixa e tag de projeto (Fases 7–8)",
+            "Cards e modal QRCode existentes"
+          ],
+          "new": [
+            "Estado de bloqueio \"spool de outro projeto\" na modal da etapa"
+          ],
+          "adjusted": [
+            "Topo das etapas com faixa de projeto e contadores"
+          ],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        },
+        {
+          "discipline": "database",
+          "label": "Database (PostgreSQL)",
+          "reused": [
+            "Tabelas de usuários/sessões"
+          ],
+          "new": [],
+          "adjusted": [],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        },
+        {
+          "discipline": "tests",
+          "label": "Testes (desenvolvimento)",
+          "reused": [
+            "Estrutura de testes e mocks Protheus existentes"
+          ],
+          "new": [
+            "Smoke test (teste básico de sanidade) das etapas com projeto"
+          ],
+          "adjusted": [],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        }
+      ],
+      "reuseRatio": 0.37,
+      "development": {
+        "baseHours": 0,
+        "reusedHours": 0,
+        "adjustmentHours": 0,
+        "hours": 0,
+        "price": 0
+      },
+      "breakdown": [
+        {
+          "area": "backend",
+          "label": "Backend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "em desenvolvimento",
+          "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+        },
+        {
+          "area": "frontend",
+          "label": "Frontend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "em desenvolvimento",
+          "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+        },
+        {
+          "area": "designer",
+          "label": "Designer",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "em desenvolvimento",
+          "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+        },
+        {
+          "area": "database",
+          "label": "Database",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "em desenvolvimento",
+          "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+        },
+        {
+          "area": "tests",
+          "label": "Testes",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "em desenvolvimento",
+          "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+        }
+      ],
+      "breakdownTotal": {
+        "fromScratch": 0,
+        "reused": 0,
+        "adjustments": 0,
+        "hours": 0,
+        "price": 0
+      },
+      "hours": 0,
+      "businessDays": 0,
+      "price": 0,
+      "outOfScopeNotice": {
+        "label": "FORA DO ESCOPO",
+        "text": "Testes automatizados (unitários, integração e E2E/regressão) e homologação ampliada não fazem parte desta fase. Entrega limitada a smoke test (teste básico de sanidade), limitado a 1 h."
+      },
+      "inventory": {
+        "new": [
+          "getCountersByProject (contadores por projeto)",
+          "Faixa \"Projeto ativo\" no topo de cada etapa",
+          "Bloqueio na leitura de QRCode da etapa para spool de outro projeto (aviso com o projeto dele + toast + ação desabilitada) + guard extra em ProcessStageView",
+          "updateSpoolStatus grava o projeto na movimentação"
+        ],
+        "reused": [
+          "ProjectTag e tag de projeto nos cards (Fase 8)",
+          "getProjectRef/getActiveProject, getSpoolsByProject",
+          "ProcessesAccordion",
+          "Toasts"
+        ],
+        "adjusted": [
+          "process-stage-view (contadores + projeto na movimentação)",
+          "modal-qrcode (topo com projeto no modo etapa)",
+          "CSS modals/views"
+        ],
+        "outOfScope": [
+          "Projeto nos cards de transferência"
+        ],
+        "source": "Inventário real do frontend (2026-11-25)"
+      },
+      "prints": [
+        {
+          "id": "01-caldeiraria-projeto",
+          "title": "Caldeiraria com projeto",
+          "path": "proposals/prints/fase-3/01-caldeiraria-projeto.png",
+          "mobilePath": "proposals/prints/fase-3/01-caldeiraria-projeto-mobile.png",
+          "rawPath": "proposals/prints/fase-3/_raw/01-caldeiraria-projeto.png",
+          "mobilePath2": "proposals/prints/fase-3/01-caldeiraria-projeto-mobile-2.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Faixa Projeto ativo no topo da etapa"
+            },
+            {
+              "n": 2,
+              "type": "ajustado",
+              "text": "Contadores por status só do projeto ativo"
+            },
+            {
+              "n": 3,
+              "type": "ajustado",
+              "text": "Lista de spools filtrada pelo projeto ativo"
+            }
+          ],
+          "note": "Mobile: marcas 1–2 em -mobile.png e marca 3 (lista) em -mobile-2.png."
+        },
+        {
+          "id": "02-revestimento-projeto",
+          "title": "Revestimento com projeto",
+          "path": "proposals/prints/fase-3/02-revestimento-projeto.png",
+          "mobilePath": "proposals/prints/fase-3/02-revestimento-projeto-mobile.png",
+          "rawPath": "proposals/prints/fase-3/_raw/02-revestimento-projeto.png",
+          "mobilePath2": "proposals/prints/fase-3/02-revestimento-projeto-mobile-2.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Faixa Projeto ativo no topo da etapa"
+            },
+            {
+              "n": 2,
+              "type": "ajustado",
+              "text": "Contadores por status só do projeto ativo"
+            },
+            {
+              "n": 3,
+              "type": "ajustado",
+              "text": "Lista de spools filtrada pelo projeto ativo"
+            }
+          ],
+          "note": "Mobile: marcas 1–2 em -mobile.png e marca 3 (lista) em -mobile-2.png."
+        },
+        {
+          "id": "03-pintura-projeto",
+          "title": "Pintura com projeto",
+          "path": "proposals/prints/fase-3/03-pintura-projeto.png",
+          "mobilePath": "proposals/prints/fase-3/03-pintura-projeto-mobile.png",
+          "rawPath": "proposals/prints/fase-3/_raw/03-pintura-projeto.png",
+          "mobilePath2": "proposals/prints/fase-3/03-pintura-projeto-mobile-2.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Faixa Projeto ativo no topo da etapa"
+            },
+            {
+              "n": 2,
+              "type": "ajustado",
+              "text": "Contadores por status só do projeto ativo"
+            },
+            {
+              "n": 3,
+              "type": "ajustado",
+              "text": "Lista de spools filtrada pelo projeto ativo"
+            }
+          ],
+          "note": "Mobile: marcas 1–2 em -mobile.png e marca 3 (lista) em -mobile-2.png."
+        },
+        {
+          "id": "04-modal-qrcode-etapa-projeto",
+          "title": "Modal QRCode da etapa",
+          "path": "proposals/prints/fase-3/04-modal-qrcode-etapa-projeto.png",
+          "mobilePath": "proposals/prints/fase-3/04-modal-qrcode-etapa-projeto-mobile.png",
+          "rawPath": "proposals/prints/fase-3/_raw/04-modal-qrcode-etapa-projeto.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "ajustado",
+              "text": "Modal da etapa mostra o projeto ativo no topo"
+            }
+          ]
+        },
+        {
+          "id": "05-spool-outro-projeto-bloqueado",
+          "title": "Spool de outro projeto bloqueado",
+          "path": "proposals/prints/fase-3/05-spool-outro-projeto-bloqueado.png",
+          "mobilePath": "proposals/prints/fase-3/05-spool-outro-projeto-bloqueado-mobile.png",
+          "rawPath": "proposals/prints/fase-3/_raw/05-spool-outro-projeto-bloqueado.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Aviso no visor: spool pertence a outro projeto"
+            },
+            {
+              "n": 2,
+              "type": "novo",
+              "text": "Movimentação bloqueada para spool de outro projeto"
+            }
+          ]
+        },
+        {
+          "id": "06-leitura-ok-etapa-projeto",
+          "title": "Leitura OK na etapa",
+          "path": "proposals/prints/fase-3/06-leitura-ok-etapa-projeto.png",
+          "mobilePath": "proposals/prints/fase-3/06-leitura-ok-etapa-projeto-mobile.png",
+          "rawPath": "proposals/prints/fase-3/_raw/06-leitura-ok-etapa-projeto.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "ajustado",
+              "text": "Confirmação de leitura no visor (spool do projeto ativo)"
+            }
+          ]
+        }
+      ],
+      "assumptions": [
+        "Módulo já contratado na PROP-2026-011 e em desenvolvimento; mantido como histórico com 0 h / R$ 0,00 nesta proposta."
+      ],
+      "deliveryNote": "Módulo em desenvolvimento (contratado na PROP-2026-011). Ajustes e deploy cobertos na Fase 12 – Testes, ajustes e deploy para produção (entrega final)."
+    },
+    {
+      "id": "vincular-transferencia-projeto",
+      "phase": 10,
+      "status": "in_development",
+      "statusLabel": "Em desenvolvimento",
+      "title": "Vincular Projeto ao Fluxo de Transferência (Em desenvolvimento)",
+      "label": "Fase 10 – Vincular Projeto ao Fluxo de Transferência (Em desenvolvimento)",
+      "note": "Em desenvolvimento — módulo já contratado na PROP-2026-011; não compõe o investimento desta proposta (0 h / R$ 0,00).",
+      "businessGoal": "Garantir que as transferências sejam registradas e acompanhadas por projeto, com listas e contadores do projeto ativo e bloqueio de itens de outro projeto.",
+      "steps": [
+        "Com o projeto ativo (Fase 7), o usuário abre Transferência.",
+        "As listas exibem a faixa \"Projeto ativo\" e os contadores Em Trânsito / Concluído / Total somente do projeto; sem itens, é exibido o empty state do projeto.",
+        "Na nova transferência, a faixa mostra o projeto ativo e os itens lidos por QRCode recebem o projeto.",
+        "Se o item lido for de outro projeto, a inclusão é bloqueada: alerta (spool/componente) com o projeto dele e toast.",
+        "Ao gravar, a transferência é enviada ao Protheus com o código do projeto e validada (sem gravação em banco local).",
+        "A conclusão (Em Trânsito → Concluído) e o detalhe da transferência seguem na API Protheus ADVPL do cliente."
+      ],
+      "visuals": [
+        {
+          "type": "screenshot",
+          "caption": "Lista de transferências do projeto com contadores",
+          "annotation": "Destacar faixa Projeto ativo e contadores por projeto",
+          "src": "proposals/prints/fase-4/01-transf-componente-projeto.png"
+        },
+        {
+          "type": "screenshot",
+          "caption": "Nova transferência – item de outro projeto",
+          "annotation": "Destacar alerta de bloqueio e faixa do projeto",
+          "src": "proposals/prints/fase-4/07-transf-componente-outro-projeto.png"
+        },
+        {
+          "type": "diagram",
+          "caption": "Transferência → Protheus com projeto",
+          "annotation": "Destacar envio e validação do projeto",
+          "src": "assets/diagrams/fase10-transferencia-protheus-projeto.svg"
+        }
+      ],
+      "correlationScenario": "A+B",
+      "correlationNote": "Módulo em desenvolvimento (contratado na PROP-2026-011). A (reaproveitamento das Fases 7–9): ProjectTag, helpers de projeto, guard PROJECT_ROUTES, visual/toast \"outro projeto\" (Fase 9) e payload com projeto (Fase 8). B (alteração): gravação e listas de transferência (models/transfer.js, process-transfer).",
+      "dependsOn": [
+        "selecao-projetos",
+        "vincular-cadastro-projeto",
+        "vincular-etapas-projeto"
+      ],
+      "disciplines": [
+        {
+          "discipline": "backend",
+          "label": "Backend (NodeJS)",
+          "reused": [
+            "Sessão/token Protheus e next-connect (pages/api/v1/transfer/[process], supplier/[process])",
+            "Provider/adapters Protheus",
+            "Validação item×projeto (padrão da Fase 9) e filtro por projectCode (Fase 7)"
+          ],
+          "new": [
+            "Contadores Em Trânsito/Concluído/Total por projeto",
+            "Validação: item de outro projeto rejeitado (409) na gravação"
+          ],
+          "adjusted": [
+            "models/transfer.js: gravação envia o código do projeto ao Protheus",
+            "models/transfer.js / supplier.js: listas filtradas por projeto"
+          ],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        },
+        {
+          "discipline": "frontend",
+          "label": "Frontend (NextJS/React/Tailwind)",
+          "reused": [
+            "ProjectTag",
+            "getActiveProject / getProjectRef",
+            "Guard PROJECT_ROUTES (já cobria transferências)",
+            "Visual/toast \"outro projeto\" (Fase 9)",
+            "Payload da modal com projeto (Fase 8)"
+          ],
+          "new": [
+            "Vínculo do projeto nas transferências",
+            "Filtro por projeto nas listas de transferência",
+            "Contadores Em Trânsito / Concluído / Total por projeto",
+            "Faixa \"Projeto ativo\" + contadores nas listas",
+            "Empty state por projeto",
+            "Faixa \"Projeto ativo\" na nova transferência",
+            "Alerta de item de outro projeto no QRCode de transferência (bloqueio, toast, demo)"
+          ],
+          "adjusted": [
+            "Gravação de transferência envia o projeto + valida",
+            "Itens lidos recebem o projeto",
+            "Limpeza do alerta",
+            "Texto spool/componente no alerta"
+          ],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        },
+        {
+          "discipline": "designer",
+          "label": "Designer",
+          "reused": [
+            "Faixa e tag de projeto (Fases 7–8)",
+            "Alerta \"outro projeto\" (Fase 9)"
+          ],
+          "new": [
+            "Contadores de transferência por projeto",
+            "Empty state por projeto"
+          ],
+          "adjusted": [
+            "Listas e nova transferência com faixa de projeto"
+          ],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        },
+        {
+          "discipline": "database",
+          "label": "Database (PostgreSQL)",
+          "reused": [
+            "Tabelas de usuários/sessões"
+          ],
+          "new": [],
+          "adjusted": [],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        },
+        {
+          "discipline": "tests",
+          "label": "Testes (desenvolvimento)",
+          "reused": [
+            "Estrutura de testes e mocks Protheus existentes"
+          ],
+          "new": [
+            "Smoke test (teste básico de sanidade) das transferências com projeto"
+          ],
+          "adjusted": [],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        }
+      ],
+      "reuseRatio": 0.38,
+      "development": {
+        "baseHours": 0,
+        "reusedHours": 0,
+        "adjustmentHours": 0,
+        "hours": 0,
+        "price": 0
+      },
+      "breakdown": [
+        {
+          "area": "backend",
+          "label": "Backend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "em desenvolvimento",
+          "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+        },
+        {
+          "area": "frontend",
+          "label": "Frontend",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "em desenvolvimento",
+          "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+        },
+        {
+          "area": "designer",
+          "label": "Designer",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "em desenvolvimento",
+          "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+        },
+        {
+          "area": "database",
+          "label": "Database",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "em desenvolvimento",
+          "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+        },
+        {
+          "area": "tests",
+          "label": "Testes",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "em desenvolvimento",
+          "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+        }
+      ],
+      "breakdownTotal": {
+        "fromScratch": 0,
+        "reused": 0,
+        "adjustments": 0,
+        "hours": 0,
+        "price": 0
+      },
+      "hours": 0,
+      "businessDays": 0,
+      "price": 0,
+      "outOfScopeNotice": {
+        "label": "FORA DO ESCOPO",
+        "text": "Testes automatizados (unitários, integração e E2E/regressão) e homologação ampliada não fazem parte desta fase. Entrega limitada a smoke test (teste básico de sanidade), limitado a 1 h."
+      },
+      "inventory": {
+        "new": [
+          "Vínculo do projeto nas transferências",
+          "Filtro por projeto nas listas de transferência",
+          "Contadores Em Trânsito / Concluído / Total por projeto",
+          "Faixa \"Projeto ativo\" + contadores nas listas",
+          "Empty state por projeto",
+          "Faixa \"Projeto ativo\" na nova transferência",
+          "Alerta de item de outro projeto no QRCode de transferência (bloqueio, toast, demo)"
+        ],
+        "reused": [
+          "ProjectTag",
+          "getActiveProject / getProjectRef",
+          "Guard PROJECT_ROUTES (já cobria transferências)",
+          "Visual/toast \"outro projeto\" (Fase 9)",
+          "Payload da modal com projeto (Fase 8)"
+        ],
+        "adjusted": [
+          "Gravação de transferência envia o projeto + valida",
+          "Itens lidos recebem o projeto",
+          "Limpeza do alerta",
+          "Texto spool/componente no alerta"
+        ],
+        "outOfScope": [
+          "Conclusão da transferência (Em Trânsito → Concluído) e detalhe da transferência — API externa Protheus ADVPL do cliente"
+        ],
+        "source": "Inventário real do frontend (2026-11-25)"
+      },
+      "prints": [
+        {
+          "id": "01-transf-componente-projeto",
+          "title": "Transferência de componentes",
+          "path": "proposals/prints/fase-4/01-transf-componente-projeto.png",
+          "mobilePath": "proposals/prints/fase-4/01-transf-componente-projeto-mobile.png",
+          "rawPath": "proposals/prints/fase-4/_raw/01-transf-componente-projeto.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Faixa Projeto ativo na lista de transferências"
+            },
+            {
+              "n": 2,
+              "type": "novo",
+              "text": "Contadores do projeto: Em Trânsito, Concluído, Total"
+            },
+            {
+              "n": 3,
+              "type": "novo",
+              "text": "Tag do projeto em cada transferência"
+            }
+          ]
+        },
+        {
+          "id": "02-transf-spool-projeto",
+          "title": "Transferência de spools",
+          "path": "proposals/prints/fase-4/02-transf-spool-projeto.png",
+          "mobilePath": "proposals/prints/fase-4/02-transf-spool-projeto-mobile.png",
+          "rawPath": "proposals/prints/fase-4/_raw/02-transf-spool-projeto.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Faixa Projeto ativo na lista de transferências"
+            },
+            {
+              "n": 2,
+              "type": "novo",
+              "text": "Contadores do projeto: Em Trânsito, Concluído, Total"
+            },
+            {
+              "n": 3,
+              "type": "novo",
+              "text": "Tag do projeto em cada transferência"
+            }
+          ]
+        },
+        {
+          "id": "03-transf-componente-sem-transferencias",
+          "title": "Projeto sem transferências",
+          "path": "proposals/prints/fase-4/03-transf-componente-sem-transferencias.png",
+          "mobilePath": "proposals/prints/fase-4/03-transf-componente-sem-transferencias-mobile.png",
+          "rawPath": "proposals/prints/fase-4/_raw/03-transf-componente-sem-transferencias.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Contadores zerados para o projeto ativo"
+            },
+            {
+              "n": 2,
+              "type": "ajustado",
+              "text": "Aviso: projeto ainda sem transferências"
+            }
+          ]
+        },
+        {
+          "id": "04-nova-transf-componente-projeto",
+          "title": "Nova transferência de componentes",
+          "path": "proposals/prints/fase-4/04-nova-transf-componente-projeto.png",
+          "mobilePath": "proposals/prints/fase-4/04-nova-transf-componente-projeto-mobile.png",
+          "rawPath": "proposals/prints/fase-4/_raw/04-nova-transf-componente-projeto.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Projeto ativo no topo da nova transferência"
+            }
+          ]
+        },
+        {
+          "id": "05-nova-transf-spool-projeto",
+          "title": "Nova transferência de spools",
+          "path": "proposals/prints/fase-4/05-nova-transf-spool-projeto.png",
+          "mobilePath": "proposals/prints/fase-4/05-nova-transf-spool-projeto-mobile.png",
+          "rawPath": "proposals/prints/fase-4/_raw/05-nova-transf-spool-projeto.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Projeto ativo no topo da nova transferência"
+            }
+          ]
+        },
+        {
+          "id": "06-modal-qrcode-transf-projeto",
+          "title": "Modal QRCode da transferência",
+          "path": "proposals/prints/fase-4/06-modal-qrcode-transf-projeto.png",
+          "mobilePath": "proposals/prints/fase-4/06-modal-qrcode-transf-projeto-mobile.png",
+          "rawPath": "proposals/prints/fase-4/_raw/06-modal-qrcode-transf-projeto.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "ajustado",
+              "text": "Modal de leitura mostra o projeto ativo"
+            },
+            {
+              "n": 2,
+              "type": "novo",
+              "text": "Botão DEMO simula item de outro projeto"
+            }
+          ]
+        },
+        {
+          "id": "07-transf-componente-outro-projeto",
+          "title": "Componente de outro projeto",
+          "path": "proposals/prints/fase-4/07-transf-componente-outro-projeto.png",
+          "mobilePath": "proposals/prints/fase-4/07-transf-componente-outro-projeto-mobile.png",
+          "rawPath": "proposals/prints/fase-4/_raw/07-transf-componente-outro-projeto.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Aviso no visor: item de outro projeto não adicionado"
+            }
+          ]
+        },
+        {
+          "id": "08-transf-spool-outro-projeto",
+          "title": "Spool de outro projeto",
+          "path": "proposals/prints/fase-4/08-transf-spool-outro-projeto.png",
+          "mobilePath": "proposals/prints/fase-4/08-transf-spool-outro-projeto-mobile.png",
+          "rawPath": "proposals/prints/fase-4/_raw/08-transf-spool-outro-projeto.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Aviso no visor: spool de outro projeto não adicionado"
+            }
+          ]
+        },
+        {
+          "id": "09-transf-componente-item-adicionado",
+          "title": "Componente adicionado",
+          "path": "proposals/prints/fase-4/09-transf-componente-item-adicionado.png",
+          "mobilePath": "proposals/prints/fase-4/09-transf-componente-item-adicionado-mobile.png",
+          "rawPath": "proposals/prints/fase-4/_raw/09-transf-componente-item-adicionado.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "ajustado",
+              "text": "Confirmação no visor: item do projeto adicionado"
+            }
+          ]
+        },
+        {
+          "id": "10-transf-spool-item-adicionado",
+          "title": "Spool adicionado",
+          "path": "proposals/prints/fase-4/10-transf-spool-item-adicionado.png",
+          "mobilePath": "proposals/prints/fase-4/10-transf-spool-item-adicionado-mobile.png",
+          "rawPath": "proposals/prints/fase-4/_raw/10-transf-spool-item-adicionado.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "ajustado",
+              "text": "Confirmação no visor: spool do projeto adicionado"
+            }
+          ]
+        }
+      ],
+      "assumptions": [
+        "Módulo já contratado na PROP-2026-011 e em desenvolvimento; mantido como histórico com 0 h / R$ 0,00 nesta proposta."
+      ],
+      "deliveryNote": "Módulo em desenvolvimento (contratado na PROP-2026-011). Ajustes e deploy cobertos na Fase 12 – Testes, ajustes e deploy para produção (entrega final)."
+    },
+    {
+      "id": "cadastro-select-processo-sem-componente",
+      "phase": 11,
+      "status": "new",
+      "statusLabel": "Nova",
+      "title": "Fase 11 – Cadastro com Select de Processo (CA/RV/PI), Sem Componente e Ícone nos Cards",
+      "label": "Fase 11 – Cadastro com Select de Processo (CA/RV/PI), Sem Componente e Ícone nos Cards",
+      "note": "Obs.: Altera e quebra a regra base definida no início do projeto de só permitir cadastro com dados completos e apenas para CA = Caldeiraria.",
+      "businessRuleChange": "Obs.: Altera e quebra a regra base definida no início do projeto de só permitir cadastro com dados completos e apenas para CA = Caldeiraria.",
+      "ruleBreakNotice": {
+        "label": "ATENÇÃO — QUEBRA DE REGRA BASE",
+        "text": "Obs.: Altera e quebra a regra base definida no início do projeto de só permitir cadastro com dados completos e apenas para CA = Caldeiraria."
+      },
+      "businessGoal": "Flexibilizar o cadastro de spools permitindo escolher o processo (CA = Caldeiraria, RV = Revestimento ou PI = Pintura), concluir o cadastro apenas com SPOOL (sem componentes obrigatórios) e sinalizar visualmente nos cards os spools cadastrados sem componentes e o processo de origem.",
+      "steps": [
+        "Na tela de Cadastro, logo abaixo do Projeto ativo, o operador seleciona o processo em um campo <select>: CA = Caldeiraria (padrão), RV = Revestimento ou PI = Pintura.",
+        "Ao abrir o Modal de Leitura QRCode no Cadastro, uma linha compacta confirma o processo selecionado abaixo da tag de projeto (ex.: Processo: RV = Revestimento).",
+        "O quadro COMPONENTES passa a exibir o badge OPCIONAL; ao ler apenas o QRCode do SPOOL (sem componentes), uma faixa informativa confirma a liberação e habilita imediatamente os botões Limpar e Gravar.",
+        "Ao gravar, o backend valida o processo (CA/RV/PI), aceita payload apenas com SPOOL (lista de componentes vazia) e envia os dados ao Protheus (sem gravação em banco local), exibindo toast diferenciando cadastro com ou sem componentes.",
+        "Nos cards de spool (SpoolCard), o topo exibe o badge de processo (CA/RV/PI) e, para spools cadastrados sem componentes, o ícone dedicado package-x com tooltip acessível \"Cadastrado sem componentes\", mantendo linha única responsiva em mobile (360×740) e desktop."
+      ],
+      "visuals": [
+        {
+          "type": "screenshot",
+          "caption": "Cadastro com Processo somente leitura (CA - Caldeiraria) e COMPONENTES OPCIONAL",
+          "annotation": "Destacar campo somente leitura estilizado Processo : CA - Caldeiraria, badge COMPONENTES OPCIONAL e faixa informativa de cadastro apenas com SPOOL (Gravar habilitado)",
+          "src": "proposals/prints/fase-5/01-cadastro-select-processo-sem-componente.png"
+        },
+        {
+          "type": "screenshot",
+          "caption": "Modal QRCode no Cadastro com select de Processo (CA/RV/PI) acima de SPOOL:",
+          "annotation": "Destacar campo <select> de Processo (CA - Caldeiraria, RV - Revestimento, PI - Pintura) dentro da modal acima de SPOOL:",
+          "src": "proposals/prints/fase-5/02-modal-qrcode-processo-cadastro.png"
+        },
+        {
+          "type": "screenshot",
+          "caption": "Cards de Spool na v2.0 com ícone Triângulo (alert-triangle) sem componentes",
+          "annotation": "Destacar ícone Triângulo (alert-triangle) na linha do Código abaixo do STATUS com tooltip title=\"Cadastro sem componentes\"",
+          "src": "proposals/prints/fase-5/03-cards-icone-sem-componentes.png"
+        },
+        {
+          "type": "screenshot",
+          "caption": "Cards de Spool na v1.0 comparando ícone verde (package-check) e âmbar (package-x)",
+          "annotation": "Destacar comparativo na v1.0 entre ícone verde (package-check, com componentes) e âmbar (package-x, sem componentes)",
+          "src": "proposals/prints/fase-5/04-cards-icone-v1-verde-ambar.png"
+        },
+        {
+          "type": "diagram",
+          "caption": "Fluxo geral da Fase 11 – Cadastro, Modal QRCode e Cards v1/v2",
+          "annotation": "Destacar seleção do processo (CA/RV/PI), ramificação opcional sem componentes e marcação visual nos cards v1/v2",
+          "src": "assets/diagrams/fase11-cadastro-processo.svg"
+        },
+        {
+          "type": "diagram",
+          "caption": "Arquitetura e fluxo de módulos v2.0 – CadastroView, ModalQrCodeComponent e SpoolCard v2.0",
+          "annotation": "Destacar comunicação entre CadastroView, ModalQrCodeComponent (onProcessoChange) e SpoolCard v2.0 com ícone Triângulo",
+          "src": "assets/diagrams/fase11-modulos-v2.svg"
+        }
+      ],
+      "correlationScenario": "A+B",
+      "correlationNote": "A (reaproveitamento das Fases 7–8): estrutura da tela de Cadastro, Modal QRCode, ProjectTag, SpoolCard, toasts, endpoint pages/api/v1/register e provider/adapters Protheus. B (alteração): quebra da regra base original de cadastro obrigatório com componentes e exclusivo para CA = Caldeiraria, impactando validação no backend (models/register.js), payload Protheus, tela de Cadastro e topo do SpoolCard.",
+      "dependsOn": [
+        "selecao-projetos",
+        "vincular-cadastro-projeto"
+      ],
+      "disciplines": [
+        {
+          "discipline": "backend",
+          "label": "Backend (NodeJS)",
+          "reused": [
+            "Sessão/token Protheus e padrão next-connect (pages/api/v1/register)",
+            "Provider infra/provider/api-protheus (handleSend/retry/timeout)",
+            "Validação de projeto ativo no cadastro (Fase 8)"
+          ],
+          "new": [
+            "Validação do processo selecionado (CA, RV, PI; default CA) no endpoint de cadastro",
+            "Regra permitindo cadastro apenas com SPOOL (lista de componentes opcional/vazia)",
+            "Indicador/flag de spool cadastrado sem componentes no retorno normalizado"
+          ],
+          "adjusted": [
+            "models/register.js: payload passa a enviar o código do processo (CA/RV/PI) e aceita componentes vazios",
+            "adapters/api-protheus/response: parse de spool inclui processo (CA/RV/PI) e indicador de ausência de componentes para os cards"
+          ],
+          "baseHours": 8,
+          "reusedHours": 2,
+          "adjustmentHours": 2,
+          "hours": 8,
+          "price": 720
+        },
+        {
+          "discipline": "frontend",
+          "label": "Frontend (NextJS/React/Tailwind)",
+          "reused": [
+            "Estrutura visual da tela de Cadastro (.card-cadastro, .cadastro-table-box, grade de botões)",
+            "ProjectTag e contexto de projeto ativo (Fases 7–8)",
+            "Modal de leitura de QRCode e sistema de toasts existentes",
+            "Componente SpoolCard (estrutura, badges de status, datas e histórico de sucata)"
+          ],
+          "new": [
+            "Campo <select> de processo (CA = Caldeiraria padrão, RV = Revestimento, PI = Pintura) com pill semântica de sigla no Cadastro",
+            "Linha de confirmação do processo selecionado no Modal QRCode de cadastro",
+            "Badge OPCIONAL no cabeçalho COMPONENTES e faixa informativa de cadastro apenas com SPOOL",
+            "Ícone dedicado package-x (com tooltip acessível \"Cadastrado sem componentes\") + badge de processo (CA/RV/PI) no SpoolCard"
+          ],
+          "adjusted": [
+            "cadastro-view / process-register: habilita Limpar e Gravar apenas com SPOOL (sem exigir componentes), envia processo selecionado e diferencia toast de sucesso com/sem componentes",
+            "spool-card: reorganiza .spool-item-top garantindo linha única responsiva em 360×740 e desktop"
+          ],
+          "baseHours": 13,
+          "reusedHours": 4,
+          "adjustmentHours": 2,
+          "hours": 11,
+          "price": 990
+        },
+        {
+          "discipline": "designer",
+          "label": "Designer (UI/UX)",
+          "reused": [
+            "Identidade visual industrial Alvenius (cores, tipografia, bordas retas do Cadastro)",
+            "Layout base do SpoolCard, ProjectTag e Modal QRCode"
+          ],
+          "new": [
+            "Especificação visual e tokens (docs/designer/cadastro_select_processo_sem_componente/tokens.json) do select de processo (CA/RV/PI), pills semânticas, badge OPCIONAL, aviso apenas SPOOL e ícone package-x com tooltip WCAG 2.1 AA",
+            "Wireframes desktop/mobile (360×740), protótipo interativo e diagrama de fluxo da Fase 11"
+          ],
+          "adjusted": [
+            "Orçamento horizontal do topo do SpoolCard (.spool-item-top) e linha de confirmação de processo no Modal QRCode"
+          ],
+          "baseHours": 5,
+          "reusedHours": 2,
+          "adjustmentHours": 1,
+          "hours": 4,
+          "price": 360
+        },
+        {
+          "discipline": "database",
+          "label": "Database (PostgreSQL)",
+          "reused": [
+            "Tabelas existentes de usuários/sessões"
+          ],
+          "new": [],
+          "adjusted": [
+            "Sem alteração: processo (CA/RV/PI) e cadastro sem componentes são gravados e consultados no Protheus via backend; nenhuma tabela ou migration nova."
+          ],
+          "baseHours": 0,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 0,
+          "price": 0
+        },
+        {
+          "discipline": "tests",
+          "label": "Testes (desenvolvimento)",
+          "reused": [
+            "Estrutura de testes e mocks Protheus existentes"
+          ],
+          "new": [
+            "Smoke test (teste básico de sanidade) do cadastro com select de processo (CA/RV/PI), cadastro apenas com SPOOL e renderização do ícone/badge nos cards"
+          ],
+          "adjusted": [],
+          "baseHours": 1,
+          "reusedHours": 0,
+          "adjustmentHours": 0,
+          "hours": 1,
+          "price": 90
+        }
+      ],
+      "reuseRatio": 0.3,
+      "development": {
+        "baseHours": 27,
+        "reusedHours": 8,
+        "adjustmentHours": 5,
+        "hours": 24,
+        "price": 2160
+      },
+      "breakdown": [
+        {
+          "area": "backend",
+          "label": "Backend",
+          "fromScratch": 8,
+          "reused": -2,
+          "adjustments": 2,
+          "hours": 8,
+          "price": 720,
+          "validation": "estimado pelo comercial"
+        },
+        {
+          "area": "frontend",
+          "label": "Frontend",
+          "fromScratch": 13,
+          "reused": -4,
+          "adjustments": 2,
+          "hours": 11,
+          "price": 990,
+          "validation": "estimado pelo comercial"
+        },
+        {
+          "area": "designer",
+          "label": "Designer",
+          "fromScratch": 5,
+          "reused": -2,
+          "adjustments": 1,
+          "hours": 4,
+          "price": 360,
+          "validation": "validado",
+          "note": "Especificação visual, tokens, wireframes, protótipo e diagrama entregues em docs/designer/cadastro_select_processo_sem_componente/."
+        },
+        {
+          "area": "database",
+          "label": "Database",
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0,
+          "validation": "estimado pelo comercial",
+          "note": "Sem persistência local: processo e cadastro sem componentes são tratados na API externa Protheus via backend."
+        },
+        {
+          "area": "tests",
+          "label": "Testes",
+          "fromScratch": 1,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 1,
+          "price": 90,
+          "validation": "estimado pelo comercial",
+          "note": "Limitado a 1 h por fase: somente smoke test (teste básico de sanidade)."
+        }
+      ],
+      "breakdownTotal": {
+        "fromScratch": 27,
+        "reused": -8,
+        "adjustments": 5,
+        "hours": 24,
+        "price": 2160
+      },
+      "hours": 24,
+      "businessDays": 3,
+      "price": 2160,
+      "outOfScopeNotice": {
+        "label": "FORA DO ESCOPO",
+        "text": "Testes automatizados (unitários, integração e E2E/regressão) e homologação ampliada não fazem parte desta fase. Entrega limitada a smoke test (teste básico de sanidade), limitado a 1 h."
+      },
+      "assumptions": [
+        "Obs.: Altera e quebra a regra base definida no início do projeto de só permitir cadastro com dados completos e apenas para CA = Caldeiraria.",
+        "O endpoint de cadastro no ERP Protheus (wsrastreio) deve aceitar o parâmetro de processo (CA, RV ou PI) e permitir o registro de SPOOL sem lista de componentes — adequação no Protheus é responsabilidade da Alvenius, fora do escopo.",
+        "Sem persistência em banco local: o processo e o vínculo sem componentes são gravados e consultados no Protheus via backend.",
+        "Diagramas publicados em assets/diagrams/fase11-cadastro-processo.svg (fluxo geral da Fase 11) e assets/diagrams/fase11-modulos-v2.svg (arquitetura e fluxo de módulos v2.0).",
+        "Prints anotados (desktop e mobile) dos módulos ajustados nesta fase (Cadastro, Modal QRCode e Cards v1.0/v2.0) publicados em proposals/prints/fase-5/."
+      ],
+      "prints": [
+        {
+          "id": "01-cadastro-select-processo-sem-componente",
+          "title": "Cadastro com Processo somente leitura (CA - Caldeiraria) e COMPONENTES OPCIONAL",
+          "path": "proposals/prints/fase-5/01-cadastro-select-processo-sem-componente.png",
+          "mobilePath": "proposals/prints/fase-5/01-cadastro-select-processo-sem-componente-mobile.png",
+          "rawPath": "proposals/prints/fase-5/_raw/01-cadastro-select-processo-sem-componente.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Campo somente leitura estilizado Processo : CA - Caldeiraria (reflete o processo escolhido no Modal QRCode)"
+            },
+            {
+              "n": 2,
+              "type": "novo",
+              "text": "Badge COMPONENTES OPCIONAL permitindo cadastro apenas com SPOOL"
+            },
+            {
+              "n": 3,
+              "type": "ajustado",
+              "text": "Faixa informativa de cadastro apenas com SPOOL e botão Gravar habilitado"
+            }
+          ]
+        },
+        {
+          "id": "02-modal-qrcode-processo-cadastro",
+          "title": "Modal QRCode no Cadastro com select de Processo (CA/RV/PI)",
+          "path": "proposals/prints/fase-5/02-modal-qrcode-processo-cadastro.png",
+          "mobilePath": "proposals/prints/fase-5/02-modal-qrcode-processo-cadastro-mobile.png",
+          "rawPath": "proposals/prints/fase-5/_raw/02-modal-qrcode-processo-cadastro.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Campo <select> de Processo (CA - Caldeiraria, RV - Revestimento, PI - Pintura) dentro da modal acima de SPOOL:"
+            }
+          ]
+        },
+        {
+          "id": "03-cards-icone-sem-componentes",
+          "title": "Cards na v2.0 com ícone Triângulo (alert-triangle) sem componentes",
+          "path": "proposals/prints/fase-5/03-cards-icone-sem-componentes.png",
+          "mobilePath": "proposals/prints/fase-5/03-cards-icone-sem-componentes-mobile.png",
+          "rawPath": "proposals/prints/fase-5/_raw/03-cards-icone-sem-componentes.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Ícone Triângulo (alert-triangle) na linha do Código abaixo do STATUS com tooltip title=\"Cadastro sem componentes\""
+            }
+          ]
+        },
+        {
+          "id": "04-cards-icone-v1-verde-ambar",
+          "title": "Cards na v1.0 comparando ícone verde (package-check) e âmbar (package-x)",
+          "path": "proposals/prints/fase-5/04-cards-icone-v1-verde-ambar.png",
+          "mobilePath": "proposals/prints/fase-5/04-cards-icone-v1-verde-ambar-mobile.png",
+          "rawPath": "proposals/prints/fase-5/_raw/04-cards-icone-v1-verde-ambar.png",
+          "legend": [
+            {
+              "n": 1,
+              "type": "novo",
+              "text": "Ícone verde (package-check) nos cards v1.0 indicando spool cadastrado com componentes"
+            },
+            {
+              "n": 2,
+              "type": "novo",
+              "text": "Ícone âmbar (package-x) nos cards v1.0 indicando spool cadastrado sem componentes"
+            }
+          ]
+        }
+      ],
+      "deliveryNote": "Ajustes e deploy desta funcionalidade são cobertos pela Fase 12 – Testes, ajustes e deploy para produção (entrega final), já contratada na PROP-2026-011 sem custo adicional. Testes na fase limitados a smoke test (1 h); demais testes estão FORA DO ESCOPO."
+    }
+  ],
+  "investment": {
+    "phases": [
+      {
+        "phase": 0,
+        "name": "Descoberta, alinhamento e design das telas (já existente)",
+        "hours": 0,
+        "businessDays": 0,
+        "price": 0,
+        "note": "Funcionalidade já implementada e em operação no sistema atual; não compõe o investimento desta proposta.",
+        "breakdown": [
+          {
+            "area": "backend",
+            "label": "Backend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "frontend",
+            "label": "Frontend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "designer",
+            "label": "Designer",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "database",
+            "label": "Database",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "tests",
+            "label": "Testes",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          }
+        ],
+        "breakdownTotal": {
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0
+        }
+      },
+      {
+        "phase": 1,
+        "name": "Rastreio por QR Code (já existente)",
+        "hours": 0,
+        "businessDays": 0,
+        "price": 0,
+        "note": "Funcionalidade já implementada e em operação no sistema atual; não compõe o investimento desta proposta.",
+        "breakdown": [
+          {
+            "area": "backend",
+            "label": "Backend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "frontend",
+            "label": "Frontend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "designer",
+            "label": "Designer",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "database",
+            "label": "Database",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "tests",
+            "label": "Testes",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          }
+        ],
+        "breakdownTotal": {
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0
+        }
+      },
+      {
+        "phase": 2,
+        "name": "Gestão de Spools e Projetos (já existente)",
+        "hours": 0,
+        "businessDays": 0,
+        "price": 0,
+        "note": "Funcionalidade já implementada e em operação no sistema atual; não compõe o investimento desta proposta.",
+        "breakdown": [
+          {
+            "area": "backend",
+            "label": "Backend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "frontend",
+            "label": "Frontend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "designer",
+            "label": "Designer",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "database",
+            "label": "Database",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "tests",
+            "label": "Testes",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          }
+        ],
+        "breakdownTotal": {
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0
+        }
+      },
+      {
+        "phase": 3,
+        "name": "Controle de Sucata e Retrabalho (já existente)",
+        "hours": 0,
+        "businessDays": 0,
+        "price": 0,
+        "note": "Funcionalidade já implementada e em operação no sistema atual; não compõe o investimento desta proposta.",
+        "breakdown": [
+          {
+            "area": "backend",
+            "label": "Backend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "frontend",
+            "label": "Frontend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "designer",
+            "label": "Designer",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "database",
+            "label": "Database",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "tests",
+            "label": "Testes",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          }
+        ],
+        "breakdownTotal": {
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0
+        }
+      },
+      {
+        "phase": 4,
+        "name": "Painel Gerencial (já existente)",
+        "hours": 0,
+        "businessDays": 0,
+        "price": 0,
+        "note": "Funcionalidade já implementada e em operação no sistema atual; não compõe o investimento desta proposta.",
+        "breakdown": [
+          {
+            "area": "backend",
+            "label": "Backend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "frontend",
+            "label": "Frontend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "designer",
+            "label": "Designer",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "database",
+            "label": "Database",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "tests",
+            "label": "Testes",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          }
+        ],
+        "breakdownTotal": {
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0
+        }
+      },
+      {
+        "phase": 5,
+        "name": "Integração com ERP (já existente)",
+        "hours": 0,
+        "businessDays": 0,
+        "price": 0,
+        "note": "Funcionalidade já implementada e em operação no sistema atual; não compõe o investimento desta proposta.",
+        "breakdown": [
+          {
+            "area": "backend",
+            "label": "Backend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "frontend",
+            "label": "Frontend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "designer",
+            "label": "Designer",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "database",
+            "label": "Database",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "tests",
+            "label": "Testes",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          }
+        ],
+        "breakdownTotal": {
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0
+        }
+      },
+      {
+        "phase": 6,
+        "name": "Homologação, treinamento e entrada em produção (já existente)",
+        "hours": 0,
+        "businessDays": 0,
+        "price": 0,
+        "note": "Funcionalidade já implementada e em operação no sistema atual; não compõe o investimento desta proposta.",
+        "breakdown": [
+          {
+            "area": "backend",
+            "label": "Backend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "frontend",
+            "label": "Frontend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "designer",
+            "label": "Designer",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "database",
+            "label": "Database",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          },
+          {
+            "area": "tests",
+            "label": "Testes",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "já existente",
+            "note": "Já existente — implementado e em operação; não compõe o investimento."
+          }
+        ],
+        "breakdownTotal": {
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0
+        }
+      },
+      {
+        "phase": 7,
+        "name": "Fase 7 – Seleção de Projetos (pós-login) (Em desenvolvimento)",
+        "featureId": "selecao-projetos",
+        "status": "in_development",
+        "statusLabel": "Em desenvolvimento",
+        "hours": 0,
+        "businessDays": 0,
+        "price": 0,
+        "note": "Em desenvolvimento — já contratada na PROP-2026-011; valor R$ 0,00 nesta proposta.",
+        "outOfScopeNotice": {
+          "label": "FORA DO ESCOPO",
+          "text": "Testes automatizados (unitários, integração e E2E/regressão) e homologação ampliada não fazem parte desta fase. Entrega limitada a smoke test (teste básico de sanidade), limitado a 1 h."
+        },
+        "breakdown": [
+          {
+            "area": "backend",
+            "label": "Backend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+          },
+          {
+            "area": "frontend",
+            "label": "Frontend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+          },
+          {
+            "area": "designer",
+            "label": "Designer",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+          },
+          {
+            "area": "database",
+            "label": "Database",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+          },
+          {
+            "area": "tests",
+            "label": "Testes",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+          }
+        ],
+        "breakdownTotal": {
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0
+        }
+      },
+      {
+        "phase": 8,
+        "name": "Fase 8 – Vincular Cadastro ao Projeto (Em desenvolvimento)",
+        "featureId": "vincular-cadastro-projeto",
+        "status": "in_development",
+        "statusLabel": "Em desenvolvimento",
+        "hours": 0,
+        "businessDays": 0,
+        "price": 0,
+        "note": "Em desenvolvimento — já contratada na PROP-2026-011; valor R$ 0,00 nesta proposta.",
+        "outOfScopeNotice": {
+          "label": "FORA DO ESCOPO",
+          "text": "Testes automatizados (unitários, integração e E2E/regressão) e homologação ampliada não fazem parte desta fase. Entrega limitada a smoke test (teste básico de sanidade), limitado a 1 h."
+        },
+        "breakdown": [
+          {
+            "area": "backend",
+            "label": "Backend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+          },
+          {
+            "area": "frontend",
+            "label": "Frontend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+          },
+          {
+            "area": "designer",
+            "label": "Designer",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+          },
+          {
+            "area": "database",
+            "label": "Database",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+          },
+          {
+            "area": "tests",
+            "label": "Testes",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+          }
+        ],
+        "breakdownTotal": {
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0
+        }
+      },
+      {
+        "phase": 9,
+        "name": "Fase 9 – Vincular Etapas ao Projeto (Em desenvolvimento)",
+        "featureId": "vincular-etapas-projeto",
+        "status": "in_development",
+        "statusLabel": "Em desenvolvimento",
+        "hours": 0,
+        "businessDays": 0,
+        "price": 0,
+        "note": "Em desenvolvimento — já contratada na PROP-2026-011; valor R$ 0,00 nesta proposta.",
+        "outOfScopeNotice": {
+          "label": "FORA DO ESCOPO",
+          "text": "Testes automatizados (unitários, integração e E2E/regressão) e homologação ampliada não fazem parte desta fase. Entrega limitada a smoke test (teste básico de sanidade), limitado a 1 h."
+        },
+        "breakdown": [
+          {
+            "area": "backend",
+            "label": "Backend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+          },
+          {
+            "area": "frontend",
+            "label": "Frontend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+          },
+          {
+            "area": "designer",
+            "label": "Designer",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+          },
+          {
+            "area": "database",
+            "label": "Database",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+          },
+          {
+            "area": "tests",
+            "label": "Testes",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+          }
+        ],
+        "breakdownTotal": {
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0
+        }
+      },
+      {
+        "phase": 10,
+        "name": "Fase 10 – Vincular Projeto ao Fluxo de Transferência (Em desenvolvimento)",
+        "featureId": "vincular-transferencia-projeto",
+        "status": "in_development",
+        "statusLabel": "Em desenvolvimento",
+        "hours": 0,
+        "businessDays": 0,
+        "price": 0,
+        "note": "Em desenvolvimento — já contratada na PROP-2026-011; valor R$ 0,00 nesta proposta.",
+        "outOfScopeNotice": {
+          "label": "FORA DO ESCOPO",
+          "text": "Testes automatizados (unitários, integração e E2E/regressão) e homologação ampliada não fazem parte desta fase. Entrega limitada a smoke test (teste básico de sanidade), limitado a 1 h."
+        },
+        "breakdown": [
+          {
+            "area": "backend",
+            "label": "Backend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+          },
+          {
+            "area": "frontend",
+            "label": "Frontend",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+          },
+          {
+            "area": "designer",
+            "label": "Designer",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+          },
+          {
+            "area": "database",
+            "label": "Database",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+          },
+          {
+            "area": "tests",
+            "label": "Testes",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Em desenvolvimento (PROP-2026-011) — 0 h / R$ 0,00 nesta proposta."
+          }
+        ],
+        "breakdownTotal": {
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0
+        }
+      },
+      {
+        "phase": 11,
+        "name": "Fase 11 – Cadastro com Select de Processo (CA/RV/PI), Sem Componente e Ícone nos Cards",
+        "featureId": "cadastro-select-processo-sem-componente",
+        "status": "new",
+        "statusLabel": "Nova",
+        "hours": 24,
+        "businessDays": 3,
+        "price": 2160,
+        "note": "Obs.: Altera e quebra a regra base definida no início do projeto de só permitir cadastro com dados completos e apenas para CA = Caldeiraria.",
+        "ruleBreakNotice": {
+          "label": "ATENÇÃO — QUEBRA DE REGRA BASE",
+          "text": "Obs.: Altera e quebra a regra base definida no início do projeto de só permitir cadastro com dados completos e apenas para CA = Caldeiraria."
+        },
+        "outOfScopeNotice": {
+          "label": "FORA DO ESCOPO",
+          "text": "Testes automatizados (unitários, integração e E2E/regressão) e homologação ampliada não fazem parte desta fase. Entrega limitada a smoke test (teste básico de sanidade), limitado a 1 h."
+        },
+        "breakdown": [
+          {
+            "area": "backend",
+            "label": "Backend",
+            "fromScratch": 8,
+            "reused": -2,
+            "adjustments": 2,
+            "hours": 8,
+            "price": 720,
+            "validation": "estimado pelo comercial"
+          },
+          {
+            "area": "frontend",
+            "label": "Frontend",
+            "fromScratch": 13,
+            "reused": -4,
+            "adjustments": 2,
+            "hours": 11,
+            "price": 990,
+            "validation": "estimado pelo comercial"
+          },
+          {
+            "area": "designer",
+            "label": "Designer",
+            "fromScratch": 5,
+            "reused": -2,
+            "adjustments": 1,
+            "hours": 4,
+            "price": 360,
+            "validation": "validado"
+          },
+          {
+            "area": "database",
+            "label": "Database",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "estimado pelo comercial",
+            "note": "Sem persistência local: processo e cadastro sem componentes tratados no Protheus via backend."
+          },
+          {
+            "area": "tests",
+            "label": "Testes",
+            "fromScratch": 1,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 1,
+            "price": 90,
+            "validation": "estimado pelo comercial",
+            "note": "Limitado a 1 h por fase: somente smoke test (teste básico de sanidade)."
+          }
+        ],
+        "breakdownTotal": {
+          "fromScratch": 27,
+          "reused": -8,
+          "adjustments": 5,
+          "hours": 24,
+          "price": 2160
+        }
+      },
+      {
+        "phase": 12,
+        "name": "Fase 12 – Testes, ajustes e deploy para produção (entrega final)",
+        "featureId": null,
+        "status": "in_development",
+        "statusLabel": "Em desenvolvimento",
+        "hours": 0,
+        "businessDays": 0,
+        "price": 0,
+        "note": "Já contratada na PROP-2026-011 (5 h / R$ 450,00) e mantida com valor R$ 0,00 nesta proposta, cobrindo também a entrada em produção da Fase 11. Testes limitados a 1 h (smoke test – teste básico de sanidade).",
+        "outOfScopeNotice": {
+          "label": "FORA DO ESCOPO",
+          "text": "Por decisão do cliente, a suíte de testes automatizados (unitários, integração e E2E/regressão) e a homologação/QA ampliada foram removidas do escopo, sendo entregue apenas smoke test (teste básico de sanidade) para verificação do funcionamento da aplicação, limitado a 1 h. Cobertura de testes e homologação ampliada ficam sob responsabilidade do cliente ou poderão ser contratadas como item adicional, mediante estimativa e aprovação prévia."
+        },
+        "breakdown": [
+          {
+            "area": "tests",
+            "label": "Testes (smoke test – limitado a 1 h)",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Já contratado na PROP-2026-011 (1 h / R$ 90,00) — sem custo adicional nesta proposta."
+          },
+          {
+            "area": "adjustments",
+            "label": "Ajustes (pós-homologação)",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Já contratado na PROP-2026-011 (2 h / R$ 180,00) — sem custo adicional nesta proposta."
+          },
+          {
+            "area": "deploy",
+            "label": "Deploy para produção",
+            "fromScratch": 0,
+            "reused": 0,
+            "adjustments": 0,
+            "hours": 0,
+            "price": 0,
+            "validation": "em desenvolvimento",
+            "note": "Já contratado na PROP-2026-011 (2 h / R$ 180,00) — deploy único de backend e frontend sem custo adicional nesta proposta."
+          }
+        ],
+        "breakdownTotal": {
+          "fromScratch": 0,
+          "reused": 0,
+          "adjustments": 0,
+          "hours": 0,
+          "price": 0
+        }
+      }
+    ],
+    "totals": {
+      "hours": 24,
+      "businessDays": 3,
+      "approxWeeks": 1,
+      "price": 2160
+    },
+    "sprints": [
+      {
+        "sprint": 1,
+        "phases": [
+          0,
+          1
+        ],
+        "businessDays": 0
+      },
+      {
+        "sprint": 2,
+        "phases": [
+          2
+        ],
+        "businessDays": 0
+      },
+      {
+        "sprint": 3,
+        "phases": [
+          3,
+          4
+        ],
+        "businessDays": 0
+      },
+      {
+        "sprint": 4,
+        "phases": [
+          5,
+          6
+        ],
+        "businessDays": 0
+      },
+      {
+        "sprint": 5,
+        "phases": [
+          7
+        ],
+        "businessDays": 0,
+        "note": "Em desenvolvimento (contratada na PROP-2026-011)."
+      },
+      {
+        "sprint": 6,
+        "phases": [
+          8
+        ],
+        "businessDays": 0,
+        "note": "Em desenvolvimento (contratada na PROP-2026-011)."
+      },
+      {
+        "sprint": 7,
+        "phases": [
+          9
+        ],
+        "businessDays": 0,
+        "note": "Em desenvolvimento (contratada na PROP-2026-011)."
+      },
+      {
+        "sprint": 8,
+        "phases": [
+          10
+        ],
+        "businessDays": 0,
+        "note": "Em desenvolvimento (contratada na PROP-2026-011)."
+      },
+      {
+        "sprint": 9,
+        "phases": [
+          11
+        ],
+        "businessDays": 3,
+        "startDate": "2026-12-18",
+        "endDate": "2026-12-22",
+        "note": "Sprint dedicada à Fase 11 (Cadastro com Select de Processo CA/RV/PI, sem componente e ícone nos cards), concluída antes do recesso de 25/12."
+      },
+      {
+        "sprint": 10,
+        "phases": [
+          12
+        ],
+        "businessDays": 0,
+        "note": "Entrega final (smoke test, ajustes e deploy em produção) já contratada na PROP-2026-011, sem custo adicional nesta proposta."
+      }
+    ],
+    "payment": [
+      {
+        "milestone": "Aprovação da proposta",
+        "percent": 0,
+        "amount": 0,
+        "scope": "existing",
+        "status": "superseded",
+        "note": "Marco da proposta original (projeto do zero); substituído pelos marcos de novas funcionalidades. Aguardando decisão do cliente para remoção."
+      },
+      {
+        "milestone": "Entrega da Sprint 2",
+        "percent": 0,
+        "amount": 0,
+        "scope": "existing",
+        "status": "superseded",
+        "note": "Marco da proposta original (projeto do zero); substituído pelos marcos de novas funcionalidades. Aguardando decisão do cliente para remoção."
+      },
+      {
+        "milestone": "Homologação final",
+        "percent": 0,
+        "amount": 0,
+        "scope": "existing",
+        "status": "superseded",
+        "note": "Marco da proposta original (projeto do zero); substituído pelos marcos de novas funcionalidades. Aguardando decisão do cliente para remoção."
+      },
+      {
+        "milestone": "Parcela única – pagamento integral na entrega/faturamento (15/01/2027)",
+        "percent": 100,
+        "amount": 2160,
+        "scope": "new-features",
+        "dueInDays": 28,
+        "dueDate": "2027-01-15",
+        "note": "Pagamento único (100%) no valor de R$ 2.160,00 com vencimento em 15/01/2027."
+      }
+    ],
+    "testsAdjustDeploy": {
+      "tests": {
+        "hours": 0,
+        "price": 0
+      },
+      "adjustments": {
+        "hours": 0,
+        "price": 0
+      },
+      "deploy": {
+        "hours": 0,
+        "price": 0
+      },
+      "total": {
+        "hours": 0,
+        "price": 0
+      },
+      "phase": 12,
+      "chargedOnce": true,
+      "note": "Já contratado na PROP-2026-011 (Fase 12 – entrega final, sem custo adicional nesta proposta: 0 h / R$ 0,00). Testes limitados a 1 h (smoke test).",
+      "outOfScopeNotice": {
+        "label": "FORA DO ESCOPO",
+        "text": "Por decisão do cliente, a suíte de testes automatizados (unitários, integração e E2E/regressão) e a homologação/QA ampliada foram removidas do escopo, sendo entregue apenas smoke test (teste básico de sanidade) para verificação do funcionamento da aplicação, limitado a 1 h. Cobertura de testes e homologação ampliada ficam sob responsabilidade do cliente ou poderão ser contratadas como item adicional, mediante estimativa e aprovação prévia."
+      }
+    }
+  },
+  "postDelivery": {
+    "homologation": {
+      "responseBusinessDays": 5,
+      "rule": "Entregas aprovadas por escrito passam a compor o escopo homologado."
+    },
+    "warranty": {
+      "days": 90,
+      "coverage": "Correção de desvios do escopo homologado sem custo adicional.",
+      "support": "E-mail e WhatsApp em horário comercial; resposta em até 1 dia útil."
+    },
+    "newRequests": {
+      "hourlyRate": 90,
+      "rule": "Alterações ou funcionalidades fora do escopo homologado são orçadas à parte, com estimativa de horas e prazo, e só iniciam após aprovação prévia."
+    }
+  },
+  "assumptions": [
+    "Projeto já existente e funcional (Fases 0–6) e fases da PROP-2026-011 em desenvolvimento (Fases 7–10 e Fase 12); somente a nova Fase 11 é precificada nesta proposta.",
+    "Dados de negócio vêm de APIs externas tratadas no backend; persistência em banco restrita ao extremamente necessário.",
+    "Responsável da Alvenius disponível para dúvidas e homologação.",
+    "Dados e acessos fornecidos para a integração.",
+    "Internet e dispositivos (celular/tablet) disponíveis no chão de fábrica.",
+    "Adequação do endpoint de cadastro no ERP Protheus (aceitar processo CA/RV/PI e cadastro apenas com SPOOL sem componentes) é responsabilidade da Alvenius e deve estar disponível antes do desenvolvimento.",
+    "Obs.: A Fase 11 altera e quebra a regra base definida no início do projeto de só permitir cadastro com dados completos e apenas para CA = Caldeiraria."
+  ],
+  "outOfScopeNotice": {
+    "label": "FORA DO ESCOPO",
+    "text": "Por decisão do cliente, a suíte de testes automatizados (unitários, integração e E2E/regressão) e a homologação/QA ampliada foram removidas do escopo, sendo entregue apenas smoke test (teste básico de sanidade) para verificação do funcionamento da aplicação, limitado a 1 h por fase. Cobertura de testes e homologação ampliada ficam sob responsabilidade do cliente ou poderão ser contratadas como item adicional, mediante estimativa e aprovação prévia."
+  },
+  "outOfScope": [
+    "Compra de hardware (impressoras de etiqueta, leitores, tablets)",
+    "Hospedagem em nuvem (orçada separadamente)",
+    "Customizações não listadas",
+    "Testes automatizados (unitários, integração e E2E/regressão) e homologação/QA ampliada — apenas smoke test (1 h por fase) incluso.",
+    "Treinamento além do previsto",
+    "Desenvolvimento/ajuste no ERP Protheus (processo CA/RV/PI e cadastro sem componentes) — responsabilidade do cliente."
+  ]
+}
