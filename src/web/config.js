@@ -30,13 +30,17 @@ export const STATIC_ACCESS = {
     '9c24553f1e984cdc9b284a586f96a7740c2f339bed93817298d2128e81724c14'
   ],
   idHash: 'f910e3a84453a9b266d63436cfb688cde3c2f23c28baa1e858e44cc3665787d7',
+  idHashes: [
+    'f910e3a84453a9b266d63436cfb688cde3c2f23c28baa1e858e44cc3665787d7',
+    'ba1d893f5ce48c8b38cc3d1c58343176f220d43a0e22b3076300a9a32d4076e4'
+  ],
   ttlSeconds: 28800,
   rateLimitMax: 5,
   rateLimitWindowSeconds: 600
 };
 
 /** Versão da home/proposta (fonte única, mantida manualmente). Independente do "version" do package.json (que é do app demo); não sincronizar. */
-export const APP_VERSION = '0.5.0';
+export const APP_VERSION = '0.7.0';
 
 /**
  * Máscara do identificador da proposta (apenas conveniência de UI; o backend valida).

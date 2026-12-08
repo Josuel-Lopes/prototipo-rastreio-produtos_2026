@@ -302,9 +302,36 @@ export class ProcessStageView {
   bindCardClicks() {
     if (!this.container) return;
 
+    const componentBadges = this.container.querySelectorAll('.spool-badge-no-components, .spool-badge-with-components');
+    componentBadges.forEach(badge => {
+      badge.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const wasOpen = badge.classList.contains('is-tooltip-open');
+        componentBadges.forEach(b => b.classList.remove('is-tooltip-open'));
+        if (!wasOpen) badge.classList.add('is-tooltip-open');
+      });
+
+      badge.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          badge.classList.toggle('is-tooltip-open');
+        } else if (e.key === 'Escape') {
+          badge.classList.remove('is-tooltip-open');
+        }
+      });
+
+      badge.addEventListener('blur', () => {
+        badge.classList.remove('is-tooltip-open');
+      });
+    });
+
     const cards = this.container.querySelectorAll('.spool-item-card');
     cards.forEach(card => {
-      const handleCardAction = () => {
+      const handleCardAction = (e) => {
+        if (e && e.target && e.target.closest('.spool-badge-no-components, .spool-badge-with-components')) {
+          return;
+        }
         const code = card.getAttribute('data-spool-code');
         const status = card.getAttribute('data-spool-status');
 
@@ -320,9 +347,12 @@ export class ProcessStageView {
       card.addEventListener('click', handleCardAction);
 
       card.addEventListener('keydown', (e) => {
+        if (e.target && e.target.closest('.spool-badge-no-components, .spool-badge-with-components')) {
+          return;
+        }
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          handleCardAction();
+          handleCardAction(e);
         }
       });
     });

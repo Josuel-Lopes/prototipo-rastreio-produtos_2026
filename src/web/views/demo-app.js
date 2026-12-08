@@ -26,7 +26,7 @@ import { NovaTransferenciaView } from './nova-transferencia-view.js';
 
 import { getCurrentUser, setCurrentUser, logoutUser, getSpoolByCode } from '../mocks/spools-mock.js';
 import { getProjects, getActiveProject, setActiveProject, clearActiveProject, getProjectRef } from '../mocks/projects-mock.js';
-import { APP_VERSION } from '../version.js';
+import { APP_VERSION, setDemoBuildContext } from '../version.js';
 
 // Rotas que dependem de um projeto ativo (app_active_project)
 const PROJECT_ROUTES = new Set([
@@ -37,13 +37,20 @@ const PROJECT_ROUTES = new Set([
 
 export class DemoApp {
   /**
-   * @param {{ onBackToProposal?: Function, onExitAccess?: Function }} hooks callbacks do shell
+   * @param {{ versao?: string|null, onBackToProposal?: Function, onExitAccess?: Function }} hooks callbacks do shell
    */
   constructor(hooks = {}) {
     this.hooks = hooks;
     this.currentUser = getCurrentUser();
     this.currentRoute = 'login';
     this.activeSpoolProcess = 'caldeiraria-revestimento'; // Processo ativo de spool
+    this.demoVersion = null;
+    this.demoContext = null;
+    this.setBuildContext({
+      versao: hooks.versao,
+      proposalId: hooks.proposalId,
+      buildVersion: hooks.buildVersion
+    });
 
     this.header = new HeaderComponent('app-header', {
       onNavigate: (route) => this.navigateTo(route),
@@ -74,7 +81,7 @@ export class DemoApp {
       }),
       cadastro: new CadastroView('app-view', {
         onNavigate: (route) => this.navigateTo(route),
-        onOpenQrCode: (callback) => this.openQrCodeScanner(callback)
+        onOpenQrCode: (callback, mode, processo, extraOptions) => this.openQrCodeScanner(callback, mode || 'cadastro', processo, extraOptions)
       }),
       caldeiraria: new CaldeirariaView('app-view', {
         onNavigate: (route) => this.navigateTo(route),
@@ -110,8 +117,21 @@ export class DemoApp {
     window.navigateTo = (route, params) => this.navigateTo(route, params);
   }
 
+  /** Define e persiste o contexto de proposta/build/versão do Demo App. */
+  setBuildContext({ proposalId, buildVersion, versao } = {}) {
+    const ctx = setDemoBuildContext({ proposalId, buildVersion, versao });
+    this.demoContext = ctx;
+    this.demoVersion = ctx.versao || null;
+  }
+
+  /** Define e persiste a versão ativa do Demo App (ex.: '2.0', '1.0', '1.2'). */
+  setVersion(versao) {
+    this.setBuildContext({ versao });
+  }
+
   /** Abre o demo: restaura usuário mock/rota salvos (sessionStorage) ou cai no login do demo. */
   start() {
+    this.setBuildContext(this.demoContext || { versao: this.demoVersion });
     console.log(`Alvenius Spool Management ${APP_VERSION} iniciado.`);
 
     const savedUser = sessionStorage.getItem('app_user');
@@ -363,11 +383,12 @@ export class DemoApp {
     }
   }
 
-  openQrCodeScanner(onScanSuccess, mode = 'cadastro', processo = null) {
+  openQrCodeScanner(onScanSuccess, mode = 'cadastro', processo = null, extraOptions = {}) {
     const actualProcesso = processo || this.activeSpoolProcess;
     this.modalQrCode.open({
       mode,
       processo: actualProcesso,
+      onProcessoChange: extraOptions?.onProcessoChange,
       onScan: (codeOrData, extra) => {
         if (typeof onScanSuccess === 'function') {
           onScanSuccess(codeOrData, extra);

@@ -12,11 +12,24 @@ import { MOCK_SPOOL_CADASTRADO } from '../components/modal-qrcode.js';
 import { ProjectTag } from '../components/project-tag.js';
 import { getActiveProject, getProjectRef } from '../mocks/projects-mock.js';
 import { addSpool, getSpoolByCode } from '../mocks/spools-mock.js';
+import { isFase11Enabled } from '../version.js';
+
+const PROCESS_OPTIONS = [
+  { value: 'CA', label: 'CA - Caldeiraria', shortLabel: 'CA', name: 'Caldeiraria' },
+  { value: 'RV', label: 'RV - Revestimento', shortLabel: 'RV', name: 'Revestimento' },
+  { value: 'PI', label: 'PI - Pintura', shortLabel: 'PI', name: 'Pintura' }
+];
+
+const PROCESS_MAP = PROCESS_OPTIONS.reduce((acc, opt) => {
+  acc[opt.value] = opt;
+  return acc;
+}, {});
 
 export class CadastroView {
   constructor(containerId = 'app-view', options = {}) {
     this.container = document.getElementById(containerId);
     this.options = options;
+    this.processo = 'CA';
     this.codigo = '';
     this.descricao = '';
     this.componentes = [];
@@ -25,21 +38,36 @@ export class CadastroView {
   render(initialData = {}) {
     if (!this.container) return;
 
+    this.processo = PROCESS_MAP[initialData.processo] ? initialData.processo : (PROCESS_MAP[this.processo] ? this.processo : 'CA');
     this.codigo = initialData.codigo || '';
     this.descricao = initialData.descricao || '';
-    this.componentes = initialData.componentes ? [...initialData.componentes] : [];
+    this.componentes = Array.isArray(initialData.componentes) ? [...initialData.componentes] : [];
 
+    const fase11 = isFase11Enabled();
     const isPreenchido = Boolean(this.codigo && this.codigo.trim());
+    const canSave = fase11 ? isPreenchido : (isPreenchido && this.componentes.length > 0);
+    const procMeta = PROCESS_MAP[this.processo] || PROCESS_OPTIONS[0];
 
     // Define o título padronizado na pill central flutuante
     PageTitle.setTitle('Cadastro');
 
     // Conteúdo principal da seção Spool e tabela de componentes
     const content = `
-      <!-- Seção de dados do Spool com Código e Descrição -->
+      <!-- Seção de dados do Spool com Projeto, (Processo na Fase 11), Código e Descrição -->
       <div class="spool-data-section">
         <div class="spool-section-title">SPOOL</div>
         ${ProjectTag.renderRow(getProjectRef(getActiveProject()), { className: 'cadastro-project-row' })}
+
+        ${fase11 ? `
+        <!-- Dado de Processo (selecionado na modal "Ler QRCode") -->
+        <div class="spool-meta-row cadastro-processo-row">
+          <span class="spool-meta-label">Processo :</span>
+          <span class="spool-meta-value cadastro-processo-value" id="cadastro-processo-val">
+            <span class="spool-badge-process proc-${procMeta.value}" id="cadastro-processo-pill" title="${procMeta.label}" aria-label="Processo ${procMeta.label}">${procMeta.label}</span>
+          </span>
+        </div>
+        ` : ''}
+
         <div class="spool-meta-row">
           <span class="spool-meta-label">Código &nbsp;:</span>
           <span class="spool-meta-value" id="cadastro-codigo-val">${this.codigo}</span>
@@ -52,7 +80,10 @@ export class CadastroView {
 
       <!-- Quadro COMPONENTES -->
       <div class="cadastro-table-box">
-        <div class="cadastro-table-header-title">COMPONENTES</div>
+        <div class="cadastro-table-header-title">
+          <span>COMPONENTES</span>
+          ${fase11 ? '<span class="badge-optional">OPCIONAL</span>' : ''}
+        </div>
         <div class="cadastro-table-wrapper">
           <table class="table-components-cadastro">
             <thead>
@@ -66,7 +97,9 @@ export class CadastroView {
               ${this.renderTableRows()}
             </tbody>
           </table>
-          <div id="cadastro-table-empty-placeholder" class="cadastro-table-empty-body" style="${this.componentes.length === 0 ? '' : 'display: none;'}"></div>
+          <div id="cadastro-table-empty-placeholder" class="cadastro-table-empty-body" style="${this.componentes.length === 0 ? '' : 'display: none;'}">
+            ${this.renderEmptyStateContent()}
+          </div>
         </div>
       </div>
     `;
@@ -86,7 +119,7 @@ export class CadastroView {
       </button>
 
       <!-- Botão 3: Gravar -->
-      <button class="btn-cadastro-col btn-cadastro-gravar ${isPreenchido ? 'btn-active' : ''}" id="btn-cadastro-gravar" type="button" ${isPreenchido ? '' : 'disabled'}>
+      <button class="btn-cadastro-col btn-cadastro-gravar ${canSave ? 'btn-active' : ''}" id="btn-cadastro-gravar" type="button" ${canSave ? '' : 'disabled'}>
         ${lucide('save', { size: 18, strokeWidth: 2 })}
         <span>Gravar</span>
       </button>
@@ -119,9 +152,58 @@ export class CadastroView {
     `).join('');
   }
 
+  renderEmptyStateContent() {
+    if (!isFase11Enabled()) {
+      return '';
+    }
+    const isPreenchido = Boolean(this.codigo && this.codigo.trim());
+    if (isPreenchido && this.componentes.length === 0) {
+      return `
+        <div class="spool-only-notice" role="status" aria-live="polite">
+          ${lucide('package-x', { size: 16, strokeWidth: 2 })}
+          <span><strong>Cadastro apenas com SPOOL (sem componentes).</strong> Você já pode clicar em Gravar.</span>
+        </div>
+      `;
+    }
+    return `
+      <div class="cadastro-empty-hint">
+        Leia o QRCode do SPOOL. Componentes são opcionais.
+      </div>
+    `;
+  }
+
+  atualizarTabelaComponentes() {
+    const tbody = this.container.querySelector('#cadastro-table-body');
+    const emptyPlaceholder = this.container.querySelector('#cadastro-table-empty-placeholder');
+
+    if (tbody) tbody.innerHTML = this.renderTableRows();
+    if (emptyPlaceholder) {
+      if (this.componentes.length === 0) {
+        emptyPlaceholder.style.display = '';
+        emptyPlaceholder.innerHTML = this.renderEmptyStateContent();
+      } else {
+        emptyPlaceholder.style.display = 'none';
+      }
+    }
+  }
+
+  atualizarProcessoUI() {
+    const procMeta = PROCESS_MAP[this.processo] || PROCESS_OPTIONS[0];
+    const pill = this.container.querySelector('#cadastro-processo-pill');
+    if (pill) {
+      pill.textContent = procMeta.label;
+      pill.title = procMeta.label;
+      pill.setAttribute('aria-label', `Processo ${procMeta.label}`);
+      pill.className = `spool-badge-process proc-${procMeta.value}`;
+    }
+  }
+
   atualizarEstadoBotoes(habilitados) {
     const btnLimpar = this.container.querySelector('#btn-cadastro-limpar') || this.container.querySelector('#btn-limpar');
     const btnGravar = this.container.querySelector('#btn-cadastro-gravar') || this.container.querySelector('#btn-gravar');
+    const podeGravar = isFase11Enabled()
+      ? Boolean(habilitados)
+      : (Boolean(habilitados) && Array.isArray(this.componentes) && this.componentes.length > 0);
 
     if (btnLimpar) {
       btnLimpar.disabled = !habilitados;
@@ -135,8 +217,8 @@ export class CadastroView {
     }
 
     if (btnGravar) {
-      btnGravar.disabled = !habilitados;
-      if (habilitados) {
+      btnGravar.disabled = !podeGravar;
+      if (podeGravar) {
         btnGravar.removeAttribute('disabled');
         btnGravar.classList.add('btn-active');
       } else {
@@ -148,40 +230,40 @@ export class CadastroView {
 
   preencherDadosSpool(dados = MOCK_SPOOL_CADASTRADO) {
     const spool = dados || MOCK_SPOOL_CADASTRADO;
+    if (spool.processo && PROCESS_MAP[spool.processo]) {
+      this.processo = spool.processo;
+      this.atualizarProcessoUI();
+    }
     this.codigo = spool.codigo || 'SP-0414-00001-001';
     this.descricao = spool.descricao || 'Tubo Condução Aço Carbono 4" Sch 40';
-    this.componentes = spool.componentes && spool.componentes.length > 0 
-      ? [...spool.componentes] 
+    this.componentes = Array.isArray(spool.componentes)
+      ? [...spool.componentes]
       : [...MOCK_SPOOL_CADASTRADO.componentes];
 
     const valCodigo = this.container.querySelector('#cadastro-codigo-val');
     const valDescricao = this.container.querySelector('#cadastro-descricao-val');
-    const tbody = this.container.querySelector('#cadastro-table-body');
-    const emptyPlaceholder = this.container.querySelector('#cadastro-table-empty-placeholder');
 
     if (valCodigo) valCodigo.textContent = this.codigo;
     if (valDescricao) valDescricao.textContent = this.descricao;
-    if (tbody) tbody.innerHTML = this.renderTableRows();
-    if (emptyPlaceholder) emptyPlaceholder.style.display = 'none';
 
-    this.atualizarEstadoBotoes(true);
+    this.atualizarTabelaComponentes();
+    this.atualizarEstadoBotoes(Boolean(this.codigo && this.codigo.trim()));
   }
 
   limparFormulario() {
+    this.processo = 'CA';
     this.codigo = '';
     this.descricao = '';
     this.componentes = [];
 
     const valCodigo = this.container.querySelector('#cadastro-codigo-val');
     const valDescricao = this.container.querySelector('#cadastro-descricao-val');
-    const tbody = this.container.querySelector('#cadastro-table-body');
-    const emptyPlaceholder = this.container.querySelector('#cadastro-table-empty-placeholder');
 
     if (valCodigo) valCodigo.textContent = '';
     if (valDescricao) valDescricao.textContent = '';
-    if (tbody) tbody.innerHTML = '';
-    if (emptyPlaceholder) emptyPlaceholder.style.display = 'block';
 
+    this.atualizarProcessoUI();
+    this.atualizarTabelaComponentes();
     this.atualizarEstadoBotoes(false);
   }
 
@@ -196,7 +278,12 @@ export class CadastroView {
       return;
     }
 
-    const codigo = this.codigo || 'SP-0414-00001-001';
+    const codigo = (this.codigo || '').trim();
+    if (!codigo) {
+      toast.warning('SPOOL obrigatório', 'Leia o QRCode do SPOOL antes de gravar.');
+      return;
+    }
+
     const existente = getSpoolByCode(codigo);
     if (existente) {
       const outroProjeto = existente.projetoId && existente.projetoId !== project.id;
@@ -209,13 +296,31 @@ export class CadastroView {
       return;
     }
 
+    const fase11 = isFase11Enabled();
+    const processo = fase11 && PROCESS_MAP[this.processo] ? this.processo : 'CA';
+    const procMeta = PROCESS_MAP[processo];
+    const semComponentes = !Array.isArray(this.componentes) || this.componentes.length === 0;
+
+    if (!fase11 && semComponentes) {
+      toast.warning('Componentes obrigatórios', 'Leia o QRCode de pelo menos um componente antes de gravar.');
+      return;
+    }
+
     addSpool({
       codigo,
       descricao: this.descricao,
-      componentes: this.componentes,
+      componentes: semComponentes ? [] : [...this.componentes],
+      processo,
+      semComponentes,
       projetoId: project.id
     });
-    toast.success('Sucesso', `Spool ${codigo} gravado no projeto ${project.codigo}!`);
+
+    const toastMsg = fase11
+      ? (semComponentes
+        ? `Spool ${codigo} gravado em ${procMeta.label} sem componentes.`
+        : `Spool ${codigo} gravado em ${procMeta.label} (${this.componentes.length} ${this.componentes.length === 1 ? 'componente' : 'componentes'}).`)
+      : `Spool ${codigo} gravado com sucesso (${this.componentes.length} ${this.componentes.length === 1 ? 'componente' : 'componentes'}).`;
+    toast.success('Sucesso', toastMsg);
     this.limparFormulario();
   }
 
@@ -224,12 +329,17 @@ export class CadastroView {
     const btnLimpar = this.container.querySelector('#btn-cadastro-limpar');
     const btnGravar = this.container.querySelector('#btn-cadastro-gravar');
 
-    // Ação ao clicar em "Ler QRCode": Abre a modal ModalQrCodeComponent
+    // Ação ao clicar em "Ler QRCode": Abre a modal ModalQrCodeComponent com o processo selecionado
     if (btnQrCode) {
       btnQrCode.addEventListener('click', () => {
         if (typeof this.options.onOpenQrCode === 'function') {
           this.options.onOpenQrCode((scannedCode, spool) => {
             this.preencherDadosSpool(spool);
+          }, 'cadastro', this.processo, {
+            onProcessoChange: (novoProcesso) => {
+              this.processo = PROCESS_MAP[novoProcesso] ? novoProcesso : 'CA';
+              this.atualizarProcessoUI();
+            }
           });
         }
       });

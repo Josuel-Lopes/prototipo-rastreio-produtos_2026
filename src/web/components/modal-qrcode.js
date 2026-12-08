@@ -9,6 +9,7 @@ import { toast } from './toast.js';
 import { ProjectTag } from './project-tag.js';
 import { getActiveProject, getProjectRef, getProjects } from '../mocks/projects-mock.js';
 import { getSpoolByCode, getSpools } from '../mocks/spools-mock.js';
+import { isFase11Enabled } from '../version.js';
 
 export const MOCK_SPOOL_CADASTRADO = {
   codigo: 'SP-0414-00001-001',
@@ -18,6 +19,18 @@ export const MOCK_SPOOL_CADASTRADO = {
     { item: '2', descricao: 'Flange WNRF 4" 150# ANSI B16.5', qtd: '2 UN' },
     { item: '3', descricao: 'Curva 90° LR 4" Sch 40 A234 WPB', qtd: '1 UN' }
   ]
+};
+
+export const MOCK_SPOOL_SEM_COMPONENTES = {
+  codigo: 'SP-0414-00001-002',
+  descricao: 'Tubo Aço Carbono 4" Sch 40 (Apenas SPOOL)',
+  componentes: []
+};
+
+const CADASTRO_PROCESS_LABELS = {
+  CA: 'CA - Caldeiraria',
+  RV: 'RV - Revestimento',
+  PI: 'PI - Pintura'
 };
 
 export const MOCK_VALIDAR_ITEMS = [
@@ -109,6 +122,7 @@ export class ModalQrCodeComponent {
     this.processo = 'caldeiraria-revestimento'; // Usado quando mode === 'transferencia-spool'
     this.spool = null;
     this.isScanned = false;
+    this.cadastroScannedSpool = null;
     this.validarScanIndex = 0;
     this.lastScannedItem = null;
     this.showingSuccessModal = false;
@@ -117,18 +131,21 @@ export class ModalQrCodeComponent {
     this.onCloseCallback = null;
     this.onActionCallback = null;
     this.onStartCallback = null;
+    this.onProcessoChangeCallback = null;
     this.handleKeyDown = this.handleKeyDown.bind(this);
   }
 
-  open({ mode = 'cadastro', spool = null, isScanned = false, processo = 'caldeiraria-revestimento', onScan, onClose, onAction, onStart, defaultCode = null } = {}) {
+  open({ mode = 'cadastro', spool = null, isScanned = false, processo = 'caldeiraria-revestimento', onScan, onClose, onAction, onStart, onProcessoChange, defaultCode = null } = {}) {
     this.mode = mode;
-    this.processo = processo || 'caldeiraria-revestimento';
+    this.processo = processo || (mode === 'cadastro' ? 'CA' : 'caldeiraria-revestimento');
     this.spool = spool;
     this.isScanned = Boolean(isScanned);
+    this.cadastroScannedSpool = null;
     this.onScanCallback = onScan;
     this.onCloseCallback = onClose;
     this.onActionCallback = onAction || onStart;
     this.onStartCallback = onStart || onAction;
+    this.onProcessoChangeCallback = typeof onProcessoChange === 'function' ? onProcessoChange : null;
     if (this.mode === 'validar-qrcode') {
       this.validarScanIndex = 0;
       this.lastScannedItem = null;
@@ -225,7 +242,14 @@ export class ModalQrCodeComponent {
     }
 
     if (this.isScanned) {
-      const payload = { ...MOCK_SPOOL_CADASTRADO, ...(getProjectRef(getActiveProject()) || {}) };
+      const baseSpool = this.cadastroScannedSpool || MOCK_SPOOL_CADASTRADO;
+      const processo = CADASTRO_PROCESS_LABELS[this.processo] ? this.processo : 'CA';
+      const payload = {
+        ...baseSpool,
+        componentes: Array.isArray(baseSpool.componentes) ? [...baseSpool.componentes] : [],
+        processo,
+        ...(getProjectRef(getActiveProject()) || {})
+      };
 
       if (typeof this.onScanCallback === 'function') {
         this.onScanCallback(payload.codigo, payload);
@@ -878,6 +902,15 @@ export class ModalQrCodeComponent {
   }
 
   renderCadastroMode() {
+    const fase11 = isFase11Enabled();
+    const procCode = CADASTRO_PROCESS_LABELS[this.processo] ? this.processo : 'CA';
+    const procLabel = CADASTRO_PROCESS_LABELS[procCode];
+    const scannedSpool = this.cadastroScannedSpool || MOCK_SPOOL_CADASTRADO;
+    const scannedComponents = Array.isArray(scannedSpool.componentes) ? scannedSpool.componentes : [];
+    const scannedSummary = scannedComponents.length > 0
+      ? `Spool <strong>${scannedSpool.codigo}</strong> lido · ${scannedComponents.length} componentes.`
+      : `Spool <strong>${scannedSpool.codigo}</strong> lido · sem componentes (apenas SPOOL).`;
+
     this.container.innerHTML = `
       <div class="modal-backdrop qrcode-backdrop-fullscreen" id="qrcode-modal-backdrop">
         <div class="qrcode-container-wrapper" role="dialog" aria-modal="true" aria-labelledby="qrcode-modal-header-title">
@@ -890,15 +923,15 @@ export class ModalQrCodeComponent {
           ${this.renderProjectContext()}
 
           <!-- Card 1: Visor da Câmera (Com ou sem desenho SVG do QRCode dependendo de isScanned) -->
-          ${this.renderViewfinder(this.isScanned, this.isScanned ? { type: 'success', html: `Spool <strong>${MOCK_SPOOL_CADASTRADO.codigo}</strong> lido · ${MOCK_SPOOL_CADASTRADO.componentes.length} componentes.` } : null)}
+          ${this.renderViewfinder(this.isScanned, this.isScanned ? { type: 'success', html: scannedSummary } : null)}
 
-          <!-- Botão Azul "Simula Ler QRCode" posicionado logo abaixo do visor da câmera -->
+          <!-- Botões de Simulação de Leitura QRCode -->
           <div class="qrcode-scan-action-wrap">
             <button 
               class="qrcode-btn-modal-scan ${this.isScanned ? 'is-scanned' : ''}" 
               id="btn-modal-trigger-scan" 
               type="button" 
-              title="${this.isScanned ? 'QRCode lido com sucesso' : 'Clique para simular a leitura do QRCode'}"
+              title="${this.isScanned ? 'QRCode lido com sucesso' : 'Clique para simular a leitura do QRCode com componentes'}"
               ${this.isScanned ? 'disabled' : ''}
             >
               ${this.isScanned 
@@ -906,23 +939,49 @@ export class ModalQrCodeComponent {
                 : `${lucide('qr-code', { size: 18, stroke: '#ffffff', strokeWidth: 2 })} <span>Simula Ler QRCode</span>`
               }
             </button>
+            ${fase11 && !this.isScanned ? `
+              <button
+                class="qrcode-btn-modal-scan-spool-only"
+                id="btn-modal-trigger-scan-spool-only"
+                type="button"
+                title="Simular leitura apenas do SPOOL (sem componentes)"
+              >
+                ${lucide('package-x', { size: 15, strokeWidth: 2 })}
+                <span>Simular apenas SPOOL (sem componentes)</span>
+              </button>
+            ` : ''}
           </div>
 
           <!-- Card 2: Instruções e Dados do Spool e Componentes -->
           <div class="qrcode-card-instructions">
             <div class="qrcode-instr-main-title">Ler o QRCode do Spool e Componentes.</div>
             <div class="qrcode-instr-item">1 - Ler o QRCode do Spool.</div>
-            <div class="qrcode-instr-item">2 - Ler o QRCode dos componentes.</div>
+            <div class="qrcode-instr-item">${fase11 ? '2 - Ler o QRCode dos componentes (opcional).' : '2 - Ler o QRCode dos componentes.'}</div>
             <div class="qrcode-blue-gradient-line"></div>
 
             <!-- Seção Spool e Componentes abaixo do separador azul -->
             <div class="qrcode-modal-spool-section">
+              ${fase11 ? `
+              <div class="cadastro-process-group qrcode-modal-process-group">
+                <div class="cadastro-process-label-row">
+                  <label class="cadastro-process-label" for="qrcode-cadastro-processo-select">Processo:</label>
+                  <span class="spool-badge-process proc-${procCode}" id="qrcode-cadastro-processo-pill" title="${procLabel}" aria-label="Processo ${procLabel}">${procCode}</span>
+                </div>
+                <div class="cadastro-process-select-wrap">
+                  <select id="qrcode-cadastro-processo-select" class="cadastro-process-select" aria-label="Selecionar processo do cadastro">
+                    ${Object.entries(CADASTRO_PROCESS_LABELS).map(([val, label]) => `<option value="${val}" ${val === procCode ? 'selected' : ''}>${label}</option>`).join('')}
+                  </select>
+                  <span class="cadastro-process-chevron" aria-hidden="true">${lucide('chevron-down', { size: 15, strokeWidth: 2.2 })}</span>
+                </div>
+              </div>
+              ` : ''}
+
               <div class="qrcode-modal-spool-title">Spool:</div>
               <div class="qrcode-modal-spool-meta">
                 <span class="qrcode-modal-meta-label">Código:</span>
                 <span class="qrcode-modal-meta-value">
                   ${this.isScanned 
-                    ? MOCK_SPOOL_CADASTRADO.codigo 
+                    ? scannedSpool.codigo 
                     : '<span class="qrcode-placeholder-text">Aguardando leitura do QRCode...</span>'
                   }
                 </span>
@@ -931,7 +990,7 @@ export class ModalQrCodeComponent {
                 <span class="qrcode-modal-meta-label">Descrição:</span>
                 <span class="qrcode-modal-meta-value">
                   ${this.isScanned 
-                    ? MOCK_SPOOL_CADASTRADO.descricao 
+                    ? scannedSpool.descricao 
                     : '<span class="qrcode-placeholder-text">Clique em "Simula Ler QRCode" acima para capturar</span>'
                   }
                 </span>
@@ -939,7 +998,7 @@ export class ModalQrCodeComponent {
 
               <!-- Listagem de Componentes -->
               <div class="qrcode-modal-components-box">
-                <div class="qrcode-modal-comp-header-title">COMPONENTES</div>
+                <div class="qrcode-modal-comp-header-title"><span>COMPONENTES</span>${fase11 ? ' <span class="badge-optional">OPCIONAL</span>' : ''}</div>
                 <table class="qrcode-modal-comp-table">
                   <thead>
                     <tr>
@@ -950,16 +1009,22 @@ export class ModalQrCodeComponent {
                   </thead>
                   <tbody>
                     ${this.isScanned 
-                      ? MOCK_SPOOL_CADASTRADO.componentes.map(comp => `
-                        <tr>
-                          <td class="col-modal-item">${comp.item}</td>
-                          <td class="col-modal-desc">${comp.descricao}</td>
-                          <td class="col-modal-qtd">${comp.qtd}</td>
-                        </tr>
-                      `).join('')
+                      ? (scannedComponents.length > 0
+                        ? scannedComponents.map(comp => `
+                          <tr>
+                            <td class="col-modal-item">${comp.item}</td>
+                            <td class="col-modal-desc">${comp.descricao}</td>
+                            <td class="col-modal-qtd">${comp.qtd}</td>
+                          </tr>
+                        `).join('')
+                        : `
+                          <tr>
+                            <td colspan="3" class="col-modal-placeholder text-center" style="padding: 12px; color: #92400e; background: #fffbeb;">Cadastro apenas com SPOOL (sem componentes).</td>
+                          </tr>
+                        `)
                       : `
                         <tr>
-                          <td colspan="3" class="col-modal-placeholder text-center" style="padding: 16px; color: #9ca3af; font-style: italic;">Aguardando leitura do QRCode do Spool e componentes...</td>
+                          <td colspan="3" class="col-modal-placeholder text-center" style="padding: 16px; color: #9ca3af; font-style: italic;">Aguardando leitura do QRCode do Spool (componentes opcionais)...</td>
                         </tr>
                       `
                     }
@@ -973,7 +1038,7 @@ export class ModalQrCodeComponent {
           <div class="qrcode-card-last-read">
             <div class="qrcode-last-read-title">Último QRCode lido:</div>
             ${this.isScanned 
-              ? `<div class="qrcode-last-read-inline-data">SP-0414-00001-001 | Tubo Condução Aço Carbono 4" Sch 40 | 3 componentes</div>` 
+              ? `<div class="qrcode-last-read-inline-data">${scannedSpool.codigo} | ${scannedSpool.descricao} | ${scannedComponents.length > 0 ? `${scannedComponents.length} componentes` : 'sem componentes'}</div>` 
               : `<div class="qrcode-waiting-text">Aguardando leitura...</div>`
             }
           </div>
@@ -1110,6 +1175,26 @@ export class ModalQrCodeComponent {
     const btnTriggerScan = this.container.querySelector('#btn-modal-trigger-scan');
     const btnValidarScan = this.container.querySelector('#btn-validar-scan');
     const viewfinder = this.container.querySelector('#qrcode-camera-viewfinder');
+    const cadastroProcessoSelect = this.container.querySelector('#qrcode-cadastro-processo-select');
+
+    if (cadastroProcessoSelect) {
+      cadastroProcessoSelect.addEventListener('change', (e) => {
+        const val = e.target.value;
+        const nextProc = CADASTRO_PROCESS_LABELS[val] ? val : 'CA';
+        const nextLabel = CADASTRO_PROCESS_LABELS[nextProc];
+        this.processo = nextProc;
+        const pill = this.container.querySelector('#qrcode-cadastro-processo-pill');
+        if (pill) {
+          pill.textContent = nextProc;
+          pill.title = nextLabel;
+          pill.setAttribute('aria-label', `Processo ${nextLabel}`);
+          pill.className = `spool-badge-process proc-${nextProc}`;
+        }
+        if (typeof this.onProcessoChangeCallback === 'function') {
+          this.onProcessoChangeCallback(nextProc);
+        }
+      });
+    }
 
     // Ao fechar a modal de Sucesso: volta para a modal do Leitor de QRCode
     const handleCloseSuccess = (e) => {
@@ -1195,12 +1280,26 @@ export class ModalQrCodeComponent {
         if (this.mode !== 'cadastro') {
           this.renderCaldeirariaMode();
         } else {
+          this.cadastroScannedSpool = MOCK_SPOOL_CADASTRADO;
           this.renderCadastroMode();
         }
         this.bindEvents();
         if (this.mode !== 'cadastro' && this.isForeignSpool()) this.warnForeignSpool();
       }
     };
+
+    // DEMO (Fase 11): simula leitura apenas do SPOOL (sem componentes) no modo cadastro
+    const btnScanSpoolOnly = this.container.querySelector('#btn-modal-trigger-scan-spool-only');
+    if (btnScanSpoolOnly && this.mode === 'cadastro') {
+      btnScanSpoolOnly.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (this.isScanned) return;
+        this.isScanned = true;
+        this.cadastroScannedSpool = MOCK_SPOOL_SEM_COMPONENTES;
+        this.renderCadastroMode();
+        this.bindEvents();
+      });
+    }
 
     // DEMO: leitura de item de outro projeto na transferência → bloqueado (não entra na lista)
     const btnDemoForeignTransfer = this.container.querySelector('#btn-modal-demo-foreign-transfer');

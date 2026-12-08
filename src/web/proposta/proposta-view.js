@@ -102,6 +102,9 @@ const isExisting = (item = {}) => item.status === 'existing'
   || item.scope === 'existing'
   || (!toNumber(item.hours) && !toNumber(item.price) && !toNumber(item.amount));
 
+/** Item em desenvolvimento (ex.: fases em andamento referenciadas na PROP-2026-012). */
+const isInDevelopment = (item = {}) => item.status === 'in_development';
+
 /** Marcos/itens substituídos não são exibidos. */
 const isSuperseded = (item = {}) => {
   const status = String(item.status || '').toLowerCase();
@@ -227,12 +230,33 @@ export class PropostaView {
     this.data = null;
     this.dataSignature = '';
     this.renderToken = 0;
+    this.versions = [];
+    this.defaultVersion = null;
+    this.activeVersion = null;
+    this.versionsLoaded = false;
+    this.versionLoading = false;
     this.bindAutoRefresh();
+  }
+
+  /** Reseta o estado de versões ao encerrar o acesso (chamado pelo Shell). */
+  resetVersionState() {
+    this.teardownVersionDropdown();
+    this.versions = [];
+    this.defaultVersion = null;
+    this.activeVersion = null;
+    this.versionsLoaded = false;
+    this.versionLoading = false;
   }
 
   /** Está montada na tela? (evita refetch quando outra rota está ativa) */
   isMounted() {
     return Boolean(this.container && this.container.querySelector('.view-proposta-wrapper'));
+  }
+
+  /** Lê o parâmetro `?versao=<pv>` da URL atual. */
+  getRequestedVersionFromUrl() {
+    const v = new URLSearchParams(window.location.search).get('versao');
+    return v ? v.trim() : null;
   }
 
   /**
@@ -248,6 +272,12 @@ export class PropostaView {
     window.addEventListener('focus', refresh);
     window.addEventListener('popstate', () => {
       if (!this.isMounted() || !this.data) return;
+      const urlVersion = this.getRequestedVersionFromUrl();
+      const targetVersion = urlVersion || this.defaultVersion || null;
+      if (this.versions.length > 1 && targetVersion && targetVersion !== this.activeVersion) {
+        this.selectVersion(targetVersion, { fromUrl: true });
+        return;
+      }
       const mode = this.getViewMode();
       const shown = this.container.querySelector('.view-proposta-wrapper')?.classList.contains('is-summary') ? 'resumido' : 'detalhado';
       if (mode === shown) return;
@@ -257,10 +287,10 @@ export class PropostaView {
   }
 
   async refresh() {
-    if (this.refreshing) return;
+    if (this.refreshing || this.versionLoading) return;
     this.refreshing = true;
     try {
-      const { data, signature } = await this.loadData();
+      const { data, signature } = await this.loadData(this.activeVersion);
       if (!this.isMounted() || signature === this.dataSignature) return;
       const scrollY = window.scrollY;
       this.data = data;
@@ -275,8 +305,8 @@ export class PropostaView {
     }
   }
 
-  /** Renderização assíncrona: loading -> fetch do JSON -> proposta ou erro amigável. */
-  async render() {
+  /** Renderização assíncrona: loading -> fetch de versões + JSON -> proposta ou erro amigável. */
+  async render(requestedVersion = null) {
     if (!this.container) return;
     const token = ++this.renderToken;
 
@@ -284,7 +314,8 @@ export class PropostaView {
     this.bindEvents();
 
     try {
-      const { data, signature } = await this.loadData();
+      const wanted = requestedVersion || this.getRequestedVersionFromUrl() || this.activeVersion || null;
+      const { data, signature } = await this.loadData(wanted);
       if (token !== this.renderToken) return;
       this.data = data;
       this.dataSignature = signature;
@@ -298,40 +329,220 @@ export class PropostaView {
     this.bindEvents();
   }
 
-  /** Exibe a versão (meta.version) na barra fixa do rodapé enquanto a rota é a proposta. */
+  /** Carrega a lista de versões autorizadas (modo API ou manifesto estático). */
+  async loadVersions() {
+    try {
+      const res = await api.getPropostaVersoes();
+      this.versions = Array.isArray(res?.versions) ? res.versions : [];
+      this.defaultVersion = res?.defaultVersion
+        || this.versions.find((v) => v.isDefault)?.version
+        || this.versions[0]?.version
+        || null;
+    } catch (err) {
+      if (err && err.status === 401) throw err;
+      this.versions = [];
+      this.defaultVersion = null;
+    }
+    this.versionsLoaded = true;
+  }
+
+  /** Retorna a entrada da versão ativa (se presente na lista de versões). */
+  getActiveVersionEntry() {
+    if (!this.versions.length) return null;
+    return this.versions.find((v) => v.version === this.activeVersion)
+      || this.versions.find((v) => v.version === this.defaultVersion)
+      || this.versions.find((v) => v.isDefault)
+      || this.versions[0]
+      || null;
+  }
+
+  /**
+   * Resolve o vínculo da proposta/versão com o build da aplicação:
+   * 1) appBuild da entrada em /api/proposta/versoes ou proposals/versions.json
+   * 2) meta.appBuild no JSON da proposta
+   * 3) fallback padrão (?route=app-demo[&versao=<pv>])
+   */
+  getActiveAppBuild(data = this.data) {
+    const entry = this.getActiveVersionEntry();
+    const raw = entry?.appBuild || data?.meta?.appBuild || null;
+    const pv = this.activeVersion || entry?.version || null;
+    const defaultUrl = pv ? `?route=app-demo&versao=${encodeURIComponent(pv)}` : '?route=app-demo';
+    const defaultBundlePath = pv ? `/api/demo/bundle?versao=${encodeURIComponent(pv)}` : '/api/demo/bundle';
+    if (raw && typeof raw === 'object' && typeof raw.url === 'string' && raw.url.trim()) {
+      return {
+        version: typeof raw.version === 'string' && raw.version.trim() ? raw.version.trim() : null,
+        url: raw.url.trim(),
+        bundlePath: typeof raw.bundlePath === 'string' && raw.bundlePath.trim() ? raw.bundlePath.trim() : defaultBundlePath,
+        target: raw.target === '_blank' ? '_blank' : '_self'
+      };
+    }
+    return {
+      version: null,
+      url: defaultUrl,
+      bundlePath: defaultBundlePath,
+      target: '_self'
+    };
+  }
+
+  /** Indica se o appBuild aponta para URL externa ou deve abrir em nova aba. */
+  isExternalBuild(appBuild) {
+    if (!appBuild || !appBuild.url) return false;
+    if (appBuild.target === '_blank') return true;
+    if (/^(https?:)?\/\//i.test(appBuild.url)) return true;
+    try {
+      const parsed = new URL(appBuild.url, window.location.href);
+      if (parsed.origin !== window.location.origin) return true;
+      const route = parsed.searchParams.get('route');
+      return route !== 'app-demo';
+    } catch {
+      return false;
+    }
+  }
+
+  /** Versão efetiva exibida na proposta/PDF: prioriza a versão selecionada no dropdown (`activeVersion`), com fallback para `meta.version`. */
+  getEffectiveVersion(meta = this.data?.meta) {
+    const raw = this.activeVersion || meta?.version || this.defaultVersion || '';
+    return String(raw).trim().replace(/^v/i, '');
+  }
+
+  /** Título do documento (aba e nome sugerido ao salvar PDF / imprimir). */
+  buildProposalDocumentTitle(meta = this.data?.meta) {
+    const id = meta?.id ? String(meta.id).trim() : '';
+    const ver = this.getEffectiveVersion(meta);
+    const prefix = ['Proposta Comercial', id, ver ? `v${ver}` : ''].filter(Boolean).join(' ');
+    return normalizeDashes(`${prefix} - Alvenius`);
+  }
+
+  /** Exibe a versão efetiva na barra fixa do rodapé e sincroniza o título do documento. */
   updateRibbonVersion(data) {
     const idEl = document.querySelector('[data-ribbon-id]');
     if (idEl && data?.meta?.id) idEl.textContent = data.meta.id;
+    const v = this.getEffectiveVersion(data?.meta);
+    if (data?.meta?.id && typeof document !== 'undefined') {
+      document.title = this.buildProposalDocumentTitle(data.meta);
+    }
     const wrap = document.querySelector('[data-ribbon-version]');
     const text = document.querySelector('[data-ribbon-version-text]');
     if (!wrap || !text) return;
-    const v = data?.meta?.version;
     text.textContent = v ? `Versão ${v}` : '';
     wrap.hidden = !v;
   }
 
-  async loadData() {
-    const text = await api.getPropostaText();
+  async loadData(requestedVersion = null) {
+    if (!this.versionsLoaded) await this.loadVersions();
+
+    const explicit = requestedVersion ? String(requestedVersion).trim() : null;
+    const fallbackVersion = this.defaultVersion || null;
+    let versionToLoad = explicit || fallbackVersion;
+    let text;
+    let fellBack = false;
+
+    try {
+      text = await api.getPropostaText(versionToLoad);
+    } catch (err) {
+      if (err && (err.status === 400 || err.status === 404) && explicit) {
+        fellBack = true;
+        versionToLoad = fallbackVersion && fallbackVersion !== explicit ? fallbackVersion : null;
+        this.options.toast?.warning(
+          'Versão indisponível',
+          `A versão "${explicit}" não foi encontrada. Exibindo a versão padrão.`
+        );
+        text = await api.getPropostaText(versionToLoad);
+      } else {
+        throw err;
+      }
+    }
+
     const data = JSON.parse(text);
     if (!data || typeof data !== 'object' || !data.meta) throw new Error('JSON da proposta inválido');
+
+    const resolvedVersion = versionToLoad || this.defaultVersion || null;
+    this.activeVersion = resolvedVersion;
     this.updateRibbonVersion(data);
-    return { data, signature: text };
+    if (fellBack || (resolvedVersion && this.versions.length > 1)) {
+      this.options.onVersionChange?.(resolvedVersion, { push: false });
+    }
+    return { data, signature: text, version: resolvedVersion };
+  }
+
+  /** Troca a versão exibida via dropdown de versão (ou popstate), preservando modo Resumido/Detalhado. */
+  async selectVersion(newVersion, { fromUrl = false } = {}) {
+    if (this.versionLoading || !newVersion || newVersion === this.activeVersion) return;
+
+    const control = this.container?.querySelector('[data-version-control]');
+    const trigger = control?.querySelector('[data-version-trigger]');
+    const menu = control?.querySelector('[data-version-menu]');
+    const statusEl = this.container?.querySelector('[data-version-status]');
+    const hadFocus = Boolean(control && control.contains(document.activeElement));
+
+    this.versionLoading = true;
+    if (control) {
+      control.classList.remove('is-open');
+      control.classList.add('is-loading');
+      control.setAttribute('aria-busy', 'true');
+    }
+    if (trigger) {
+      trigger.disabled = true;
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.setAttribute('aria-busy', 'true');
+    }
+    if (menu) menu.hidden = true;
+    if (statusEl) statusEl.textContent = 'Carregando versão da proposta...';
+
+    try {
+      const text = await api.getPropostaText(newVersion);
+      const data = JSON.parse(text);
+      if (!data || typeof data !== 'object' || !data.meta) throw new Error('JSON da proposta inválido');
+
+      this.releasePrints();
+      this.closePrintLightbox?.();
+      this.activeVersion = newVersion;
+      this.data = data;
+      this.dataSignature = text;
+      this.updateRibbonVersion(data);
+      if (!fromUrl) this.options.onVersionChange?.(newVersion, { push: true });
+
+      this.container.innerHTML = this.renderShell(data, this.renderBody(data));
+      this.bindEvents();
+      window.scrollTo(0, 0);
+      if (hadFocus) this.container.querySelector('.proposal-version-trigger:not(:disabled)')?.focus();
+    } catch (err) {
+      if (err && err.status === 401) return; // handler do shell volta à home
+      console.warn('[proposta] Falha ao trocar versão da proposta:', err);
+      if (control) {
+        control.classList.remove('is-loading');
+        control.removeAttribute('aria-busy');
+      }
+      if (trigger) {
+        trigger.disabled = trigger.classList.contains('is-single');
+        trigger.removeAttribute('aria-busy');
+      }
+      if (statusEl) statusEl.textContent = '';
+      this.options.toast?.warning(
+        'Não foi possível carregar a versão',
+        (err && err.message) || 'Tente novamente em instantes.'
+      );
+    } finally {
+      this.versionLoading = false;
+    }
   }
 
   /* ------------------------ Prints (fetch autenticado + blob:) ------------------------ */
 
-  /** Resolve (com cache) o blob: URL de um print servido por GET /api/proposta/prints/*. */
+  /** Resolve (com cache por versão) o blob: URL de um print servido por GET /api/proposta/prints/*. */
   getPrintUrl(rel) {
     if (!rel) return Promise.resolve('');
     // Assets públicos do app (ex.: assets/diagrams/*.svg) não passam pela API de prints: URL relativa direta
     if (/^assets\//.test(rel)) return Promise.resolve(new URL(rel, document.baseURI.split(/[?#]/)[0]).href);
     if (!this.printCache) this.printCache = new Map();
-    if (!this.printCache.has(rel)) {
-      const p = api.getPrintBlob(rel).then((blob) => URL.createObjectURL(blob)).catch(() => '');
-      this.printCache.set(rel, p);
-      p.then((url) => { if (!url) this.printCache.delete(rel); });
+    const versionKey = this.activeVersion || 'default';
+    const cacheKey = `${versionKey}::${rel}`;
+    if (!this.printCache.has(cacheKey)) {
+      const p = api.getPrintBlob(rel, this.activeVersion).then((blob) => URL.createObjectURL(blob)).catch(() => '');
+      this.printCache.set(cacheKey, p);
+      p.then((url) => { if (!url) this.printCache.delete(cacheKey); });
     }
-    return this.printCache.get(rel);
+    return this.printCache.get(cacheKey);
   }
 
   /** Substitui o placeholder dos <img data-print-src> pelo blob: URL (até 4 requisições simultâneas). */
@@ -518,19 +729,84 @@ export class PropostaView {
     return `<div class="view-switch" role="group" aria-label="Modo de visualização da proposta">${opt('resumido', sv.label || 'Resumido', 'file-text')}${opt('detalhado', sv.detailedLabel || 'Detalhado', 'layout-list')}</div>`;
   }
 
+  /** Dropdown compacto de versões inline ao lado da tag (estética de pill). */
+  renderVersionSelector(data) {
+    let entries = Array.isArray(this.versions) && this.versions.length ? this.versions : [];
+    if (!entries.length) {
+      const fallback = this.getEffectiveVersion(data?.meta);
+      if (!fallback) return '';
+      entries = [{ version: fallback }];
+    }
+
+    const isSingle = entries.length <= 1;
+    const selected = this.activeVersion || this.defaultVersion || entries[0]?.version || '';
+    const activeEntry = entries.find((v) => String(v.version || '').trim() === selected) || entries[0];
+    const activeRawVer = String(activeEntry?.version || '').trim();
+    const activeShortLabel = /^v/i.test(activeRawVer) ? activeRawVer : `v${activeRawVer}`;
+
+    if (isSingle) {
+      return `
+            <div class="proposal-version-dropdown no-print" data-version-control>
+              <button type="button" class="proposal-version-trigger is-single" disabled title="Versão única disponível" aria-label="Versão da proposta: ${t(activeShortLabel)} (versão única)">
+                <span class="proposal-version-dot" aria-hidden="true"></span>
+                <span>${t(activeShortLabel)}</span>
+              </button>
+            </div>`;
+    }
+
+    const optionsHtml = entries.map((v) => {
+      const rawVer = String(v.version || '').trim();
+      const shortLabel = /^v/i.test(rawVer) ? rawVer : `v${rawVer}`;
+      const isActive = rawVer === activeRawVer;
+      if (isActive) {
+        return `<button type="button" class="proposal-version-option is-active" role="option" aria-selected="true" disabled title="Versão ativa (${t(shortLabel)})"><span class="proposal-version-dot" aria-hidden="true"></span><span class="proposal-version-option-label">${t(shortLabel)}</span><span class="proposal-version-option-badge">Atual</span></button>`;
+      }
+      return `<button type="button" class="proposal-version-option" role="option" aria-selected="false" data-version-value="${t(rawVer)}" title="Exibir versão ${t(shortLabel)}"><span class="proposal-version-dot proposal-version-dot--placeholder" aria-hidden="true"></span><span class="proposal-version-option-label">${t(shortLabel)}</span></button>`;
+    }).join('');
+
+    return `
+            <div class="proposal-version-dropdown no-print" data-version-control>
+              <button type="button" class="proposal-version-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="proposal-version-menu" title="Selecionar versão da proposta" data-version-trigger>
+                <span class="proposal-version-dot" aria-hidden="true"></span>
+                <span class="proposal-version-spinner" aria-hidden="true"></span>
+                <span>${t(activeShortLabel)}</span>
+                <span class="proposal-version-chevron" aria-hidden="true">${lucide('chevron-down', { size: 12, strokeWidth: 2.2 })}</span>
+              </button>
+              <div id="proposal-version-menu" class="proposal-version-menu" role="listbox" aria-label="Versões da proposta" hidden data-version-menu>
+                ${optionsHtml}
+              </div>
+              <span class="sr-only-inline" role="status" aria-live="polite" data-version-status></span>
+            </div>`;
+  }
+
+  /** Monta atributos de link/indicação de build para "Acessar demo app" e logo da barra. */
+  buildDemoLinkMeta(data) {
+    const appBuild = this.getActiveAppBuild(data);
+    const isExternal = this.isExternalBuild(appBuild);
+    const buildVer = appBuild.version ? String(appBuild.version).replace(/^v/i, '') : '';
+    const href = t(appBuild.url || '?route=app-demo');
+    const targetAttr = (isExternal || appBuild.target === '_blank')
+      ? ' target="_blank" rel="noopener noreferrer"'
+      : '';
+    const title = buildVer ? `Acessar demo app - Build v${t(buildVer)}` : 'Acessar demo app';
+    const ariaLabel = buildVer ? `Acessar demo app (build v${t(buildVer)})` : 'Acessar demo app';
+    const logoAriaLabel = buildVer ? `MAXCODE42 - Acessar demo app (build v${t(buildVer)})` : 'MAXCODE42 - Acessar demo app';
+    return { appBuild, isExternal, buildVer, href, targetAttr, title, ariaLabel, logoAriaLabel };
+  }
+
   renderShell(data, content) {
     const id = data?.meta?.id ? t(data.meta.id) : '';
     const tag = id ? `Proposta Comercial ${id} · Alvenius` : 'Proposta Comercial · Alvenius';
     const summary = data ? this.getViewMode(data) === 'resumido' : false;
+    const versionSelectorHtml = this.renderVersionSelector(data);
+    const demoLink = this.buildDemoLinkMeta(data);
     return `
       <div class="view-proposta-wrapper ${summary ? 'is-summary' : ''}">
         <header class="proposal-action-bar no-print" role="region" aria-label="Ações Rápidas da Proposta">
-          <div class="proposal-bar-left">
-            ${this.renderBarBrand(tag)}
-          </div>
+          ${this.renderBarBrand(tag, demoLink, versionSelectorHtml)}
           <div class="proposal-bar-right">
             ${this.renderViewSwitch(data)}
-            <a class="proposal-bar-link" id="btn-back-menu" href="?route=app-demo" data-bar-home title="Acessar demo app" aria-label="Acessar demo app"><span class="proposal-bar-link-icon" aria-hidden="true">${lucide('monitor-play', { size: 16, strokeWidth: 2.2 })}</span><span class="proposal-bar-link-text">Acessar demo app</span></a>
+            <a class="proposal-bar-link" id="btn-back-menu" href="${demoLink.href}"${demoLink.targetAttr} data-bar-home title="${demoLink.title}" aria-label="${demoLink.ariaLabel}"><span class="proposal-bar-link-icon" aria-hidden="true">${lucide('monitor-play', { size: 16, strokeWidth: 2.2 })}</span><span class="proposal-bar-link-text">Acessar demo app</span></a>
             <button type="button" class="proposal-bar-link proposal-bar-share" id="btn-share-link" title="Compartilhar link de acesso" aria-label="Compartilhar link de acesso"><span class="proposal-bar-link-icon" aria-hidden="true">${lucide('share-2', { size: 16, strokeWidth: 2.2 })}</span><span class="proposal-bar-link-text">Compartilhar link</span></button>
             <button type="button" class="proposal-bar-link proposal-bar-exit" id="btn-sair-acesso" data-sair-acesso aria-label="Sair do acesso" title="Sair do acesso"><span class="proposal-bar-link-icon" aria-hidden="true">${lucide('log-out', { size: 16, strokeWidth: 2.2 })}</span><span class="proposal-bar-link-text">Sair</span></button>
           </div>
@@ -549,7 +825,7 @@ export class PropostaView {
           <span class="btn-label-full">Salvar PDF</span>
         </button>
         <span id="fab-drag-hint" hidden>Arraste para mover. Com o foco no botão, as setas movem 10 pixels (Shift: 40) e Home restaura a posição.</span>
-        ${data ? this.renderPrintFooterStyle(id, data.meta.version) : ''}
+        ${data ? this.renderPrintFooterStyle(id, this.getEffectiveVersion(data.meta)) : ''}
         ${data ? `<style data-print-header>${this.buildPrintHeaderCss(tag)}</style>` : ''}
 
         ${data && !summary ? '<div class="proposal-toc-overlays no-print" data-toc-slot="overlays"></div>' : ''}
@@ -567,7 +843,7 @@ export class PropostaView {
 
         ${data ? `
           <div class="demo-print-watermark print-only" aria-hidden="true">
-            <span class="demo-print-watermark__line">${id} · Versão ${t(data.meta.version)}</span>
+            <span class="demo-print-watermark__line">${id}${this.getEffectiveVersion(data.meta) ? ` · Versão ${t(this.getEffectiveVersion(data.meta))}` : ''}</span>
             <span class="demo-print-watermark__brand"><img src="assets/logo-maxcode42-horizontal.png" alt="" class="demo-print-watermark__logo" decoding="async"></span>
           </div>
         ` : ''}
@@ -644,22 +920,28 @@ export class PropostaView {
   }
 
   /**
-   * Marca da barra superior (logo + divisória + tag do documento), compartilhada entre a action bar (tela)
+   * Marca da barra superior (logo + divisória + tag do documento e versões), compartilhada entre a action bar (tela)
    * (o header do PDF é gerado por buildPrintHeaderCss).
    */
-  renderBarBrand(tag) {
+  renderBarBrand(tag, demoLink = null, versionDropdownHtml = '') {
+    const link = demoLink || this.buildDemoLinkMeta(this.data);
     return `
-            <a class="proposal-bar-logo" href="?route=app-demo" data-bar-home title="Acessar demo app" aria-label="MAXCODE42 - Acessar demo app">
+          <div class="proposal-bar-brand">
+            <a class="proposal-bar-logo" href="${link.href}"${link.targetAttr} data-bar-home title="${link.title}" aria-label="${link.logoAriaLabel}">
               <picture>
                 <source media="(max-width: 767px)" srcset="assets/icon-maxcode42.png" width="28" height="28">
                 <img src="assets/logo-maxcode42-horizontal.png" alt="MAXCODE42" class="proposal-bar-logo-img" width="134" height="38" decoding="async">
               </picture>
             </a>
+          </div>
+          <div class="proposal-bar-doc-inline">
             <span class="proposal-bar-divider" aria-hidden="true"></span>
             <span class="proposal-bar-tag" title="${tag}">
               ${lucide('file-text', { size: 14, strokeWidth: 2 })}
               <span class="proposal-bar-tag-text">${tag}</span>
-            </span>`;
+            </span>
+            ${versionDropdownHtml}
+          </div>`;
   }
 
   renderLoading() {
@@ -717,7 +999,7 @@ export class PropostaView {
           <h1 tabindex="-1">${t(meta.title)}</h1>
           <p class="sum-hero-meta">
             ${client.name ? `<span>${t(client.name)}</span>` : ''}
-            ${meta.id ? `<span>${t(meta.id)}${meta.version ? ` · v${t(meta.version)}` : ''}</span>` : ''}
+            ${meta.id ? `<span>${t(meta.id)}${this.getEffectiveVersion(meta) ? ` · v${t(this.getEffectiveVersion(meta))}` : ''}</span>` : ''}
             ${meta.issuedAt ? `<span>Emitida em ${formatDate(meta.issuedAt)}</span>` : ''}
           </p>
         </header>
@@ -726,6 +1008,7 @@ export class PropostaView {
           <p class="sum-callout-text">Esta é a versão resumida da proposta. Consulte a versão Detalhada para ver o escopo por funcionalidade, horas, cálculo do investimento, planilhas e cronograma completos.</p>
           <button type="button" class="sum-callout-btn no-print" data-view-mode="detalhado">${lucide('file-text', { size: 15, strokeWidth: 2 })}<span>Ver versão detalhada</span></button>
         </aside>
+        ${this.renderRuleBreakNotice(d.ruleBreakNotice, { variant: 'summary' })}
         ${body}
         ${this.renderSummaryFooter(d)}
       </article>
@@ -823,10 +1106,13 @@ export class PropostaView {
   renderSum_deliverables(s, ctx) {
     const items = Array.isArray(s.items) ? s.items : [];
     if (!items.length) return '';
+    const features = Array.isArray(ctx.d.features) ? ctx.d.features : [];
     return `
       <ul class="sum-deliverables">
         ${items.map(it => {
           const p = ctx.phases.find(x => toNumber(x.phase) === toNumber(it.phase));
+          const feat = features.find(f => toNumber(f.phase) === toNumber(it.phase));
+          const ruleBreak = it.ruleBreakNotice || p?.ruleBreakNotice || feat?.ruleBreakNotice;
           return `
             <li class="sum-deliverable">
               <span class="sum-phase">Fase ${t(it.phase)}</span>
@@ -836,10 +1122,12 @@ export class PropostaView {
                 <span class="prop-badge prop-badge--hours"><span class="sr-only-inline">Horas: </span>${num(p.hours)} h</span>
                 <span class="prop-badge price prop-badge--price"><span class="sr-only-inline">Valor: </span>${brl(p.price)}</span>
               </div>` : ''}
+              ${this.renderRuleBreakNotice(ruleBreak, { variant: 'summary' })}
             </li>
           `;
         }).join('')}
       </ul>
+      ${this.renderRuleBreakNotice(s.ruleBreakNotice, { variant: 'summary' })}
     `;
   }
 
@@ -1065,7 +1353,7 @@ export class PropostaView {
               <div class="brand-maxcode-info">
                 <div class="brand-maxcode-title">
                   <span class="brand-maxcode-name">${t(proponent.name)}</span>
-                  <span class="brand-maxcode-badge">Software House</span>
+                  <span class="brand-maxcode-badge">Software Architect House</span>
                 </div>
                 <div class="brand-maxcode-slogan">${t(proponent.slogan)}</div>
               </div>
@@ -1081,7 +1369,7 @@ export class PropostaView {
           <div class="proposal-meta-grid">
             <div class="proposal-meta-card">
               <div class="proposal-meta-label">Identificador / Versão</div>
-              <div class="proposal-meta-value highlight">${t(meta.id)} · v${t(meta.version)}</div>
+              <div class="proposal-meta-value highlight">${t(meta.id)}${this.getEffectiveVersion(meta) ? ` · v${t(this.getEffectiveVersion(meta))}` : ''}</div>
             </div>
             <div class="proposal-meta-card">
               <div class="proposal-meta-label">Data de Emissão${meta.startDate ? ' / Início' : ''}</div>
@@ -1314,6 +1602,7 @@ export class PropostaView {
 
   renderFeatureCard(feature, meta) {
     const existing = isExisting(feature);
+    const inDev = !existing && isInDevelopment(feature);
     const allPrints = Array.isArray(feature.prints) ? feature.prints.filter(pr => pr && getPrintViews(pr).length) : [];
     const included = this.resolveIncludedItems(feature, allPrints);
     const includedPrints = new Set(included.flatMap(item => item.prints));
@@ -1333,11 +1622,11 @@ export class PropostaView {
     ];
 
     return `
-      <article class="proposal-feature-card ${existing ? 'is-existing' : 'is-new'} ${expanded ? '' : 'is-collapsed'}" id="card-${fid}" ${existing ? 'aria-disabled="true"' : ''} tabindex="-1" data-feature-card="${fid}">
+      <article class="proposal-feature-card ${existing ? 'is-existing' : (inDev ? 'is-in-development' : 'is-new')} ${expanded ? '' : 'is-collapsed'}" id="card-${fid}" ${existing ? 'aria-disabled="true"' : ''} tabindex="-1" data-feature-card="${fid}">
         <header class="feature-card-header" data-feature-toggle-area>
           <div class="feature-header-left">
             <span class="feature-phase-badge">Fase ${t(feature.phase)}</span>
-            ${this.renderStatusSeal(existing)}
+            ${this.renderStatusSeal(existing, feature)}
             <h3 class="feature-title" id="feature-title-${fid}">${t(existing ? stripExistingSuffix(feature.title) : feature.title)}</h3>
           </div>
           <div class="feature-metrics-badges">
@@ -1366,6 +1655,8 @@ export class PropostaView {
               <span>${existing ? '<strong>Já existente:</strong> ' : ''}${t(feature.note)}</span>
             </div>
           ` : ''}
+
+          ${this.renderRuleBreakNotice(feature.ruleBreakNotice)}
 
           ${Array.isArray(feature.steps) && feature.steps.length ? `
             <div class="feature-steps-title">Fluxo Operacional Passo a Passo:</div>
@@ -1503,6 +1794,24 @@ export class PropostaView {
       <div class="out-of-scope-notice" role="note"${id ? ` id="${t(id)}" tabindex="-1"` : ''}>
         ${n.label ? `<span class="out-of-scope-notice-label">${lucide('circle-alert', { size: 13, strokeWidth: 2.4 })}${t(n.label)}</span>` : ''}
         ${n.text ? `<p class="out-of-scope-notice-text">${t(n.text)}</p>` : ''}
+      </div>
+    `;
+  }
+
+  /** Alerta de alteração/quebra de regra base ({label, text}); renderizado com role="alert" em destaque. */
+  renderRuleBreakNotice(n, { variant = 'default', id = '' } = {}) {
+    if (!n || typeof n !== 'object' || !(n.label || n.text)) return '';
+    const iconSvg = lucide('alert-triangle', { size: 16, strokeWidth: 2.2, extraAttrs: 'aria-hidden="true"' });
+    const icon = iconSvg || '<span class="rule-break-alert-fallback" aria-hidden="true">⚠</span>';
+    const variantClass = variant !== 'default' ? ` rule-break-alert--${t(variant)}` : '';
+    const heading = n.label || 'Alerta de regra de negócio';
+    return `
+      <div class="rule-break-alert${variantClass}" role="alert"${id ? ` id="${t(id)}" tabindex="-1"` : ''}>
+        <div class="rule-break-alert-header">
+          <span class="rule-break-alert-icon" aria-hidden="true">${icon}</span>
+          <strong class="rule-break-alert-label">${t(heading)}</strong>
+        </div>
+        ${n.text ? `<p class="rule-break-alert-text">${t(n.text)}</p>` : ''}
       </div>
     `;
   }
@@ -2114,7 +2423,9 @@ export class PropostaView {
                     <td class="text-center cell-phase" data-label="Fase"><strong>${t(item.phase)}</strong></td>
                     <td class="cell-name" data-label="Etapa / Módulo">
                       <span>${t(existing ? stripExistingSuffix(item.name) : item.name)}</span>
+                      ${!existing && isInDevelopment(item) ? `<span class="prop-badge in-development">${lucide('zap', { size: 12, strokeWidth: 2.2 })}${t(item.statusLabel || 'Em desenvolvimento')}</span>` : ''}
                       ${item.note ? `<span class="cell-note">${t(item.note)}</span>` : ''}
+                      ${this.renderRuleBreakNotice(item.ruleBreakNotice, { variant: 'compact' })}
                     </td>
                     ${existing ? `
                       <td class="text-center cell-existing" data-label="Situação" colspan="3">${existingBadge()}</td>
@@ -2795,10 +3106,14 @@ export class PropostaView {
     return this.featureExpanded?.has(key) ? this.featureExpanded.get(key) : !existing;
   }
 
-  renderStatusSeal(existing) {
-    return existing
-      ? `<span class="feature-delivered-badge">${lucide('circle-check', { size: 12, strokeWidth: 2.4 })}Já entregue</span>`
-      : '<span class="feature-new-badge">Nova</span>';
+  renderStatusSeal(existing, item = {}) {
+    if (existing) {
+      return `<span class="feature-delivered-badge">${lucide('circle-check', { size: 12, strokeWidth: 2.4 })}Já entregue</span>`;
+    }
+    if (isInDevelopment(item)) {
+      return `<span class="feature-in-dev-badge">${lucide('zap', { size: 12, strokeWidth: 2.2 })}${t(item.statusLabel || 'Em desenvolvimento')}</span>`;
+    }
+    return `<span class="feature-new-badge">${t(item.statusLabel || 'Nova')}</span>`;
   }
 
   renderCollapseToggle(key, expanded) {
@@ -2896,15 +3211,16 @@ export class PropostaView {
   /** Planilha por área de fase sem card próprio (demais fases), como item colapsável. */
   renderPhaseSheetItem(p, meta) {
     const existing = isExisting(p);
+    const inDev = !existing && isInDevelopment(p);
     const key = `sheet-phase-${t(p.phase)}`;
     const expanded = this.isCollapsibleExpanded(key, existing);
     const title = t(existing ? stripExistingSuffix(p.name) : p.name);
     return `
-      <article class="proposal-feature-card phase-sheet-card ${existing ? 'is-existing' : 'is-new'} ${expanded ? '' : 'is-collapsed'}" id="${key}" ${existing ? 'aria-disabled="true"' : ''} tabindex="-1" data-feature-card="${key}">
+      <article class="proposal-feature-card phase-sheet-card ${existing ? 'is-existing' : (inDev ? 'is-in-development' : 'is-new')} ${expanded ? '' : 'is-collapsed'}" id="${key}" ${existing ? 'aria-disabled="true"' : ''} tabindex="-1" data-feature-card="${key}">
         <header class="feature-card-header" data-feature-toggle-area>
           <div class="feature-header-left">
             <span class="feature-phase-badge">Fase ${t(p.phase)}</span>
-            ${this.renderStatusSeal(existing)}
+            ${this.renderStatusSeal(existing, p)}
             <h4 class="feature-title" id="feature-title-${key}">${title}</h4>
           </div>
           <div class="feature-metrics-badges">
@@ -2915,6 +3231,7 @@ export class PropostaView {
         </header>
         <div class="feature-card-collapse" id="feature-body-${key}" role="region" aria-labelledby="feature-title-${key}" ${expanded ? '' : 'inert'}>
           <div class="feature-card-body">
+            ${this.renderRuleBreakNotice(p.ruleBreakNotice)}
             ${this.renderAreaSheet(p, meta, { title: `Fase ${p.phase} - ${title}`, existing, idPrefix: `${key}-table`, showHeader: false })}
           </div>
         </div>
@@ -3062,7 +3379,7 @@ export class PropostaView {
         this.closePrintLightbox();
         await this.loadPrintImages();
         const previousTitle = document.title;
-        document.title = normalizeDashes(`Proposta Comercial ${this.data.meta.id} - Alvenius`);
+        document.title = this.buildProposalDocumentTitle(this.data.meta);
         window.print();
         document.title = previousTitle;
       });
@@ -3094,6 +3411,9 @@ export class PropostaView {
       this.beforePrintBound = true;
       window.addEventListener('beforeprint', () => {
         if (!this.isMounted()) return;
+        if (this.data?.meta) {
+          document.title = this.buildProposalDocumentTitle(this.data.meta);
+        }
         this.closePrintLightbox();
         this.loadPrintImages();
       });
@@ -3105,14 +3425,32 @@ export class PropostaView {
       btnRetry.addEventListener('click', () => this.render());
     }
 
-    // 3. Demo App (logo e link): mesmo destino do antigo "Voltar" (menu se logado, senão login)
+    // 3. Demo App (logo e link): abre build externo nativamente ou navega para app-demo com a versão ativa
     this.container.querySelectorAll('[data-bar-home]').forEach(link => {
       link.addEventListener('click', (e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+        const appBuild = this.getActiveAppBuild(this.data);
+        if (this.isExternalBuild(appBuild)) return; // link externo / _blank segue href nativamente
         e.preventDefault();
-        if (typeof this.options.onNavigate === 'function') this.options.onNavigate('app-demo');
+        let resolvedVersion = this.activeVersion || this.getRequestedVersionFromUrl() || this.defaultVersion || null;
+        if (!resolvedVersion && appBuild?.url) {
+          try {
+            resolvedVersion = new URL(appBuild.url, window.location.href).searchParams.get('versao');
+          } catch { /* noop */ }
+        }
+        if (typeof this.options.onNavigate === 'function') {
+          this.options.onNavigate('app-demo', {
+            versao: resolvedVersion,
+            proposalId: this.data?.meta?.id || null,
+            buildVersion: appBuild?.version || null,
+            appBuild
+          });
+        }
       });
     });
+
+    // 3.0a Seletor de versões da proposta (dropdown compacto inline)
+    this.setupVersionDropdown();
 
     // 3.00 Sair do acesso (encerra nível 1 + nível 2; o shell chama /api/acesso/sair)
     this.container.querySelectorAll('[data-sair-acesso]').forEach(btn => {
@@ -3134,6 +3472,69 @@ export class PropostaView {
 
     // 5. Botão flutuante de scroll (rodapé / topo)
     this.setupScrollFab();
+  }
+
+  teardownVersionDropdown() {
+    if (this.versionDropdownAbort) {
+      this.versionDropdownAbort.abort();
+      this.versionDropdownAbort = null;
+    }
+  }
+
+  setupVersionDropdown() {
+    this.teardownVersionDropdown();
+    const dropdown = this.container?.querySelector('[data-version-control]');
+    const trigger = dropdown?.querySelector('[data-version-trigger]');
+    const menu = dropdown?.querySelector('[data-version-menu]');
+    if (!dropdown || !trigger || !menu) return;
+
+    const abort = new AbortController();
+    this.versionDropdownAbort = abort;
+    const { signal } = abort;
+
+    const setOpen = (open, { restoreFocus = false } = {}) => {
+      if (this.versionLoading && open) return;
+      dropdown.classList.toggle('is-open', open);
+      trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+      menu.hidden = !open;
+      if (!open && restoreFocus) trigger.focus();
+    };
+
+    trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (trigger.disabled || this.versionLoading) return;
+      const isOpen = trigger.getAttribute('aria-expanded') === 'true';
+      setOpen(!isOpen);
+    }, { signal });
+
+    menu.querySelectorAll('[data-version-value]').forEach((option) => {
+      option.addEventListener('click', () => {
+        const nextVersion = String(option.dataset.versionValue || '').trim();
+        setOpen(false);
+        if (nextVersion) this.selectVersion(nextVersion);
+      }, { signal });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!dropdown.isConnected) {
+        this.teardownVersionDropdown();
+        return;
+      }
+      if (trigger.getAttribute('aria-expanded') === 'true' && !dropdown.contains(e.target)) {
+        setOpen(false);
+      }
+    }, { signal });
+
+    document.addEventListener('keydown', (e) => {
+      if (!dropdown.isConnected) {
+        this.teardownVersionDropdown();
+        return;
+      }
+      if (e.key === 'Escape' && trigger.getAttribute('aria-expanded') === 'true') {
+        e.preventDefault();
+        setOpen(false, { restoreFocus: dropdown.contains(document.activeElement) });
+      }
+    }, { signal });
   }
 
   teardownScrollFab() {
