@@ -1998,7 +1998,37 @@ td.text-center {
   letter-spacing: 0.3px;
 }
 
+/* Badge "Em desenvolvimento" (status: in_development) — distinto de "Nova" e "Já existente" */
+.feature-in-dev-badge,
+.prop-badge.in-development {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #F59E0B;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+.feature-in-dev-badge svg,
+.prop-badge.in-development svg {
+  color: #D97706;
+  flex-shrink: 0;
+}
+.proposal-table td.cell-name .prop-badge.in-development {
+  margin-left: 8px;
+  vertical-align: middle;
+  font-size: 10px;
+  padding: 2px 7px;
+}
+
 .proposal-feature-card.is-new { border-color: #A6C1F5; }
+.proposal-feature-card.is-in-development { border-color: #FCD34D; }
 
 /* Card "Já existente": desabilitado visualmente (cinza, opacidade reduzida, sem hover), mas legível. */
 .proposal-feature-card.is-existing[aria-disabled="true"] {
@@ -4925,9 +4955,6 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
   .btn-save-pdf--fab { min-width: 52px; min-height: 52px; padding: 0; justify-content: center; border-radius: 50%; }
   .btn-save-pdf--fab .btn-label-full { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; display: block; }
 }
-@media screen and (min-width: 481px) and (max-width: 1100px) {
-  .proposal-action-bar .proposal-bar-tag, .proposal-action-bar .proposal-bar-divider { display: none; } /* evita sobrepor os botões */
-}
 @media print { .btn-save-pdf--fab { display: none !important; } }
 
 /* Sprints já entregues (visão Resumida): cinza/verde suave, distinto das sprints a entregar */
@@ -5284,3 +5311,504 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
   font-size: 12px;
   text-align: center;
 }
+
+/* ==========================================================================
+   Dropdown Compacto Inline de Versões (.proposal-version-dropdown)
+   + Layout Responsivo do Header (1 linha no desktop largo / 2 linhas <= 1120px)
+   ========================================================================== */
+.proposal-action-bar {
+  gap: 16px;
+  flex-wrap: nowrap;
+  overflow: visible;
+  z-index: 110;
+}
+
+.proposal-bar-brand {
+  order: 1;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.proposal-bar-doc-inline {
+  order: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.proposal-bar-right {
+  order: 3;
+  margin-left: auto;
+}
+
+.proposal-bar-tag {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.proposal-version-dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.proposal-version-trigger {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(147, 197, 253, 0.45);
+  background: rgba(31, 79, 216, 0.32);
+  color: #EFF6FF;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
+}
+
+.proposal-version-trigger:hover:not(:disabled) {
+  background: rgba(31, 79, 216, 0.48);
+  border-color: rgba(147, 197, 253, 0.72);
+  color: #FFFFFF;
+}
+
+.proposal-version-trigger:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 2px;
+  background: rgba(31, 79, 216, 0.48);
+  border-color: #93C5FD;
+  color: #FFFFFF;
+}
+
+.proposal-version-trigger.is-single,
+.proposal-version-trigger.is-single:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.proposal-version-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #60A5FA;
+  box-shadow: 0 0 0 2px rgba(31, 79, 216, 0.38);
+  flex-shrink: 0;
+}
+
+.proposal-version-dot--placeholder {
+  visibility: hidden;
+  box-shadow: none;
+}
+
+.proposal-version-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  color: #BFDBFE;
+  flex-shrink: 0;
+  transition: transform 150ms ease;
+}
+
+.proposal-version-dropdown.is-open .proposal-version-chevron {
+  transform: rotate(180deg);
+}
+
+.proposal-version-spinner {
+  display: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #93C5FD;
+  border-radius: 50%;
+  animation: proposal-version-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+.proposal-version-dropdown.is-loading .proposal-version-trigger {
+  opacity: 0.72;
+  cursor: progress;
+}
+
+.proposal-version-dropdown.is-loading .proposal-version-trigger .proposal-version-dot {
+  display: none;
+}
+
+.proposal-version-dropdown.is-loading .proposal-version-spinner {
+  display: inline-block;
+}
+
+@keyframes proposal-version-spin {
+  to { transform: rotate(360deg); }
+}
+
+.proposal-version-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 140;
+  min-width: 160px;
+  background: #0B2545;
+  border: 1px solid rgba(147, 197, 253, 0.30);
+  border-radius: 10px;
+  box-shadow: 0 10px 24px rgba(2, 6, 23, 0.38);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.proposal-version-menu[hidden] {
+  display: none;
+}
+
+.proposal-version-option {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #E2E8F0;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.proposal-version-option:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.10);
+  color: #FFFFFF;
+}
+
+.proposal-version-option:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: -2px;
+  background: rgba(255, 255, 255, 0.10);
+  color: #FFFFFF;
+}
+
+.proposal-version-option.is-active,
+.proposal-version-option.is-active:disabled {
+  background: rgba(31, 79, 216, 0.28);
+  color: #EFF6FF;
+  font-weight: 600;
+  cursor: default;
+  opacity: 1;
+}
+
+.proposal-version-option-label {
+  flex: 1 1 auto;
+}
+
+.proposal-version-option-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #93C5FD;
+  letter-spacing: 0.02em;
+}
+
+/* Responsivo (<= 1120px até mobile): quebra em 2 linhas sem espremer itens nem ocultar o texto */
+@media screen and (max-width: 1120px) {
+  .view-proposta-wrapper {
+    --prop-bar-h: 98px;
+  }
+
+  .proposal-action-bar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: auto;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    row-gap: 8px;
+    column-gap: 12px;
+  }
+
+  .proposal-bar-brand {
+    order: 1;
+  }
+
+  .proposal-bar-right {
+    order: 2;
+    margin-left: auto;
+    gap: 8px;
+  }
+
+  .proposal-bar-doc-inline {
+    order: 3;
+    flex: 1 0 100%;
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .proposal-bar-doc-inline .proposal-bar-divider {
+    display: none;
+  }
+
+  .proposal-bar-tag {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* Desktop médio / compacto (861px–1120px): botões com rótulo confortáveis na Linha 1 */
+@media screen and (max-width: 1120px) and (min-width: 861px) {
+  .proposal-action-bar {
+    --bar-btn-px: 10px;
+    --bar-btn-fs: 12px;
+    --bar-btn-gap: 6px;
+  }
+
+  .proposal-action-bar .view-switch-btn {
+    padding: 0 9px;
+  }
+}
+
+/* Tablet (481px–860px, incluindo 768px): links em modo ícone na Linha 1 */
+@media screen and (max-width: 860px) and (min-width: 481px) {
+  .proposal-action-bar {
+    --bar-btn-px: 0px;
+    column-gap: 10px;
+  }
+
+  .proposal-bar-right {
+    gap: 8px;
+  }
+
+  .proposal-action-bar .proposal-bar-link {
+    min-width: var(--bar-btn-h);
+  }
+
+  .proposal-action-bar .proposal-bar-link-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .proposal-action-bar .view-switch-btn {
+    padding: 0 10px;
+    font-size: 12px;
+  }
+}
+
+/* Mobile (<= 480px, validado em 360x740 com 0px de sobreposição/overflow) */
+@media screen and (max-width: 480px) {
+  .view-proposta-wrapper {
+    --prop-bar-h: 94px;
+  }
+
+  .proposal-action-bar {
+    --bar-btn-h: 36px;
+    --bar-btn-px: 0px;
+    padding: 8px 10px;
+    row-gap: 8px;
+    column-gap: 8px;
+  }
+
+  .proposal-bar-logo {
+    min-width: 32px;
+    min-height: 32px;
+  }
+
+  .proposal-bar-right {
+    gap: 6px;
+  }
+
+  .proposal-bar-doc-inline {
+    gap: 6px;
+    padding-top: 6px;
+  }
+
+  .proposal-bar-tag {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 4px 8px;
+    font-size: 11.5px;
+    gap: 5px;
+  }
+
+  .proposal-bar-tag svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .proposal-version-trigger {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 11px;
+    gap: 4px;
+  }
+
+  .proposal-version-dot {
+    width: 5px;
+    height: 5px;
+  }
+
+  .proposal-version-menu {
+    left: auto;
+    right: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proposal-version-trigger,
+  .proposal-version-chevron,
+  .proposal-version-option {
+    transition: none;
+  }
+
+  .proposal-version-spinner {
+    animation: none;
+  }
+}
+
+@media print {
+  .proposal-version-dropdown {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   Alerta de Quebra / Alteração de Regra Base (ruleBreakNotice)
+   ========================================================================== */
+.rule-break-alert {
+  margin: 12px 0;
+  padding: 12px 14px;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef2f2 100%);
+  border: 1px solid #f59e0b;
+  border-left: 4px solid #dc2626;
+  border-radius: 8px;
+  color: #7f1d1d;
+  font-size: 13px;
+  line-height: 1.55;
+  box-shadow: 0 1px 3px rgba(220, 38, 38, 0.08);
+}
+
+.rule-break-alert-header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 4px;
+}
+
+.rule-break-alert-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #dc2626;
+  flex-shrink: 0;
+}
+
+.rule-break-alert-icon svg {
+  stroke: #dc2626;
+  flex-shrink: 0;
+}
+
+.rule-break-alert-fallback {
+  font-size: 15px;
+  line-height: 1;
+  color: #dc2626;
+}
+
+.rule-break-alert-label {
+  display: inline-block;
+  color: #991b1b;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.rule-break-alert-text {
+  margin: 0;
+  color: #7c2d12;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+/* Variante compacta dentro da tabela de investimento */
+.rule-break-alert--compact {
+  margin: 8px 0 2px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.rule-break-alert--compact .rule-break-alert-label {
+  font-size: 11px;
+}
+
+.rule-break-alert--compact .rule-break-alert-text {
+  font-size: 12px;
+}
+
+/* Variante no modo Resumido (ocupa linha inteira no deliverable) */
+.sum-deliverable .rule-break-alert--summary {
+  flex: 1 0 100%;
+  width: 100%;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+}
+
+@media print {
+  .rule-break-alert {
+    background: #fef2f2 !important;
+    border: 1px solid #f59e0b !important;
+    border-left: 4px solid #dc2626 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .rule-break-alert-label,
+  .rule-break-alert-icon,
+  .rule-break-alert-icon svg {
+    color: #991b1b !important;
+    stroke: #dc2626 !important;
+  }
+
+  .rule-break-alert-text {
+    color: #7c2d12 !important;
+  }
+}
+

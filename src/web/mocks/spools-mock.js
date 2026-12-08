@@ -4,6 +4,7 @@
  */
 
 import { getProjectRef } from './projects-mock.js';
+import { isFase11Enabled } from '../version.js';
 
 export const defaultUserData = {
   username: 'josuellopes',
@@ -103,8 +104,23 @@ export const initialSpoolsCaldeiraria = [
     ]
   },
   {
-    id: 'spool-0002',
+    id: 'spool-0009',
     sequencial: '0002',
+    codigo: 'SP-0414-00008-002',
+    descricao: 'Carretel Aço Carbono 4pol Sch 40 (Cadastro direto apenas SPOOL)',
+    status: 'reservado',
+    inicio: '08/12/2026 às 09:40',
+    finalizado: '-- / -- / ---- às -- : --',
+    projetoId: 'prj-0414',
+    processo: 'CA',
+    semComponentes: true,
+    etapaAtual: 'Cadastrado sem componentes / Aguardando Início',
+    historicoSucata: [],
+    componentes: []
+  },
+  {
+    id: 'spool-0002',
+    sequencial: '0003',
     codigo: 'SP-0414-00002-005',
     descricao: 'Spool Curva 90° Curta 16pol x SCH80 com Flanges Soltos',
     status: 'execucao',
@@ -264,6 +280,8 @@ export const initialSpoolsCaldeiraria = [
     inicio: '-- / -- / ---- às -- : --',
     finalizado: '-- / -- / ---- às -- : --',
     projetoId: 'prj-0427',
+    processo: 'CA',
+    semComponentes: false,
     etapaAtual: 'Aguardando Início na Caldeiraria',
     historicoSucata: [],
     componentes: [
@@ -271,6 +289,21 @@ export const initialSpoolsCaldeiraria = [
       { item: '02', descricao: 'TUBO SEM COSTURA 14POL PAREDE SCH80', qtd: '1500 MM' },
       { item: '03', descricao: 'FLANGE PESCOÇO 14POL 300# RF', qtd: '1 UN' }
     ]
+  },
+  {
+    id: 'spool-0010',
+    sequencial: '0009',
+    codigo: 'SP-0427-00009-001',
+    descricao: 'Spool Curva 90° 8pol Sch 40 (Cadastro direto apenas SPOOL)',
+    status: 'reservado',
+    inicio: '08/12/2026 às 10:15',
+    finalizado: '-- / -- / ---- às -- : --',
+    projetoId: 'prj-0427',
+    processo: 'CA',
+    semComponentes: true,
+    etapaAtual: 'Cadastrado sem componentes / Aguardando Início',
+    historicoSucata: [],
+    componentes: []
   }
 ];
 
@@ -293,6 +326,23 @@ export const initialSpoolsRevestimento = [
       { item: '02', descricao: 'PÓ DE RESINA EPÓXI TERMOFUSÃO SCOTCHKOTE 206N', qtd: '12 KG' },
       { item: '03', descricao: 'INSPEÇÃO DE ESPESSURA E DESCONTINUIDADE POR HOLIDAY DETECTOR', qtd: '1 ENSAIO' }
     ]
+  },
+  {
+    id: 'spool-rv-0008',
+    sequencial: '0002',
+    codigo: 'SP-0820-00011-002',
+    descricao: 'Carretel 12pol Revestimento FBE (Cadastro direto apenas SPOOL)',
+    status: 'reservado',
+    inicio: '08/12/2026 às 10:30',
+    finalizado: '-- / -- / ---- às -- : --',
+    inicioRevestimento: '08/12/2026 às 10:30',
+    finalizadoRevestimento: '-- / -- / ---- às -- : --',
+    projetoId: 'prj-0414',
+    processo: 'RV',
+    semComponentes: true,
+    etapaAtual: 'Cadastrado sem componentes / Aguardando Revestimento',
+    historicoSucata: [],
+    componentes: []
   },
   {
     id: 'spool-rv-0002',
@@ -442,6 +492,23 @@ export const initialSpoolsPintura = [
     ]
   },
   {
+    id: 'spool-pt-0007',
+    sequencial: '0002',
+    codigo: 'SP-0935-00002-001',
+    descricao: 'Carretel 10pol Pintura Epóxi (Cadastro direto apenas SPOOL)',
+    status: 'reservado',
+    inicio: '08/12/2026 às 11:00',
+    finalizado: '-- / -- / ---- às -- : --',
+    inicioPintura: '08/12/2026 às 11:00',
+    finalizadoPintura: '-- / -- / ---- às -- : --',
+    projetoId: 'prj-0414',
+    processo: 'PI',
+    semComponentes: true,
+    etapaAtual: 'Cadastrado sem componentes / Aguardando Pintura',
+    historicoSucata: [],
+    componentes: []
+  },
+  {
     id: 'spool-pt-0002',
     sequencial: '0002',
     codigo: 'SP-0935-00003-001',
@@ -585,18 +652,29 @@ export const stageBaseCounters = {
 };
 
 /**
- * Clona a lista inicial e resolve o vínculo de projeto (projetoId → código/nome de projects-mock.js)
+ * Clona a lista inicial, garante processo/semComponentes e resolve o vínculo de projeto (projetoId → código/nome de projects-mock.js)
  */
-function withProjects(list) {
-  return JSON.parse(JSON.stringify(list)).map(spool => ({ ...spool, ...(getProjectRef(spool.projetoId) || {}) }));
+function withProjects(list, defaultProcess = 'CA') {
+  return JSON.parse(JSON.stringify(list)).map(spool => {
+    const componentes = Array.isArray(spool.componentes) ? spool.componentes : [];
+    const processo = ['CA', 'RV', 'PI'].includes(spool.processo) ? spool.processo : defaultProcess;
+    const semComponentes = typeof spool.semComponentes === 'boolean' ? spool.semComponentes : componentes.length === 0;
+    return {
+      ...spool,
+      processo,
+      semComponentes,
+      componentes,
+      ...(getProjectRef(spool.projetoId) || {})
+    };
+  });
 }
 
 function createInitialState() {
   return {
     user: null,
-    spoolsCaldeiraria: withProjects(initialSpoolsCaldeiraria),
-    spoolsRevestimento: withProjects(initialSpoolsRevestimento),
-    spoolsPintura: withProjects(initialSpoolsPintura),
+    spoolsCaldeiraria: withProjects(initialSpoolsCaldeiraria, 'CA'),
+    spoolsRevestimento: withProjects(initialSpoolsRevestimento, 'RV'),
+    spoolsPintura: withProjects(initialSpoolsPintura, 'PI'),
     spools: [],
     counters: { ...statusDefinitions }
   };
@@ -607,9 +685,10 @@ let state = createInitialState();
 
 export function getSpools(stageKey = 'caldeiraria') {
   const key = String(stageKey).toLowerCase();
-  if (key === 'revestimento') return state.spoolsRevestimento;
-  if (key === 'pintura') return state.spoolsPintura;
-  return state.spoolsCaldeiraria;
+  const list = key === 'revestimento'
+    ? state.spoolsRevestimento
+    : (key === 'pintura' ? state.spoolsPintura : state.spoolsCaldeiraria);
+  return isFase11Enabled() ? list : list.filter(s => !s.semComponentes);
 }
 
 /**
@@ -623,19 +702,21 @@ export function getSpoolsByProject(stageKey = 'caldeiraria', projectId = null) {
 export function getSpoolByCode(codigo, stageKey = null) {
   if (!codigo) return null;
   const cleanCode = codigo.trim().toUpperCase();
+  const allowNoComponents = isFase11Enabled();
+  const match = (s) => s.codigo.toUpperCase() === cleanCode && (allowNoComponents || !s.semComponentes);
 
   if (stageKey) {
     const stageSpools = getSpools(stageKey);
-    const found = stageSpools.find(s => s.codigo.toUpperCase() === cleanCode);
+    const found = stageSpools.find(match);
     if (found) return found;
   }
 
   // Busca em todos os processos caso não especificado ou não encontrado no estágio
   return (
-    state.spoolsCaldeiraria.find(s => s.codigo.toUpperCase() === cleanCode) ||
-    state.spoolsRevestimento.find(s => s.codigo.toUpperCase() === cleanCode) ||
-    state.spoolsPintura.find(s => s.codigo.toUpperCase() === cleanCode) ||
-    state.spools.find(s => s.codigo.toUpperCase() === cleanCode) ||
+    state.spoolsCaldeiraria.find(match) ||
+    state.spoolsRevestimento.find(match) ||
+    state.spoolsPintura.find(match) ||
+    state.spools.find(match) ||
     null
   );
 }
@@ -699,33 +780,40 @@ export function getCountersByProject(stageKey = 'caldeiraria', projectId = null)
 }
 
 export function addSpool(novoSpool) {
-  const nextSeqNum = state.spoolsCaldeiraria.length + 1;
+  const processo = ['CA', 'RV', 'PI'].includes(novoSpool.processo) ? novoSpool.processo : 'CA';
+  const targetList = processo === 'RV'
+    ? state.spoolsRevestimento
+    : (processo === 'PI' ? state.spoolsPintura : state.spoolsCaldeiraria);
+
+  const nextSeqNum = targetList.length + 1;
   const sequencial = String(nextSeqNum).padStart(4, '0');
   
   const now = new Date();
   const dataFormatada = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()} às ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
+  const componentes = Array.isArray(novoSpool.componentes) ? [...novoSpool.componentes] : [];
+  const semComponentes = typeof novoSpool.semComponentes === 'boolean'
+    ? novoSpool.semComponentes
+    : componentes.length === 0;
+
   const spool = {
-    id: `spool-${sequencial}`,
+    id: `spool-${processo.toLowerCase()}-${sequencial}`,
     sequencial,
     codigo: novoSpool.codigo.trim().toUpperCase(),
-    descricao: novoSpool.descricao.trim(),
+    descricao: (novoSpool.descricao || '').trim(),
+    processo,
+    semComponentes,
     status: novoSpool.status || 'reservado',
     inicio: dataFormatada,
     finalizado: '-- / -- / ---- às -- : --',
     ...(getProjectRef(novoSpool.projetoId) || {}),
-    etapaAtual: 'Cadastrado / Aguardando Início',
+    etapaAtual: semComponentes ? 'Cadastrado sem componentes / Aguardando Início' : 'Cadastrado / Aguardando Início',
     historicoSucata: [],
-    componentes: novoSpool.componentes && novoSpool.componentes.length > 0 
-      ? novoSpool.componentes 
-      : [
-          { item: '01', descricao: 'TUBO AÇO CARBONO PADRÃO ALVENIUS', qtd: '1000 MM' },
-          { item: '02', descricao: 'FLANGE SOBREPOSTO 150#', qtd: '2 UN' }
-        ]
+    componentes
   };
 
   state.spools.unshift(spool);
-  state.spoolsCaldeiraria.unshift(spool);
+  targetList.unshift(spool);
   return spool;
 }
 

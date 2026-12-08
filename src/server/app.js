@@ -10,6 +10,7 @@ const { validar } = require('./handlers/validar');
 const { sessao } = require('./handlers/sessao');
 const { sair } = require('./handlers/sair');
 const { proposta } = require('./handlers/proposta');
+const { versoes } = require('./handlers/versoes');
 const { prints, PREFIX: PRINTS_PREFIX } = require('./handlers/prints');
 const { demoBundle } = require('./handlers/demo-bundle');
 
@@ -18,6 +19,7 @@ const ROUTES = {
   '/api/acesso/sessao': { GET: sessao },
   '/api/acesso/sair': { POST: sair },
   '/api/proposta': { GET: proposta },
+  '/api/proposta/versoes': { GET: versoes },
   '/api/demo/bundle': { GET: demoBundle },
 };
 
@@ -35,7 +37,10 @@ function classifyStatic(urlPath) {
 function createApp(config, overrides = {}) {
   const deps = {
     config,
-    repo: overrides.repo || createJsonProposalRepository({ proposalsDir: config.proposalsDir }),
+    repo: overrides.repo || createJsonProposalRepository({
+      proposalsDir: config.proposalsDir,
+      proposalId: config.proposalId,
+    }),
     limiter: overrides.limiter || createRateLimiter({
       max: config.rateLimitMax,
       windowSeconds: config.rateLimitWindowSeconds,

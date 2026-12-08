@@ -52,9 +52,12 @@ export function takeSharedAccess() {
   return p;
 }
 
-export function buildShareLink() {
+export function buildShareLink(versao) {
   if (!creds) return null;
-  return `${window.location.origin}${window.location.pathname.replace(/\/app-demo\/?$/, '/')}?route=proposta#${PARAM}=${enc({ empresa: creds.empresa, id: creds.id })}`;
+  const params = new URLSearchParams({ route: 'proposta' });
+  const v = versao || new URLSearchParams(window.location.search).get('versao');
+  if (v) params.set('versao', String(v).trim());
+  return `${window.location.origin}${window.location.pathname.replace(/\/app-demo\/?$/, '/')}?${params.toString()}#${PARAM}=${enc({ empresa: creds.empresa, id: creds.id })}`;
 }
 
 async function copy(text) {
@@ -74,8 +77,8 @@ async function copy(text) {
 }
 
 /** Web Share (mobile) quando disponível; senão copia. Feedback via toast do shell. */
-export async function shareAccessLink(toast) {
-  const url = buildShareLink();
+export async function shareAccessLink(toast, versao) {
+  const url = buildShareLink(versao);
   if (!url) {
     toast.info('Link indisponível', 'Acesse novamente com empresa e identificador para gerar o link.');
     return;

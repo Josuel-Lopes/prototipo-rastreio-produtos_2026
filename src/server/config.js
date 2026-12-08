@@ -56,6 +56,7 @@ function loadConfig(env = process.env) {
     proposalsDir: env.PROPOSALS_DIR
       ? path.resolve(env.PROPOSALS_DIR)
       : path.join(ROOT_DIR, 'proposals'),
+    proposalId: typeof env.PROPOSAL_ID === 'string' ? env.PROPOSAL_ID.trim() : '',
     maxBodyBytes: 2048,
   });
 }

@@ -4,7 +4,8 @@ Status: **IMPLEMENTADO (backend Node privado + frontend no GitHub Pages)**; este
 Dono: `spool-management-by-project-task-board` (`docs/architecture/**`). Branch de referência da última atualização: `feat/home-acesso-link-compartilhar`.
 
 ## Estado atual (resumo)
-- **Backend:** Node privado (`src/server/index.js`, handlers em `src/server/handlers/**`). Rotas: `POST /api/acesso/validar`, `GET /api/acesso/sessao`, `POST /api/acesso/sair`, `GET /api/proposta`, `GET /api/proposta/prints/*`, `GET /api/demo/bundle` (ver [contrato-api.md](./contrato-api.md)).
+- **Backend:** Node privado (`src/server/index.js`, handlers em `src/server/handlers/**`). Rotas implementadas: `POST /api/acesso/validar`, `GET /api/acesso/sessao`, `POST /api/acesso/sair`, `GET /api/proposta`, `GET /api/proposta/prints/*`, `GET /api/demo/bundle`. Contrato formalizado para múltiplas versões e vínculo com build do app: `GET /api/proposta/versoes` e parâmetro opcional `?versao=<pv>` em `/api/proposta`, `/api/proposta/prints/*` e `/api/demo/bundle` (ver [contrato-api.md](./contrato-api.md)).
+- **Modo estático (GitHub Pages):** contrato equivalente via manifesto opcional `proposals/versions.json` com fallback gracioso para versão única mantendo `proposals/proposta-template.json` intacto ([contrato-api.md](./contrato-api.md), [fluxo-acesso.md](./fluxo-acesso.md)).
 - **Frontend:** estático no **GitHub Pages**; token **Bearer em `sessionStorage`**; sem cookie no fluxo atual. `window.APP_CONFIG.apiBaseUrl` aponta para a API.
 - **Gate antes de qualquer rota**; Demo App só após N1, via bundle protegido (`fetch` → `Blob` → `import()`).
 - **Rotas:** `?route=app-demo` (e `/app-demo`); legadas → `app-demo`; desconhecida/sem rota → `proposta`.

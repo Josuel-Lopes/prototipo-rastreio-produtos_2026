@@ -10,6 +10,7 @@ import { API_BASE_URL, ACCESS_MODE, STATIC_ACCESS } from '../config.js';
 
 const TOKEN_KEY = 'acesso_token';
 const EXPIRES_KEY = 'acesso_expira_em';
+const PROPOSAL_ID_KEY = 'acesso_proposta_id';
 const MODE_KEY = 'acesso_modo_estatico'; // marca (sessionStorage) de que o fallback estático já foi decidido
 const RL_KEY = 'acesso_estatico_tentativas';
 const STATIC_PREFIX = 'static.';
@@ -135,7 +136,7 @@ const staticSession = () => {
   if (!token || !token.startsWith(STATIC_PREFIX)) return { authenticated: false, reason: 'none' };
   const exp = Date.parse(storage.get(EXPIRES_KEY) || '');
   if (!Number.isFinite(exp) || exp <= Date.now()) return { authenticated: false, reason: 'expired' };
-  return { authenticated: true, expiresAt: new Date(exp).toISOString() };
+  return { authenticated: true, expiresAt: new Date(exp).toISOString(), proposalId: storage.get(PROPOSAL_ID_KEY) || null };
 };
 
 async function staticValidar(company, proposalId) {
@@ -148,16 +149,150 @@ async function staticValidar(company, proposalId) {
     throw new ApiError(FALLBACK_MESSAGES[400], { status: 400 });
   }
   const [c, i] = await Promise.all([saltHash(normCompany(company)), saltHash(normId(proposalId))]);
-  const ok = STATIC_ACCESS.companyHashes.includes(c) && i === STATIC_ACCESS.idHash;
+  const allowedIdHashes = Array.isArray(STATIC_ACCESS.idHashes) && STATIC_ACCESS.idHashes.length
+    ? STATIC_ACCESS.idHashes
+    : (STATIC_ACCESS.idHash ? [STATIC_ACCESS.idHash] : []);
+  const ok = STATIC_ACCESS.companyHashes.includes(c) && allowedIdHashes.includes(i);
   const remaining = 300 - (Date.now() - started);
   if (remaining > 0) await wait(remaining);
   if (!ok) throw new ApiError('Dados de acesso inválidos.', { status: 401 });
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return {
     ok: true,
+    proposalId: proposalId.trim().replace(/\s+/g, '').toUpperCase(),
     token: STATIC_PREFIX + [...bytes].map((b) => b.toString(16).padStart(2, '0')).join(''),
     expiresAt: new Date(Date.now() + STATIC_ACCESS.ttlSeconds * 1000).toISOString()
   };
+}
+
+const VERSION_RE = /^[a-zA-Z0-9._-]{1,32}$/;
+let staticManifestCache = null;
+
+function sanitizeRelPath(relPath) {
+  if (typeof relPath !== 'string') return '';
+  const clean = relPath.trim().replace(/^\/+|\/+$/g, '');
+  if (!clean || clean.includes('\\') || /^[a-z]+:/i.test(clean)) return '';
+  const parts = clean.split('/');
+  if (parts.some((p) => !p || p === '.' || p === '..')) return '';
+  return parts.map(encodeURIComponent).join('/');
+}
+
+function normalizeAppBuild(raw) {
+  if (!raw || typeof raw !== 'object' || typeof raw.url !== 'string' || !raw.url.trim()) return null;
+  return {
+    version: typeof raw.version === 'string' && raw.version.trim() ? raw.version.trim() : null,
+    url: raw.url.trim(),
+    bundlePath: typeof raw.bundlePath === 'string' && raw.bundlePath.trim() ? raw.bundlePath.trim() : null,
+    target: raw.target === '_blank' ? '_blank' : '_self'
+  };
+}
+
+function normalizeVersionsResponse(raw) {
+  const list = Array.isArray(raw) ? raw : (Array.isArray(raw?.versions) ? raw.versions : []);
+  const versions = list
+    .filter((item) => item && typeof item.version === 'string' && VERSION_RE.test(item.version.trim()))
+    .map((item) => {
+      const version = item.version.trim();
+      return {
+        version,
+        label: typeof item.label === 'string' && item.label.trim() ? item.label.trim() : `v${version}`,
+        isDefault: Boolean(item.isDefault),
+        status: typeof item.status === 'string' ? item.status : null,
+        date: typeof item.date === 'string' ? item.date : null,
+        file: typeof item.file === 'string' ? item.file.trim() : null,
+        printsDir: typeof item.printsDir === 'string' ? item.printsDir.trim() : null,
+        appBuild: normalizeAppBuild(item.appBuild)
+      };
+    });
+
+  let defaultVersion = (!Array.isArray(raw) && typeof raw?.defaultVersion === 'string') ? raw.defaultVersion.trim() : null;
+  if (defaultVersion && !versions.some((v) => v.version === defaultVersion)) defaultVersion = null;
+  const marked = versions.find((v) => v.isDefault);
+  if (!defaultVersion) defaultVersion = marked ? marked.version : (versions[0]?.version || null);
+  if (versions.length && !marked && defaultVersion) {
+    const found = versions.find((v) => v.version === defaultVersion);
+    if (found) found.isDefault = true;
+  }
+
+  return {
+    proposalId: (!Array.isArray(raw) && typeof raw?.proposalId === 'string') ? raw.proposalId : null,
+    defaultVersion,
+    versions
+  };
+}
+
+/** Carrega (com cache isolado por proposalId) o manifesto `proposals/versions.json` no modo estático. */
+async function loadStaticManifest() {
+  const session = staticSession();
+  if (!session.authenticated) {
+    api.clearToken();
+    if (unauthorizedHandler) unauthorizedHandler('expired');
+    throw new ApiError(FALLBACK_MESSAGES[401], { status: 401 });
+  }
+  const sessionProposalId = session.proposalId ? String(session.proposalId).trim().toUpperCase() : null;
+  if (staticManifestCache && staticManifestCache._sessionProposalId === sessionProposalId) {
+    return staticManifestCache;
+  }
+  try {
+    const text = await staticFetch('versions.json', 'text');
+    const parsed = JSON.parse(text);
+
+    // Formato multi-proposta: { "proposals": { "PROP-2026-011": { ... }, "PROP-2026-012": { ... } } }
+    if (parsed && typeof parsed === 'object' && parsed.proposals && typeof parsed.proposals === 'object' && !Array.isArray(parsed.proposals)) {
+      if (!sessionProposalId) {
+        staticManifestCache = { proposalId: null, defaultVersion: null, versions: [], fallback: false, _sessionProposalId: sessionProposalId };
+        return staticManifestCache;
+      }
+      const targetNorm = normId(sessionProposalId);
+      const matchedKey = Object.keys(parsed.proposals).find((k) => normId(k) === targetNorm);
+      if (!matchedKey) {
+        // Isolamento estrito: nunca retornar versões de outra proposta
+        staticManifestCache = { proposalId: sessionProposalId, defaultVersion: null, versions: [], fallback: false, _sessionProposalId: sessionProposalId };
+        return staticManifestCache;
+      }
+      const proposalEntry = parsed.proposals[matchedKey];
+      staticManifestCache = {
+        ...normalizeVersionsResponse({ ...(proposalEntry && typeof proposalEntry === 'object' ? proposalEntry : {}), proposalId: matchedKey }),
+        fallback: false,
+        _sessionProposalId: sessionProposalId
+      };
+      return staticManifestCache;
+    }
+
+    // Formato legado de proposta única: garante isolamento quando proposalId da sessão está presente
+    const normalized = normalizeVersionsResponse(parsed);
+    if (sessionProposalId && normalized.proposalId && normId(normalized.proposalId) !== normId(sessionProposalId)) {
+      staticManifestCache = { proposalId: sessionProposalId, defaultVersion: null, versions: [], fallback: false, _sessionProposalId: sessionProposalId };
+      return staticManifestCache;
+    }
+    staticManifestCache = { ...normalized, fallback: false, _sessionProposalId: sessionProposalId };
+  } catch (err) {
+    if (err && err.status === 401) throw err;
+    staticManifestCache = { proposalId: sessionProposalId, defaultVersion: null, versions: [], fallback: true, _sessionProposalId: sessionProposalId };
+  }
+  return staticManifestCache;
+}
+
+function resolveStaticVersionEntry(manifest, versao) {
+  const clean = versao ? String(versao).trim() : '';
+  if (clean && !VERSION_RE.test(clean)) {
+    throw new ApiError('Versão inválida.', { status: 400 });
+  }
+  if (!manifest || manifest.fallback) {
+    if (clean) throw new ApiError('Versão não encontrada.', { status: 404 });
+    return { file: 'proposta-template.json', printsDir: 'prints' };
+  }
+  if (!manifest.versions.length) {
+    throw new ApiError('Proposta não encontrada.', { status: 404 });
+  }
+  if (clean) {
+    const entry = manifest.versions.find((v) => v.version === clean);
+    if (!entry) throw new ApiError('Versão não encontrada.', { status: 404 });
+    return entry;
+  }
+  return manifest.versions.find((v) => v.version === manifest.defaultVersion)
+    || manifest.versions.find((v) => v.isDefault)
+    || manifest.versions[0];
 }
 
 /** Recurso estático protegido só por sessão local (NÃO é proteção real: o arquivo é público por URL direta). */
@@ -185,7 +320,7 @@ export const api = {
   onUnauthorized(fn) { unauthorizedHandler = fn; },
 
   hasToken() { return !!storage.get(TOKEN_KEY); },
-  clearToken() { storage.del(TOKEN_KEY); storage.del(EXPIRES_KEY); },
+  clearToken() { storage.del(TOKEN_KEY); storage.del(EXPIRES_KEY); storage.del(PROPOSAL_ID_KEY); staticManifestCache = null; },
 
   /** POST /api/acesso/validar. 401/400/429 propagam como ApiError (sem tratar como sessão expirada). */
   async validar(company, proposalId) {
@@ -204,8 +339,13 @@ export const api = {
         data = await staticValidar(company, proposalId);
       }
     }
+    staticManifestCache = null;
     if (data && data.token) storage.set(TOKEN_KEY, data.token);
     if (data && data.expiresAt) storage.set(EXPIRES_KEY, data.expiresAt);
+    const resolvedProposalId = (data && typeof data.proposalId === 'string' && data.proposalId.trim())
+      ? data.proposalId.trim().toUpperCase()
+      : (typeof proposalId === 'string' && proposalId.trim() ? proposalId.trim().replace(/\s+/g, '').toUpperCase() : null);
+    if (resolvedProposalId) storage.set(PROPOSAL_ID_KEY, resolvedProposalId);
     return data;
   },
 
@@ -232,26 +372,70 @@ export const api = {
     api.clearToken();
   },
 
-  /** GET /api/proposta (protegido) como texto (assinatura para detectar mudanças). */
-  getPropostaText() {
-    if (staticMode) return staticFetch('proposta-template.json', 'text');
-    return request('/api/proposta', { as: 'text' });
+  /** GET /api/proposta/versoes (protegido) -> { proposalId, defaultVersion, versions }. */
+  async getPropostaVersoes() {
+    if (staticMode) {
+      const manifest = await loadStaticManifest();
+      return {
+        proposalId: manifest.proposalId,
+        defaultVersion: manifest.defaultVersion,
+        versions: manifest.versions
+      };
+    }
+    try {
+      const raw = await request('/api/proposta/versoes');
+      return normalizeVersionsResponse(raw);
+    } catch (err) {
+      if (err && err.status === 404) {
+        return { proposalId: null, defaultVersion: null, versions: [] };
+      }
+      throw err;
+    }
   },
 
-  /** GET /api/proposta/prints/<caminho> (protegido) -> Blob */
-  getPrintBlob(relPath) {
+  /** GET /api/proposta[?versao=<pv>] (protegido) como texto (assinatura para detectar mudanças). */
+  async getPropostaText(versao) {
     if (staticMode) {
-      const parts = String(relPath).split('/');
-      if (parts.some((p) => !p || p === '.' || p === '..')) return Promise.reject(new ApiError('Recurso não encontrado.', { status: 404 }));
-      return staticFetch(`prints/${parts.map(encodeURIComponent).join('/')}`, 'blob');
+      const manifest = await loadStaticManifest();
+      const entry = resolveStaticVersionEntry(manifest, versao);
+      const file = sanitizeRelPath(entry?.file || 'proposta-template.json') || 'proposta-template.json';
+      return staticFetch(file, 'text');
+    }
+    const qs = versao ? `?versao=${encodeURIComponent(versao)}` : '';
+    return request(`/api/proposta${qs}`, { as: 'text' });
+  },
+
+  /** GET /api/proposta/prints/<caminho>[?versao=<pv>] (protegido) -> Blob */
+  async getPrintBlob(relPath, versao) {
+    if (staticMode) {
+      const safePath = sanitizeRelPath(String(relPath));
+      if (!safePath) throw new ApiError('Recurso não encontrado.', { status: 404 });
+      const manifest = await loadStaticManifest();
+      let entry = null;
+      try {
+        entry = resolveStaticVersionEntry(manifest, versao);
+      } catch {
+        entry = null;
+      }
+      const printsDir = sanitizeRelPath(entry?.printsDir || 'prints') || 'prints';
+      if (printsDir !== 'prints') {
+        try {
+          return await staticFetch(`${printsDir}/${safePath}`, 'blob');
+        } catch (err) {
+          if (!err || err.status !== 404) throw err;
+        }
+      }
+      return staticFetch(`prints/${safePath}`, 'blob');
     }
     const safe = String(relPath).split('/').map(encodeURIComponent).join('/');
-    return request(`/api/proposta/prints/${safe}`, { as: 'blob' });
+    const qs = versao ? `?versao=${encodeURIComponent(versao)}` : '';
+    return request(`/api/proposta/prints/${safe}${qs}`, { as: 'blob' });
   },
 
-  /** GET /api/demo/bundle (protegido) -> código JS do Demo App (texto). */
-  getDemoBundleSource() {
+  /** GET /api/demo/bundle[?versao=<pv>] (protegido) -> código JS do Demo App (texto). */
+  getDemoBundleSource(versao) {
     if (staticMode) return Promise.reject(new ApiError('Bundle indisponível no modo estático (módulos carregados direto).', { status: 404 }));
-    return request('/api/demo/bundle', { as: 'text' });
+    const qs = versao ? `?versao=${encodeURIComponent(versao)}` : '';
+    return request(`/api/demo/bundle${qs}`, { as: 'text' });
   }
 };

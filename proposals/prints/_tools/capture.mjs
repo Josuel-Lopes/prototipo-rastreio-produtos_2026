@@ -16,15 +16,26 @@ const VIEWPORTS = {
 };
 const FREEZE_CSS = `#toast-root{display:none!important}
 *,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important;caret-color:transparent!important}`;
-// Rótulos visíveis usam a numeração oficial da proposta (pastas fase-1..3 mantidas).
-const PHASES = { 'fase-1': 'Fase 7 – Seleção de Projetos', 'fase-2': 'Fase 8 – Vincular Cadastro ao Projeto', 'fase-3': 'Fase 9 – Vincular etapas ao projeto', 'fase-4': 'Fase 10 – Vincular Projeto ao Fluxo de Transferência' };
+// Rótulos visíveis usam a numeração oficial da proposta (pastas fase-1..5 mantidas).
+const PHASES = {
+  'fase-1': 'Fase 7 – Seleção de Projetos',
+  'fase-2': 'Fase 8 – Vincular Cadastro ao Projeto',
+  'fase-3': 'Fase 9 – Vincular etapas ao projeto',
+  'fase-4': 'Fase 10 – Vincular Projeto ao Fluxo de Transferência',
+  'fase-5': 'Fase 11 – Cadastro sem Componentes e Processo'
+};
 const INCLUSO_LABEL = 'Fase 7 – complemento (incluso, sem custo)';
 
 const freeze = p => p.addStyleTag({ content: FREEZE_CSS });
 
-async function login(p) {
-  await p.goto(BASE);
+async function login(p, query = '') {
+  const qs = query ? (query.startsWith('?') ? query : `?${query}`) : '';
+  await p.goto(BASE + qs);
   await p.evaluate(() => {
+    sessionStorage.setItem('acesso_modo_estatico', '1');
+    sessionStorage.setItem('acesso_token', 'static.capture');
+    sessionStorage.setItem('acesso_expira_em', new Date(Date.now() + 3600000).toISOString());
+    sessionStorage.setItem('acesso_proposta_id', 'PROP-2026-001');
     sessionStorage.setItem('app_user', JSON.stringify({ username: 'josuellopes', name: 'josuellopes', isLoggedIn: true }));
     sessionStorage.setItem('app_current_route', 'projetos');
     sessionStorage.removeItem('app_active_project');
@@ -44,8 +55,8 @@ async function pickFirstProject(p) {
   await p.locator('.project-modal-body .project-item-card').first().click();
   await p.waitForSelector('.active-project-bar');
 }
-async function goModule(p, route) {
-  await login(p);
+async function goModule(p, route, query = '') {
+  await login(p, query);
   await pickFirstProject(p);
   if (route !== 'menu') await p.click(`.menu-card[data-route="${route}"]`);
   await freeze(p);
@@ -227,7 +238,38 @@ const SHOTS = [
   { phase: 'fase-4', id: '09-transf-componente-item-adicionado', title: '09 · Componente adicionado', setup: p => transfQr(p, 'transferencia-componente', {}, 'ok'), marks: [
     { type: 'ajustado', sel: '.qrcode-read-feedback.is-success', text: 'Confirmação no visor: item do projeto adicionado', m: 'Item adicionado (visor)' }] },
   { phase: 'fase-4', id: '10-transf-spool-item-adicionado', title: '10 · Spool adicionado', setup: p => transfQr(p, ...SPOOL, 'ok'), marks: [
-    { type: 'ajustado', sel: '.qrcode-read-feedback.is-success', text: 'Confirmação no visor: spool do projeto adicionado', m: 'Spool adicionado (visor)' }] }
+    { type: 'ajustado', sel: '.qrcode-read-feedback.is-success', text: 'Confirmação no visor: spool do projeto adicionado', m: 'Spool adicionado (visor)' }] },
+
+  { phase: 'fase-5', id: '01-cadastro-select-processo-sem-componente', title: '01 · Cadastro – Processo e Componentes opcional', scrollBlock: 'start', setup: async p => {
+      await goModule(p, 'cadastro', '?route=app-demo&versao=2.0');
+      await p.waitForSelector('.cadastro-processo-row', { state: 'visible' });
+      await p.waitForSelector('.badge-optional', { state: 'visible' });
+    }, marks: [
+    { type: 'novo', sel: '.cadastro-processo-row', text: 'Processo exibido somente leitura (CA - Caldeiraria)', m: 'Processo somente leitura (CA - Caldeiraria)' },
+    { type: 'novo', sel: '.cadastro-table-header-title', text: 'Quadro COMPONENTES com badge OPCIONAL', m: 'Quadro COMPONENTES com badge OPCIONAL' }] },
+  { phase: 'fase-5', id: '02-modal-qrcode-processo-cadastro', title: '02 · Modal QRCode – Processo e apenas SPOOL', setup: async p => {
+      await goModule(p, 'cadastro', '?route=app-demo&versao=2.0');
+      await p.click('#btn-cadastro-qrcode');
+      await p.waitForSelector('#qrcode-cadastro-processo-select', { state: 'visible' });
+      await p.waitForSelector('#btn-modal-trigger-scan-spool-only', { state: 'visible' });
+      await freeze(p);
+      await p.waitForTimeout(250);
+    }, marks: [
+    { type: 'novo', sel: '#btn-modal-trigger-scan-spool-only', text: 'Botão "Simular apenas SPOOL (sem componentes)"', m: 'Botão Simular apenas SPOOL' },
+    { type: 'novo', sel: '.qrcode-modal-process-group', text: 'Select de Processo (CA - Caldeiraria) acima de Spool:', m: 'Select de Processo acima de Spool:' }] },
+  { phase: 'fase-5', id: '03-cards-icone-sem-componentes', title: '03 · Cards v2.0 – Ícone Triângulo sem componentes', scrollBlock: 'center', setup: async p => {
+      await goModule(p, 'caldeiraria', '?route=app-demo&versao=2.0');
+      await p.waitForSelector('#caldeiraria-spools-list .spool-item-card--v2 .spool-badge-no-components', { state: 'visible' });
+    }, marks: [
+    { type: 'novo', sel: '#caldeiraria-spools-list .spool-item-card--v2 .spool-badge-no-components', text: 'Ícone Triângulo (alert-triangle) na linha do Código (sem componentes)', m: 'Triângulo na linha do Código (sem comp.)' },
+    { type: 'ajustado', sel: '#caldeiraria-spools-list .spool-item-card--v2:not(:has(.spool-badge-no-components)) .spool-item-code-row', text: 'Card normal com componentes (sem ícone de alerta)', m: 'Card normal com componentes (sem alerta)' }] },
+  { phase: 'fase-5', id: '04-cards-icone-v1-verde-ambar', title: '04 · Cards v1.0 – Ícones verde vs. âmbar', scrollBlock: 'center', setup: async p => {
+      await goModule(p, 'caldeiraria', '?route=app-demo&versao=1.0');
+      await p.waitForSelector('#caldeiraria-spools-list .spool-badge-with-components', { state: 'visible' });
+      await p.waitForSelector('#caldeiraria-spools-list .spool-badge-no-components', { state: 'visible' });
+    }, marks: [
+    { type: 'novo', sel: '#caldeiraria-spools-list .spool-badge-with-components', text: 'Ícone verde (package-check): card com componentes', m: 'Ícone verde (com componentes)' },
+    { type: 'novo', sel: '#caldeiraria-spools-list .spool-badge-no-components', text: 'Ícone âmbar (package-x): card sem componentes', m: 'Ícone âmbar (sem componentes)' }] }
 ];
 
 const only = process.env.ONLY ? process.env.ONLY.split(',') : null;

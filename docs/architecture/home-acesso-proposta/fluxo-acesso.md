@@ -7,9 +7,9 @@ Legenda: FE = frontend (UX), BE = backend (autoridade). Dois níveis: **N1** ace
 ## Rotas da aplicação
 | Entrada | Resultado (após N1) |
 |---|---|
-| `?route=app-demo` (canônica) ou caminho `/app-demo` (só onde o servidor faz rewrite; no Pages vale só a query) | Demo App (login mock N2 → menu) |
+| `?route=app-demo` (opcional `&versao=<pv>`) ou caminho `/app-demo` (só onde o servidor faz rewrite; no Pages vale só a query) | Demo App na versão/build vinculado a `<pv>` (fallback: build padrão) — login mock N2 → menu |
 | Legadas (`demo`, `menu`, `projetos`, `login`, `dashboard`, `home`) em `route` ou hash | Redirecionadas para `app-demo` |
-| `?route=proposta`, sem `route` ou desconhecida | Proposta |
+| `?route=proposta` (opcional `&versao=<pv>`), sem `route` ou desconhecida | Proposta na versão `<pv>` (omitido → `claims.pv` / versão padrão) |
 
 Telas internas do demo ficam encapsuladas em `DemoApp` e nunca viram `route` do shell.
 
@@ -61,10 +61,34 @@ flowchart TD
 | **Sair do acesso (N1)** | Descarta credencial + cache UX + `app_user` → home | Ambos encerrados |
 | **Credencial adulterada** | HMAC inválido → sem acesso | Home |
 | **Expiração do N1 dentro do demo** | Próximo import/`sessao` → `401` | Home; N2 descartado |
-| **Futuro: múltiplas versões** | `GET /api/proposta/versoes` + `?versao=` (não implementado) | Token já carrega `pid`+`pv` |
+| **Múltiplas versões (seletor)** | Após N1 → `GET /api/proposta/versoes` (ou `proposals/versions.json` no modo estático) → usuário seleciona versão `<pv>` | Atualiza `?versao=<pv>`, recarrega `/api/proposta?versao=<pv>` + prints e atualiza link "Acessar demo app" para o `appBuild` da versão |
+| **Versão omitida (retrocompatibilidade)** | Abre proposta sem `?versao` (ou sem manifesto estático / apenas 1 versão) | Carrega `claims.pv` / versão padrão intacta; em versão única, o seletor de versões é exibido e bloqueado (`disabled`) mostrando a versão atual |
+| **Versão inválida ou de outro `proposalId`** | `?versao=<pv>` inexistente ou pertencente a outra proposta (ex.: sessão de `PROP-2026-012` pedindo versão de `PROP-2026-011`) → API retorna `400`/`404` sem expor dados | Toast de aviso e fallback para a versão padrão do `proposalId` autenticado |
+| **Acessar demo app por versão** | Clique no link após N1 | Abre `appBuild.url` da proposta/versão ativa (rota interna `?route=app-demo&versao=<pv>` via `GET /api/demo/bundle?versao=<pv>` com fallback ao bundle padrão, ou URL de build externo/estático) |
+
+## Múltiplas versões da proposta e vínculo com build do app
+O gate (`/api/acesso/validar` e `/api/acesso/sessao`) **nunca** expõe lista de versões nem metadados de build. Todo o fluxo de versionamento ocorre exclusivamente após autenticação N1 válida e respeita a regra arquitetural de **isolamento estrito por `proposalId` (`PROP-YYYY-NNN` como referência base)**: cada proposta (`PROP-2026-011`, `PROP-2026-012`, etc.) só lista e resolve seu próprio versionamento, nunca acessando versões de outras propostas.
+
+1. **Descoberta de versões (após N1, isolada ao `proposalId`):**
+   - **Modo API:** o shell chama `GET /api/proposta/versoes` (estritamente restrito ao `pid`/`PROP-YYYY-NNN` do token) e recebe apenas as versões autorizadas daquela proposta com seus respectivos `appBuild`.
+   - **Modo estático (GitHub Pages):** o frontend carrega `proposals/versions.json` no formato multi-proposta (`{ "proposals": { "PROP-2026-011": {...}, "PROP-2026-012": {...} } }`) e lê exclusivamente `proposals[proposalId]` da sessão autenticada. Se ausente (`404`), aplica fallback gracioso para versão única (`proposals/proposta-template.json` + `proposals/prints/**`), mantendo a versão atual aprovada 100% intacta.
+2. **Resolução da versão ativa:**
+   - Se a URL traz `?versao=<pv>` e `<pv>` existe na lista autorizada do `proposalId` autenticado → usa `<pv>`.
+   - Se `?versao` for omitido → usa `defaultVersion` / `isDefault: true` / `claims.pv`.
+   - Se `?versao=<pv>` for inválido, inexistente ou pertencer a outra proposta (ex.: sessão de `PROP-2026-012` tentando acessar versão de `PROP-2026-011`) → a API retorna `400`/`404` e o frontend exibe aviso discreto com fallback seguro para a versão padrão da própria proposta (nunca quebra a página nem vaza dados de outro `proposalId`).
+3. **Carregamento dos dados e prints da versão:**
+   - **Modo API:** `GET /api/proposta?versao=<pv>` (ou sem query para a padrão) e `GET /api/proposta/prints/<caminho>?versao=<pv>` (com fallback no backend para `proposals/prints/<caminho>`).
+   - **Modo estático:** carrega `proposals/<file>` e `proposals/<printsDir>/<caminho>` (com fallback para `proposals/prints/<caminho>`).
+4. **Seletor de versões na proposta:**
+   - Em versão única, o seletor é **exibido e bloqueado (`disabled`)** mostrando a versão atual; quando houver **mais de uma versão** disponível para a proposta, é exibido habilitado para troca.
+   - Ao selecionar outra versão: atualiza `?versao=<pv>` na URL (`history.pushState`/`replaceState`), recarrega o JSON e prints da versão selecionada e atualiza imediatamente o link **"Acessar demo app"**.
+5. **Vínculo proposta/versão → build da aplicação (`appBuild`):**
+   - Prioridade de resolução do link **"Acessar demo app"**: `appBuild` do item da versão (em `/api/proposta/versoes` ou `proposals/versions.json`) → campo aditivo `meta.appBuild` no JSON da proposta → fallback padrão (`?route=app-demo`).
+   - Quando `appBuild.url` aponta para a rota interna (`?route=app-demo&versao=<pv>`), o shell valida N1 e solicita `GET /api/demo/bundle?versao=<pv>` (com fallback para o bundle padrão quando a versão utiliza o build atual).
+   - Quando `appBuild.url` aponta para um build externo/estático dedicado àquela versão, o link aponta diretamente para essa URL respeitando `appBuild.target` (`_self` padrão; `_blank` com `rel="noopener noreferrer"`).
 
 ## Link compartilhável de acesso
-Formato: `<origem><base>?route=proposta#acesso=<base64url(JSON {empresa,id})>` (`share-link.js`).
+Formato: `<origem><base>?route=proposta#acesso=<base64url(JSON {empresa,id})>` (`share-link.js`). Quando compartilhado a partir de uma versão específica, a query `?versao=<pv>` é preservada (`?route=proposta&versao=<pv>#acesso=...`), pois `captureSharedAccess` remove apenas o fragmento `#acesso=...` mantendo path e query string.
 ```mermaid
 flowchart LR
   A[Abre link] --> B[captureSharedAccess: lê #acesso e replaceState remove o hash, mantém path e ?route=]
@@ -85,25 +109,29 @@ Validação e `GET /api/proposta` obtêm dados exclusivamente via `ProposalRepos
 ## Higiene de vazamento (decisão 2)
 Home, `index.html`, ribbon, `<title>`, `meta`, rodapé, placeholders, `aria-label`, mensagens de erro e JS público **não** contêm `<ID>` nem `<EMPRESA>`. O ribbon "Ambiente de demonstração · <ID>" é removido/ocultado no shell público; só pode existir (se desejado) em conteúdo carregado após N1. Validação: busca textual pelo par em todo artefato publicado e em respostas de `validar`.
 
-## Sequência (acesso válido, Bearer)
+## Sequência (acesso válido, Bearer, com suporte a versões)
 ```mermaid
 sequenceDiagram
   participant U as Usuário
   participant FE as Frontend (SPA)
   participant BE as Backend
-  U->>FE: abre /
+  U->>FE: abre / (opcional ?versao=pv)
   FE->>BE: GET /api/acesso/sessao
   BE-->>FE: {authenticated:false}
-  FE-->>U: Home/gate
+  FE-->>U: Home/gate (sem versões nem appBuild)
   U->>FE: empresa + identificador
   FE->>BE: POST /api/acesso/validar
   BE->>BE: ProposalRepository (JSON hoje, DB depois); normaliza, hash, timingSafeEqual
   BE-->>FE: 200 + token assinado (pid+pv, exp); FE guarda em sessionStorage
-  FE->>BE: GET /api/demo/bundle (Authorization: Bearer)
-  BE-->>FE: bundle JS protegido (fetch → Blob → import)
-  FE->>BE: GET /api/proposta
-  BE->>BE: verifica HMAC + exp (sem I/O)
-  BE-->>FE: 200 JSON da proposta
-  FE-->>U: proposta detalhada
+  FE->>BE: GET /api/proposta/versoes (Authorization: Bearer)
+  BE-->>FE: 200 {defaultVersion, versions[{version, label, isDefault, appBuild}]}
+  FE->>BE: GET /api/proposta?versao=pv (omitido -> claims.pv)
+  BE->>BE: verifica HMAC + exp + escopo pid
+  BE-->>FE: 200 JSON da proposta (ou 400/404 -> FE fallback versão padrão)
+  FE-->>U: proposta renderizada + seletor de versões + link appBuild
+  U->>FE: clica Acessar demo app (versão pv)
+  FE->>BE: GET /api/demo/bundle?versao=pv (Authorization: Bearer)
+  BE-->>FE: bundle JS da versão (ou fallback bundle padrão)
+  FE-->>U: Demo App (login mock N2 -> menu)
 ```
 Cookie `__Host-` permanece como modo opcional same-origin (`ACCESS_TRANSPORT=cookie`), não usado com o Pages.
