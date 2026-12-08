@@ -1,16 +1,17 @@
 # Contrato da API: acesso à proposta
 
-Status: **implementado** (`src/server/**`), decisões do usuário incorporadas. Respostas JSON com `Cache-Control: no-store`. Erros: `{"error":"<mensagem>"}`.
+Status: **implementado** (`src/server/**`) para o fluxo base; **contrato formalizado** para múltiplas versões de proposta e vínculo com build do app (`GET /api/proposta/versoes` e `?versao=<pv>`). Respostas JSON com `Cache-Control: no-store`. Erros: `{"error":"<mensagem>"}`.
 
 ## Rotas
-| Método | Rota | Acesso | Handler |
-|---|---|---|---|
-| POST | `/api/acesso/validar` | público (rate limit) | `handlers/validar.js` |
-| GET | `/api/acesso/sessao` | público | `handlers/sessao.js` |
-| POST | `/api/acesso/sair` | público | `handlers/sair.js` |
-| GET | `/api/proposta` | protegido | `handlers/proposta.js` |
-| GET | `/api/proposta/prints/*` | protegido | `handlers/prints.js` |
-| GET | `/api/demo/bundle` | protegido | `handlers/demo-bundle.js` |
+| Método | Rota | Acesso | Handler | Status |
+|---|---|---|---|---|
+| POST | `/api/acesso/validar` | público (rate limit) | `handlers/validar.js` | implementado |
+| GET | `/api/acesso/sessao` | público | `handlers/sessao.js` | implementado |
+| POST | `/api/acesso/sair` | público | `handlers/sair.js` | implementado |
+| GET | `/api/proposta/versoes` | protegido | `handlers/versoes.js` (ou `handlers/proposta.js`) | contrato formalizado |
+| GET | `/api/proposta` (`?versao=<pv>`) | protegido | `handlers/proposta.js` | implementado (base) / versionamento formalizado |
+| GET | `/api/proposta/prints/*` (`?versao=<pv>`) | protegido | `handlers/prints.js` | implementado (base) / versionamento formalizado |
+| GET | `/api/demo/bundle` (`?versao=<pv>`) | protegido | `handlers/demo-bundle.js` | implementado (base) / versionamento formalizado |
 
 > Convenção: este documento usa `<EMPRESA>` e `<ID>` como placeholders. Nenhum valor real do par esperado deve aparecer em docs públicos, exemplos, mensagens de erro ou arquivos estáticos.
 
@@ -65,14 +66,14 @@ Request (`application/json`, corpo ≤ 2 KB):
 
 **Rate limit / 429:** por IP, janela e máximo por `ACCESS_RATE_LIMIT_*` (padrão 5/600 s). No `429` o servidor envia `Retry-After`. O frontend grava só o instante final em `sessionStorage` (`acesso_bloqueio_ate`), desabilita o formulário com contagem regressiva e reaplica o bloqueio após F5; sem `Retry-After` legível (CORS) usa 600 s. É UX; a autoridade é o servidor.
 
-**Não vazamento (decisão 2):** nenhuma resposta (sucesso ou erro) contém, reflete ou sugere `<EMPRESA>`/`<ID>`; mensagens não citam "empresa" nem "identificador" individualmente; `validar` **não** devolve `proposalId`, nome ou dados da proposta.
+**Não vazamento (decisão 2):** nenhuma resposta (sucesso ou erro) contém, reflete ou sugere `<EMPRESA>`/`<ID>`; mensagens não citam "empresa" nem "identificador" individualmente; `validar` **não** devolve `proposalId`, nome, dados da proposta, lista de versões (`versions`), versão padrão nem `appBuild`. Nenhuma informação de versionamento ou build é exposta no gate (`/api/acesso/validar` ou `/api/acesso/sessao`).
 
-## Token (uma proposta por sessão; preparado para versões)
+## Token (uma proposta por sessão; suporte a múltiplas versões)
 `base64url(JSON{v,pid,pv,cn,iat,exp,jti}).base64url(HMAC-SHA256)`
-- `pid`: id da proposta; `pv`: **versão** da proposta (hoje fixa = `meta.version` do JSON); `cn`: hash curto da empresa normalizada; `exp = iat + ACCESS_TOKEN_TTL_SECONDS`.
-- Uma proposta por sessão: o token carrega exatamente um par `pid`+`pv`.
+- `pid`: id da proposta; `pv`: **versão padrão/inicial** da proposta na sessão (hoje = `meta.version` da versão padrão no repositório); `cn`: hash curto da empresa normalizada; `exp = iat + ACCESS_TOKEN_TTL_SECONDS`.
+- Uma proposta por sessão: o token autoriza exatamente um `pid`. Com o suporte a múltiplas versões, o portador do token pode consultar apenas as versões pertencentes ao `pid` do token.
 - `pid`/`pv` ficam **dentro do token assinado** (não vão em claro em respostas públicas); sem dados da proposta.
-- **Futuro (não implementar agora):** `GET /api/proposta/versoes` (lista versões autorizadas ao `pid`) e `GET /api/proposta?versao=<pv>`; token com `pv` ou lista `pvs`. O campo `v` do token versiona o formato; leitores devem ignorar claims desconhecidas.
+- O campo `v` do token versiona o formato; leitores devem ignorar claims desconhecidas (ex.: futura claim `pvs` caso haja restrição granular a um subconjunto de versões).
 
 ## GET /api/acesso/sessao
 Público; sem I/O.
@@ -82,11 +83,157 @@ Público; sem I/O.
 ## POST /api/acesso/sair
 Modo A: exige `Content-Type: application/json` e `Origin`/`Sec-Fetch-Site` same-origin; `200 {"ok":true}` + cookie `Max-Age=0`; `403 {"error":"Origem não permitida."}`. Modo B: logout é do cliente (descarta o token); endpoint opcional devolve `200`. Sem revogação no MVP.
 
-## GET /api/proposta (protegido)
-Substitui o fetch direto do JSON. `200` JSON da proposta do `pid`(+`pv`) do token; `401 {"error":"Acesso não autorizado."}`; `503`. Prints: `GET /api/proposta/prints/<caminho>` (protegido). No modo B, imagens exigem `fetch` com header + `blob:` URL (tag `<img>` não envia `Authorization`).
+## Regras comuns de versionamento (`?versao=<pv>`)
+- **Regra arquitetural — `PROP-YYYY-NNN` como referência base (isolamento estrito por `proposalId`):** cada proposta (`PROP-YYYY-NNN`, ex.: `PROP-2026-011`, `PROP-2026-012`) possui seu próprio escopo de versionamento e **só pode listar e resolver seu próprio versionamento** — **nunca** as versões de outras propostas.
+- **Escopo estrito ao `pid` no backend:** todos os endpoints versionados (`/api/proposta/versoes`, `/api/proposta`, `/api/proposta/prints/*` e `/api/demo/bundle`) extraem `pid` (`proposalId`) e `pv` padrão exclusivamente do token autenticado. Nenhuma combinação de `?versao=<pv>` ou caminho pode acessar recursos de outro `proposalId`.
+- **Isolamento em requisições autenticadas:** uma requisição autenticada para `PROP-2026-012` só lista e resolve versões pertencentes a `PROP-2026-012`. Qualquer tentativa de acessar uma versão de outra proposta (ex.: `PROP-2026-011`) em `/api/proposta`, `/api/proposta/prints/*` ou `/api/demo/bundle` retorna **`404`** (`{"error":"Versão não encontrada."}` ou `{"error":"Recurso não encontrado."}` em prints), sem diferenciar se a versão inexiste ou pertence a outro `proposalId`.
+- **Retrocompatibilidade integral:** quando `?versao` é omitido ou vazio, o servidor resolve usando `claims.pv` do token (ou a versão padrão/aprovada do `pid`). Clientes legados continuam funcionando sem nenhuma alteração.
+- **Formato de `<pv>`:** string curta alfanumérica segura, validada por `/^[a-zA-Z0-9._-]{1,32}$/` (sem `/`, `\`, `..` ou caracteres de controle). Se `<pv>` violar o formato → `400 {"error":"Parâmetro de versão inválido."}`.
+- **Versão inexistente ou não pertencente ao `pid`:** retorna `404 {"error":"Versão não encontrada."}`, sem diferenciar se a versão inexiste ou pertence a outro `pid`.
+- **Preservação da versão atual aprovada:** layout, campos e dados da versão atual aprovada não sofrem alterações destrutivas; metadados de build (`meta.appBuild`) são estritamente aditivos e opcionais.
 
-## Recursos protegidos do Demo App
+## GET /api/proposta/versoes (protegido)
+Lista as versões autorizadas **exclusivamente** para o `proposalId` (`pid`, no formato `PROP-YYYY-NNN`) do token autenticado, incluindo o vínculo de cada versão com o respectivo build da aplicação (`appBuild`). Uma sessão autenticada para `PROP-2026-012`, por exemplo, recebe apenas as versões de `PROP-2026-012` — nunca versões de `PROP-2026-011` ou de qualquer outra proposta.
+
+**Resposta `200 OK`** (`application/json`, `Cache-Control: no-store`):
+```json
+{
+  "proposalId": "<ID>",
+  "defaultVersion": "1.2",
+  "versions": [
+    {
+      "version": "1.2",
+      "label": "v1.2 (Atual)",
+      "isDefault": true,
+      "status": "aprovada",
+      "date": "2026-11-25",
+      "appBuild": {
+        "version": "3.0.0",
+        "url": "?route=app-demo&versao=1.2",
+        "bundlePath": "/api/demo/bundle?versao=1.2",
+        "target": "_self"
+      }
+    }
+  ]
+}
+```
+
+**Campos do contrato (Backend e Frontend):**
+- **Envelope raiz:**
+  - `versions` (**obrigatório**, `Array<VersionEntry>`): lista ordenada das versões autorizadas ao `pid` (mínimo 1 item para proposta válida).
+  - `proposalId` (opcional, `string`): `pid` autenticado (seguro após N1).
+  - `defaultVersion` (opcional, `string`): identificador da versão padrão; se omitido, o cliente deriva do item com `isDefault: true` (ou do primeiro item).
+  - *Compatibilidade no cliente:* o frontend deve aceitar tanto o envelope `{ proposalId?, defaultVersion?, versions: [...] }` quanto o array enxuto `[{ version, label, isDefault, appBuild }]`.
+- **Cada item `VersionEntry`:**
+  - `version` (**obrigatório**, `string`): identificador único da versão no `pid` (ex.: `"1.2"`, `"2.0"`), compatível com `/^[a-zA-Z0-9._-]{1,32}$/`.
+  - `label` (**obrigatório**, `string`): rótulo exibido no seletor da proposta (ex.: `"v1.2 (Atual)"`).
+  - `isDefault` (**obrigatório**, `boolean`): marca a versão padrão/aprovada (exatamente um item `true`; se nenhum, assume o primeiro).
+  - `appBuild` (opcional, `object | null`): vínculo da proposta/versão com o build da aplicação. Quando omitido ou `null`, aplica-se o fallback para o build padrão (`?route=app-demo` / `/api/demo/bundle`):
+    - `url` (**obrigatório** quando `appBuild` presente, `string`): destino do link **"Acessar demo app"** — pode ser rota interna (`?route=app-demo&versao=<pv>`) ou URL externa/estática dedicada ao build daquela versão.
+    - `version` (opcional, `string`): versão legível do build/app vinculado (ex.: `"3.0.0"`).
+    - `bundlePath` (opcional, `string`): caminho da API para o bundle protegido quando carregado via shell (padrão: `/api/demo/bundle?versao=<pv>`).
+    - `target` (opcional, `"_self" | "_blank"`, padrão `"_self"`): alvo de abertura do link; URLs externas devem abrir com `rel="noopener noreferrer"`.
+  - `status` (opcional, `string`): estado editorial da versão (ex.: `"aprovada"`, `"revisao"`, `"arquivada"`).
+  - `date` (opcional, `string` ISO `YYYY-MM-DD`): data da versão.
+
+| Status | Quando | Corpo |
+|---|---|---|
+| 200 | Token válido e versões resolvidas para o `pid` | Envelope `{ proposalId, defaultVersion, versions }` |
+| 401 | Sem credencial, token inválido ou expirado | `{"error":"Acesso não autorizado."}` |
+| 503 | Repositório indisponível | `{"error":"Serviço temporariamente indisponível."}` |
+
+## GET /api/proposta e GET /api/proposta?versao=<pv> (protegido)
+Substitui o fetch direto do JSON. Obtém a proposta via `ProposalRepository` para o `pid` do token.
+- **Sem `?versao`** (retrocompatibilidade): retorna o JSON da versão indicada por `claims.pv` (ou versão padrão do `pid`).
+- **Com `?versao=<pv>`**: valida o formato de `<pv>` e retorna o JSON da versão `<pv>` pertencente ao `pid` do token.
+- **Vínculo aditivo opcional (`meta.appBuild`):** o JSON de uma proposta/versão pode incluir opcionalmente `meta.appBuild` com o mesmo formato de `appBuild` descrito em `GET /api/proposta/versoes`. Se ausente, o cliente usa o `appBuild` do manifesto/endpoint de versões ou o fallback padrão.
+
+| Status | Quando | Corpo |
+|---|---|---|
+| 200 | Proposta/versão encontrada para o `pid` | JSON da proposta (`Cache-Control: no-store`) |
+| 400 | Parâmetro `versao` em formato inválido | `{"error":"Parâmetro de versão inválido."}` |
+| 401 | Sem credencial, token inválido ou expirado | `{"error":"Acesso não autorizado."}` |
+| 404 | Versão `<pv>` não existe ou não pertence ao `pid` | `{"error":"Versão não encontrada."}` |
+| 503 | Repositório indisponível | `{"error":"Serviço temporariamente indisponível."}` |
+
+## GET /api/proposta/prints/<caminho>?versao=<pv> (protegido)
+Serve imagens/prints da proposta sob proteção N1, com **isolamento estrito ao `proposalId` (`pid`) do token**. No modo B, imagens exigem `fetch` com header `Authorization` + `blob:` URL (tag `<img>` não envia `Authorization`).
+- **Query `?versao=<pv>` (opcional):** quando omitido, usa `claims.pv` / versão padrão do `pid`. Se `<pv>` não pertencer ao `pid` autenticado (ex.: sessão de `PROP-2026-012` tentando acessar versão de `PROP-2026-011`), retorna `404`.
+- **Ordem de resolução (sempre dentro do escopo do `pid`):**
+  1. Diretório de prints específico da versão `<pv>` do `pid` (ex.: `proposals/<pid>/versions/<pv>/prints/<caminho>` ou `proposals/versions/<pv>/prints/<caminho>` conforme definido no repositório para aquele `pid`).
+  2. **Fallback compatível:** se o arquivo não existir no diretório específico da versão, busca no diretório padrão de prints do mesmo `pid` (ex.: `proposals/prints/<caminho>`), permitindo que versões da **mesma** proposta compartilhem prints com sua versão base sem cruzar propostas.
+- **Segurança contra path traversal:** mantém integralmente a validação de `<caminho>` (rejeita `..`, `\`, prefixos fora do diretório raiz resolvido via `path.resolve`) e valida `<pv>` conforme `/^[a-zA-Z0-9._-]{1,32}$/`.
+- **Erros:** `400 {"error":"Parâmetro de versão inválido."}`, `401 {"error":"Acesso não autorizado."}`, `404 {"error":"Recurso não encontrado."}` (também para versão inexistente no `pid`, tentativa de acesso a versão de outro `proposalId` ou arquivo ausente).
+
+## Recursos protegidos do Demo App e GET /api/demo/bundle?versao=<pv> (protegido)
 `views/**`, `components/**`, `mocks/**`, estilos/assets do demo (lista em `src/server/guard.js`): sem credencial → `401` JSON (ou `302 /` em navegação HTML, modo A). Modo B: servidos por **`GET /api/demo/bundle`** (protegido; bundle único carregado via `fetch` com `Authorization` + `Blob` + `import()`), conforme ADR. `/data/proposta-template.json` e `/data/prints/**` por URL estática: `404`.
+
+- **Query `?versao=<pv>` (opcional):** quando omitido, usa `claims.pv` / versão padrão do `pid`.
+- **Validação de acesso (isolamento por `proposalId`):** se `<pv>` for informado, o servidor valida o formato (`400` se inválido) e confirma que `<pv>` pertence ao `pid` (`PROP-YYYY-NNN`) do token (`404 {"error":"Versão não encontrada."}` caso inexista ou pertença a outra proposta, ex.: sessão de `PROP-2026-012` solicitando versão de `PROP-2026-011`).
+- **Resolução do build/bundle:**
+  1. Se houver bundle específico associado à versão `<pv>` do `pid`, entrega esse bundle.
+  2. **Fallback padrão:** quando a versão utiliza o build atual da aplicação (sem bundle customizado), entrega o bundle padrão atual do Demo App.
+- **Builds externos/estáticos (`appBuild.url`):** quando uma versão declara em `appBuild.url` (via `/api/proposta/versoes` ou `meta.appBuild`) uma URL dedicada de build externo/estático, o frontend direciona o link **"Acessar demo app"** diretamente para esse build. Quando `appBuild.url` aponta para a rota interna (`?route=app-demo&versao=<pv>`), o shell carrega o bundle protegido via `GET /api/demo/bundle?versao=<pv>` (ou `appBuild.bundlePath`).
+
+## Modo estático (GitHub Pages): contrato equivalente
+Quando o frontend opera em modo estático (`ACCESS_MODE=static` ou `auto` em `*.github.io` / fallback de API indisponível), o versionamento segue o contrato equivalente abaixo, aplicando a mesma regra de **isolamento estrito por `proposalId` (`PROP-YYYY-NNN`)** e **mantendo `proposals/proposta-template.json` e `proposals/prints/**` 100% intactos** como versão atual aprovada:
+
+- **Manifesto `proposals/versions.json` no formato multi-proposta (padrão vigente):**
+  ```json
+  {
+    "proposals": {
+      "PROP-2026-011": {
+        "defaultVersion": "1.2",
+        "versions": [
+          {
+            "version": "1.2",
+            "label": "v1.2 (Atual)",
+            "isDefault": true,
+            "file": "proposta-template.json",
+            "printsDir": "prints",
+            "status": "aprovada",
+            "date": "2026-11-25",
+            "appBuild": {
+              "version": "3.0.0",
+              "url": "?route=app-demo&versao=1.2",
+              "target": "_self"
+            }
+          }
+        ]
+      },
+      "PROP-2026-012": {
+        "defaultVersion": "1.0",
+        "versions": [
+          {
+            "version": "1.0",
+            "label": "v1.0 (Atual)",
+            "isDefault": true,
+            "file": "prop-2026-012/v1.0/proposta.json",
+            "printsDir": "prop-2026-012/v1.0/prints",
+            "status": "em_revisao",
+            "date": "2026-12-08",
+            "appBuild": {
+              "version": "3.0.0",
+              "url": "?route=app-demo&versao=1.0",
+              "target": "_self"
+            }
+          }
+        ]
+      }
+    }
+  }
+  ```
+- **Isolamento estrito no manifesto multi-proposta:**
+  - A chave raiz `proposals` é indexada exclusivamente por `proposalId` (`PROP-YYYY-NNN`).
+  - Após a aprovação do gate N1 para um `proposalId` (ex.: `PROP-2026-012`), o cliente seleciona **unicamente** o bloco `proposals["PROP-2026-012"]`. Versões de `PROP-2026-011` (ou de qualquer outro `proposalId`) **nunca** são listadas no seletor nem resolvidas pela query `?versao=<pv>`.
+  - Se `?versao=<pv>` não existir em `proposals[proposalId].versions`, trata-se como versão inexistente (`404` equivalente), exibindo aviso e aplicando fallback para `proposals[proposalId].defaultVersion` — nunca buscando em outra proposta.
+  - *Retrocompatibilidade:* caso um ambiente legado possua `proposals/versions.json` no formato plano (`{ "defaultVersion", "versions" }` sem a chave `proposals`), o leitor pode mantê-lo apenas como fallback de proposta única quando não houver entrada em `proposals`.
+- **Campos adicionais para resolução estática:**
+  - `file` (**obrigatório**, `string`): caminho relativo dentro de `proposals/` para o JSON da versão (ex.: `"proposta-template.json"` para a versão atual aprovada; subcaminhos relativos para novas propostas/versões). Proibido `..` ou URL absoluta.
+  - `printsDir` (opcional, `string`, padrão `"prints"`): diretório relativo dentro de `proposals/` para os prints da versão, com fallback para `"prints"` caso um print não exista no diretório específico.
+  - Os demais campos (`version`, `label`, `isDefault`, `appBuild`, `status`, `date`) seguem exatamente o contrato de `GET /api/proposta/versoes`.
+- **Fallback gracioso sem manifesto:** se `proposals/versions.json` retornar `404` ou não puder ser carregado, o frontend opera em **modo versão única**, carregando diretamente `proposals/proposta-template.json` e `proposals/prints/**` com `appBuild` padrão (`?route=app-demo`) e exibindo o seletor bloqueado (`disabled`).
+- **Isolamento do gate:** no modo estático, `proposals/versions.json` e os JSONs de versão só são requisitados **após** a aprovação do gate N1; nenhuma lista de versões ou `appBuild` é exibida ou consultada na tela de acesso. Permanece o risco já aceito pelo usuário de que arquivos estáticos publicados no GitHub Pages são legíveis por URL direta fora do gate (ADR §6).
 
 ## Link compartilhável (somente frontend)
 Não há endpoint: o link `?route=proposta#acesso=<base64url JSON {empresa,id}>` só pré-preenche o gate (ver `fluxo-acesso.md` §Link compartilhável). A validação segue por `POST /api/acesso/validar`. O par fica no fragmento (não vai ao servidor/logs), mas é **legível** por quem tiver o link.

@@ -36,24 +36,34 @@ async function validar(ctx, { config, repo, limiter }) {
     throw new HttpError(400, 'Informe os dados de acesso.');
   }
 
-  let expected;
+  let candidates;
   try {
-    expected = await repo.getAccessDigests();
+    if (typeof repo.getAllAccessDigests === 'function') {
+      candidates = await repo.getAllAccessDigests();
+    } else {
+      const single = await repo.getAccessDigests();
+      candidates = single ? [single] : [];
+    }
   } catch (err) {
     if (err instanceof RepositoryUnavailableError) throw new HttpError(503, 'Serviço temporariamente indisponível.');
     throw err;
   }
 
-  const given = digest(normalizeCompany(company));
-  let companyOk = 0;
-  for (const d of expected.companyDigests) companyOk |= crypto.timingSafeEqual(given, d);
-  const idOk = crypto.timingSafeEqual(digest(normalizeProposalId(proposalId)), expected.idDigest);
-  if (!(companyOk & idOk)) return finish(error(401, 'Dados de acesso inválidos.'));
+  const givenCompany = digest(normalizeCompany(company));
+  const givenId = digest(normalizeProposalId(proposalId));
+  let matched = null;
+  for (const candidate of candidates) {
+    let companyOk = 0;
+    for (const d of candidate.companyDigests) companyOk |= crypto.timingSafeEqual(givenCompany, d);
+    const idOk = crypto.timingSafeEqual(givenId, candidate.idDigest);
+    if (companyOk & idOk) matched = candidate;
+  }
+  if (!matched) return finish(error(401, 'Dados de acesso inválidos.'));
 
   const { token, claims } = issueToken(config, {
-    pid: expected.pid,
-    pv: expected.pv,
-    cn: expected.companyDigests[0].toString('hex').slice(0, 16),
+    pid: matched.pid,
+    pv: matched.pv,
+    cn: matched.companyDigests[0].toString('hex').slice(0, 16),
   });
   const expiresAt = new Date(claims.exp * 1000).toISOString();
 
