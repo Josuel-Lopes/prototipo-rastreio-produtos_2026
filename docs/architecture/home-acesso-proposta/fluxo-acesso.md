@@ -86,6 +86,14 @@ O gate (`/api/acesso/validar` e `/api/acesso/sessao`) **nunca** expõe lista de 
    - Prioridade de resolução do link **"Acessar demo app"**: `appBuild` do item da versão (em `/api/proposta/versoes` ou `proposals/versions.json`) → campo aditivo `meta.appBuild` no JSON da proposta → fallback padrão (`?route=app-demo`).
    - Quando `appBuild.url` aponta para a rota interna (`?route=app-demo&versao=<pv>`), o shell valida N1 e solicita `GET /api/demo/bundle?versao=<pv>` (com fallback para o bundle padrão quando a versão utiliza o build atual).
    - Quando `appBuild.url` aponta para um build externo/estático dedicado àquela versão, o link aponta diretamente para essa URL respeitando `appBuild.target` (`_self` padrão; `_blank` com `rel="noopener noreferrer"`).
+6. **Versões históricas regressivas de `PROP-2026-011` e perfil de renderização (`meta.versionProfile`):**
+   - `PROP-2026-011` disponibiliza 4 versões regressivas, mantendo `v1.2` (`proposta-template.json`) e `PROP-2026-012` **100% intactas** e isoladas por `proposalId`:
+     - **`1.2`** (Atual / Aprovada): layout `summary`, `testsMode: "consolidated"` (Fase 11), `hasSummaryView: true` (`summaryView` + `outOfScopeNotice`), Demo App `appBuild` **`0.6.0`**.
+     - **`1.1`** (Cenário ampliado, 15 fases): layout `detailed`, `testsMode: "per-phase"` (Fases 8, 10, 12, 14), `scenario: "expanded"`, `hasSummaryView: false`, Demo App `appBuild` **`0.5.3`**.
+     - **`1.0`** (Detalhado, 12 fases): layout `detailed`, `testsMode: "consolidated"` (Fase 11), `scenario: "lean-v2"`, `hasSummaryView: false`, Demo App `appBuild` **`0.5.2`**.
+     - **`0.9`** (Inicial, 15 fases): layout `detailed`, `testsMode: "per-phase"` (Fases 8, 10, 12, 14), `scenario: "initial"`, `hasSummaryView: false`, Demo App `appBuild` **`0.5.1`**.
+   - Ao carregar o JSON da versão selecionada, o frontend lê o objeto aditivo `meta.versionProfile` (`layout`, `testsMode`, `scenario`, `hasSummaryView`) para adaptar componentes, exibição/cálculo de testes por fase versus consolidados e saída de impressão/PDF sem alterar o comportamento padrão da `v1.2`.
+   - Ao clicar em **"Acessar demo app"**, o vínculo `appBuild` direciona o shell/Demo App para o build correspondente à versão ativa (`0.6.0`, `0.5.3`, `0.5.2` ou `0.5.1` em `PROP-2026-011`), sempre sob validação N1 e dentro do escopo exclusivo do `proposalId` autenticado.
 
 ## Link compartilhável de acesso
 Formato: `<origem><base>?route=proposta#acesso=<base64url(JSON {empresa,id})>` (`share-link.js`). Quando compartilhado a partir de uma versão específica, a query `?versao=<pv>` é preservada (`?route=proposta&versao=<pv>#acesso=...`), pois `captureSharedAccess` remove apenas o fragmento `#acesso=...` mantendo path e query string.

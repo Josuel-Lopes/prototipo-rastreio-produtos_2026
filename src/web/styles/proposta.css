@@ -478,11 +478,61 @@
 }
 
 .maxcode-pillars-box {
+  display: flex;
+  align-items: center;
+  gap: 20px;
   background-color: #F8FAFC;
   border: 1px solid var(--prop-border-subtle);
   border-radius: 8px;
   padding: 18px 20px;
   margin-bottom: 16px;
+}
+
+.maxcode-pillars-visual {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.maxcode-pillars-content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.maxcode-pillars-box--summary {
+  margin-top: 18px;
+  margin-bottom: 14px;
+  padding: 16px 20px;
+}
+
+.maxcode-pillars-summary-text {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--prop-gray);
+}
+
+.iron-triangle-svg,
+.iron-triangle-svg * {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+@media screen and (max-width: 640px) {
+  .maxcode-pillars-box {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .maxcode-pillars-visual {
+    width: 100%;
+  }
+
+  .maxcode-pillars-visual .iron-triangle-svg {
+    width: 136px !important;
+  }
 }
 
 .pillars-title {
@@ -5070,8 +5120,21 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
 }
 
 @media print {
-  .sum-footer, .sum-done-item, .sum-person-card { break-inside: avoid; page-break-inside: avoid; }
-  .sum-footer, .sum-person-card, .sum-done-item, .sum-avatar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sum-footer, .sum-done-item, .sum-person-card, .maxcode-pillars-box { break-inside: avoid; page-break-inside: avoid; }
+  .sum-footer, .sum-person-card, .sum-done-item, .sum-avatar, .maxcode-pillars-box, .pillar-badge, .iron-triangle-svg, .iron-triangle-svg * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  .maxcode-pillars-box {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 16px !important;
+    padding: 12px 16px !important;
+  }
+  .maxcode-pillars-visual { width: auto !important; }
+  .maxcode-pillars-visual .iron-triangle-svg { width: 136px !important; height: auto !important; }
+  .maxcode-pillars-box--summary { margin-top: 10px !important; margin-bottom: 10px !important; padding: 10px 14px !important; }
+  .maxcode-pillars-box--summary .iron-triangle-svg { width: 128px !important; }
+  .maxcode-pillars-summary-text { font-size: 11.5px !important; line-height: 1.4 !important; margin-top: 8px !important; }
 
   /* Rodapé do documento: sempre junto da última seção, nunca órfão nem dividido */
   .proposal-sheet--summary > .sum-section:last-of-type { break-after: avoid; page-break-after: avoid; }
@@ -5811,4 +5874,229 @@ body.toc-sheet-open:has(.view-proposta-wrapper) {
     color: #7c2d12 !important;
   }
 }
+
+/* ==========================================================================
+   Versões Históricas Regressivas PROP-2026-011 (v1.1, v1.0, v0.9)
+   Tokens: docs/designer/proposta_versoes_historicas_prop_011/tokens.json
+   ========================================================================== */
+
+/* Badge discreto de build no botão "Acessar demo app" (apenas versões históricas) */
+.proposal-bar-build-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #E2E8F0;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+@media screen and (max-width: 860px) {
+  .proposal-bar-build-badge {
+    display: none;
+  }
+}
+
+/* Banner de Contexto de Versão Histórica (.proposal-version-context-banner) */
+.proposal-version-context-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  margin: 0 0 24px 0;
+  background: #F8FAFC;
+  border: 1px solid #CBD5E1;
+  border-left: 4px solid #475569;
+  border-radius: 0 8px 8px 0;
+  color: #334155;
+}
+
+.version-context-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #475569;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.version-context-icon svg {
+  width: 16px;
+  height: 16px;
+  stroke: #475569;
+}
+
+.version-context-body {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.version-context-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.version-context-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #E2E8F0;
+  color: #0B2545;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.version-context-model {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.version-context-model--per-phase {
+  background: #EEF2FF;
+  color: #3730A3;
+  border: 1px solid #C7D2FE;
+}
+
+.version-context-model--consolidated {
+  background: #F1F5F9;
+  color: #334155;
+  border: 1px solid #CBD5E1;
+}
+
+.version-context-summary {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #334155;
+}
+
+@media screen and (max-width: 767px) {
+  .proposal-version-context-banner {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .version-context-summary {
+    font-size: 12.5px;
+  }
+}
+
+/* Distinção Visual de Fases de Testes Alternadas (v1.1 e v0.9 apenas) */
+.prop-badge.phase-test-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #EEF2FF;
+  color: #3730A3;
+  border: 1px solid #C7D2FE;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.prop-badge.phase-test-badge svg {
+  width: 11px;
+  height: 11px;
+  stroke: #4F46E5;
+  flex-shrink: 0;
+}
+
+.proposal-table tr.is-test-phase {
+  background: #F8FAFF;
+}
+
+.proposal-table tr.is-test-phase > td:first-child {
+  box-shadow: inset 3px 0 0 #6366F1;
+}
+
+.proposal-table td.cell-name .prop-badge.phase-test-badge {
+  font-size: 10px;
+  padding: 2px 7px;
+  margin-left: 8px;
+}
+
+.sprint-card.has-test-phase {
+  border-color: #C7D2FE;
+  border-top: 3px solid #6366F1;
+}
+
+.sprint-test-badge-wrap {
+  margin-top: 6px;
+}
+
+.prop-badge.phase-test-badge.sprint-test-badge {
+  font-size: 10px;
+  padding: 2px 6px;
+  margin-left: 0;
+}
+
+.proposal-feature-card.is-test-phase {
+  border-color: #C7D2FE;
+}
+
+@media print {
+  .proposal-version-context-banner {
+    display: flex !important;
+    background: #F8FAFC !important;
+    border: 1px solid #94A3B8 !important;
+    border-left: 3pt solid #475569 !important;
+    padding: 8px 12px !important;
+    margin: 0 0 14px 0 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .version-context-tag,
+  .version-context-model {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .proposal-table tr.is-test-phase {
+    background: #F8FAFF !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .prop-badge.phase-test-badge {
+    background: #EEF2FF !important;
+    color: #3730A3 !important;
+    border: 1px solid #A5B4FC !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .sprint-card.has-test-phase {
+    border-color: #A5B4FC !important;
+    border-top: 3px solid #6366F1 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
 

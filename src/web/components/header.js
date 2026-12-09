@@ -7,7 +7,7 @@
 import { lucide } from './icons.js';
 import { PageTitle } from './page-title.js';
 import { ProjectTag } from './project-tag.js';
-import { APP_VERSION } from '../version.js';
+import { APP_VERSION, getHistoricalDemoBadgeInfo } from '../version.js';
 
 export const ICONS = {
   logout: lucide('log-out', { size: 16, strokeWidth: 2.2, className: 'header-icon-logout' }),
@@ -279,6 +279,33 @@ export class HeaderComponent {
 
     this.bindEvents();
     this.initialized = true;
+    this.updateHistoricalVersionBadge();
+  }
+
+  /**
+   * Sincroniza o badge discreto `.demo-proposal-version-badge` ao lado de `.demo-seal`
+   * apenas para versões históricas de PROP-2026-011 (`1.1`, `1.0`, `0.9`).
+   */
+  updateHistoricalVersionBadge() {
+    if (!this.container) return;
+    const info = getHistoricalDemoBadgeInfo();
+    this.container.querySelectorAll('.brand-version-sub').forEach((wrap) => {
+      const existing = wrap.querySelector('.demo-proposal-version-badge');
+      if (!info) {
+        existing?.remove();
+        return;
+      }
+      const badge = existing || document.createElement('span');
+      badge.className = 'demo-proposal-version-badge';
+      badge.textContent = info.headerText;
+      badge.setAttribute('title', info.ribbonText);
+      badge.setAttribute('aria-label', info.ribbonText);
+      if (!existing) {
+        const seal = wrap.querySelector('.demo-seal');
+        if (seal) seal.insertAdjacentElement('afterend', badge);
+        else wrap.appendChild(badge);
+      }
+    });
   }
 
   /**
@@ -288,6 +315,7 @@ export class HeaderComponent {
     if (!this.container) return;
 
     this.ensureStructure();
+    this.updateHistoricalVersionBadge();
 
     // Fecha o drawer sempre que há transição de rota/renderização
     this.toggleMenu(false);

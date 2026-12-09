@@ -1,6 +1,10 @@
 const { HttpError } = require('../http/respond');
 
-const VERSION_RE = /^[a-zA-Z0-9._-]{1,32}$/;
+const VERSION_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}$/;
+
+function isValidVersion(value) {
+  return typeof value === 'string' && VERSION_RE.test(value) && !value.includes('..');
+}
 
 function readQueryParam(query, name) {
   if (!query) return null;
@@ -23,10 +27,10 @@ function resolveVersionParam(ctx, claims) {
   if (raw === null || raw === undefined || raw === '') {
     return { version: String((claims && claims.pv) ?? ''), explicit: false };
   }
-  if (typeof raw !== 'string' || !VERSION_RE.test(raw)) {
+  if (!isValidVersion(raw)) {
     throw new HttpError(400, 'Parâmetro de versão inválido.');
   }
   return { version: raw, explicit: true };
 }
 
-module.exports = { VERSION_RE, resolveVersionParam };
+module.exports = { VERSION_RE, isValidVersion, resolveVersionParam };

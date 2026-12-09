@@ -108,7 +108,7 @@ Lista as versões autorizadas **exclusivamente** para o `proposalId` (`pid`, no 
       "status": "aprovada",
       "date": "2026-11-25",
       "appBuild": {
-        "version": "3.0.0",
+        "version": "0.6.0",
         "url": "?route=app-demo&versao=1.2",
         "bundlePath": "/api/demo/bundle?versao=1.2",
         "target": "_self"
@@ -147,6 +147,23 @@ Substitui o fetch direto do JSON. Obtém a proposta via `ProposalRepository` par
 - **Sem `?versao`** (retrocompatibilidade): retorna o JSON da versão indicada por `claims.pv` (ou versão padrão do `pid`).
 - **Com `?versao=<pv>`**: valida o formato de `<pv>` e retorna o JSON da versão `<pv>` pertencente ao `pid` do token.
 - **Vínculo aditivo opcional (`meta.appBuild`):** o JSON de uma proposta/versão pode incluir opcionalmente `meta.appBuild` com o mesmo formato de `appBuild` descrito em `GET /api/proposta/versoes`. Se ausente, o cliente usa o `appBuild` do manifesto/endpoint de versões ou o fallback padrão.
+- **Perfil de versão aditivo opcional (`meta.versionProfile`):** o JSON de uma versão pode incluir `meta.versionProfile` para orientar a renderização modular (proposta em tela e exportação PDF) sem alterar a estrutura da versão aprovada (`v1.2`, onde o campo é opcional com fallback implícito para o layout aprovado):
+  - `layout` (`"summary" | "detailed"`): define se a proposta utiliza o layout executivo/resumido da `v1.2` (`summary`) ou o layout detalhado das versões históricas (`detailed`).
+  - `testsMode` (`"consolidated" | "per-phase"`): define se os testes/ajustes/deploy são exibidos e calculados de forma consolidada na Fase 11 (`consolidated`, ex.: `v1.2` e `v1.0`) ou distribuídos por fase (`per-phase`, ex.: Fases 8, 10, 12 e 14 em `v1.1` e `v0.9`).
+  - `scenario` (`string`): identificador do cenário comercial/técnico da versão (ex.: `"approved-lean"`, `"expanded"`, `"lean-v2"`, `"initial"`).
+  - `hasSummaryView` (`boolean`): indica se a visão resumida (`summaryView` + `outOfScopeNotice`) deve ser exibida (`true` exclusivamente na `v1.2`; `false` nas versões históricas `v1.1`, `v1.0`, `v0.9`).
+
+### Versionamento histórico regressivo de `PROP-2026-011` (isolado de `PROP-2026-012`)
+A proposta `PROP-2026-011` expõe 4 versões regressivas ancoradas na `v1.2` aprovada (`proposta-template.json`, intacta), cada uma com seu `meta.versionProfile` e vínculo `appBuild` do Demo App, mantendo isolamento estrito em relação à `PROP-2026-012`:
+
+| Versão | Arquivo (`proposals/`) | `meta.versionProfile` (`layout` / `testsMode` / `scenario` / `hasSummaryView`) | Demo App (`appBuild.version`) |
+|---|---|---|---|
+| `1.2` *(padrão/aprovada)* | `proposta-template.json` *(intacto)* | `summary` / `consolidated` / `approved-lean` / `true` *(fallback implícito)* | `0.6.0` |
+| `1.1` | `proposta-prop-2026-011-v1.1.json` | `detailed` / `per-phase` / `expanded` / `false` | `0.5.3` |
+| `1.0` | `proposta-prop-2026-011-v1.0.json` | `detailed` / `consolidated` / `lean-v2` / `false` | `0.5.2` |
+| `0.9` | `proposta-prop-2026-011-v0.9.json` | `detailed` / `per-phase` / `initial` / `false` | `0.5.1` |
+
+Sessões autenticadas em `PROP-2026-012` nunca visualizam nem resolvem `1.2`, `1.1`, `1.0` ou `0.9` de `PROP-2026-011` (e vice-versa).
 
 | Status | Quando | Corpo |
 |---|---|---|
@@ -194,26 +211,82 @@ Quando o frontend opera em modo estático (`ACCESS_MODE=static` ou `auto` em `*.
             "status": "aprovada",
             "date": "2026-11-25",
             "appBuild": {
-              "version": "3.0.0",
+              "version": "0.6.0",
               "url": "?route=app-demo&versao=1.2",
+              "target": "_self"
+            }
+          },
+          {
+            "version": "1.1",
+            "label": "v1.1 (Cenário Ampliado)",
+            "isDefault": false,
+            "file": "proposta-prop-2026-011-v1.1.json",
+            "printsDir": "prints",
+            "status": "historica",
+            "date": "2026-11-25",
+            "appBuild": {
+              "version": "0.5.3",
+              "url": "?route=app-demo&versao=1.1",
+              "target": "_self"
+            }
+          },
+          {
+            "version": "1.0",
+            "label": "v1.0 (Detalhado)",
+            "isDefault": false,
+            "file": "proposta-prop-2026-011-v1.0.json",
+            "printsDir": "prints",
+            "status": "historica",
+            "date": "2026-11-25",
+            "appBuild": {
+              "version": "0.5.2",
+              "url": "?route=app-demo&versao=1.0",
+              "target": "_self"
+            }
+          },
+          {
+            "version": "0.9",
+            "label": "v0.9 (Inicial)",
+            "isDefault": false,
+            "file": "proposta-prop-2026-011-v0.9.json",
+            "printsDir": "prints",
+            "status": "historica",
+            "date": "2026-11-25",
+            "appBuild": {
+              "version": "0.5.1",
+              "url": "?route=app-demo&versao=0.9",
               "target": "_self"
             }
           }
         ]
       },
       "PROP-2026-012": {
-        "defaultVersion": "1.0",
+        "defaultVersion": "2.0",
         "versions": [
           {
-            "version": "1.0",
-            "label": "v1.0 (Atual)",
+            "version": "2.0",
+            "label": "v2.0 (Cards Triângulo)",
             "isDefault": true,
-            "file": "prop-2026-012/v1.0/proposta.json",
-            "printsDir": "prop-2026-012/v1.0/prints",
-            "status": "em_revisao",
+            "file": "proposta-prop-2026-012.json",
+            "printsDir": "prints",
+            "status": "active",
             "date": "2026-12-08",
             "appBuild": {
-              "version": "3.0.0",
+              "version": "0.7.0",
+              "url": "?route=app-demo&versao=2.0",
+              "target": "_self"
+            }
+          },
+          {
+            "version": "1.0",
+            "label": "v1.0 (Cards Ícone Verde/Âmbar)",
+            "isDefault": false,
+            "file": "proposta-prop-2026-012.json",
+            "printsDir": "prints",
+            "status": "active",
+            "date": "2026-12-08",
+            "appBuild": {
+              "version": "0.7.0",
               "url": "?route=app-demo&versao=1.0",
               "target": "_self"
             }

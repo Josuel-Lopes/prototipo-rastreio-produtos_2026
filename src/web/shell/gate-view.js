@@ -9,6 +9,7 @@ import { MSG_UNAVAILABLE } from '../services/api-client.js';
 import { APP_VERSION, PROPOSAL_ID_MASK } from '../config.js';
 import { bindIdMask } from './id-mask.js';
 import { takeSharedAccess, rememberCredentials } from './share-link.js';
+import { IRON_TRIANGLE_PILLARS, renderIronTriangle } from './iron-triangle.js';
 
 const BLOCK_KEY = 'acesso_bloqueio_ate'; // só o instante final (UX); sem dados do usuário
 const DEFAULT_RETRY_SECONDS = 600;       // janela do contrato, se Retry-After não estiver legível (CORS)
@@ -24,6 +25,16 @@ const MSG = {
 const ic = (name, cls = '') => `<svg class="gate-ic ${cls}" aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`;
 const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 const prefersReducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const ARCHITECTURE_PRACTICES = [
+  { label: 'Clean Architecture' },
+  { label: 'APIs &amp; Microsserviços' },
+  { label: 'Cloud/Kubernetes' },
+  { label: 'Segurança Zero Trust' },
+  { label: 'LGPD' },
+  { label: 'Continuous QA' },
+  { label: '100% humano (artesão) + IA (Inteligência Artificial)', highlight: true }
+];
 
 /** Painel institucional (conteúdo público do site da MAXCODE42; sem dados da proposta). */
 const INFO_PANEL = `
@@ -47,9 +58,25 @@ const INFO_PANEL = `
                 <article class="gate-blk"><div class="gate-ib" aria-hidden="true">${ic('shield-check')}</div><h3>Segurança &amp; Privacidade</h3><p>Zero Trust · LGPD: blindagem de dados, chaves criptográficas e controle de acesso.</p></article>
                 <article class="gate-blk"><div class="gate-ib" aria-hidden="true">${ic('check')}</div><h3>Radar de Qualidade &amp; QA</h3><p>Continuous QA: validação contínua e testes automatizados com transparência.</p></article>
               </div>
-              <ul class="gate-seals" aria-label="Diferenciais"><li>Sprints Previsíveis</li><li>Arquitetura Escalável</li><li>Segurança &amp; LGPD</li></ul>
+              <section class="gate-pillars" aria-label="Escopo, tempo, qualidade e custo">
+                <div class="gate-pillars-visual">
+                  ${renderIronTriangle({ size: 176, className: 'gate-pillars-svg' })}
+                </div>
+                <div class="gate-pillars-body">
+                  <h3>Escopo, tempo, qualidade e custo</h3>
+                  <p>Equilíbrio contínuo entre entregas, prazo e investimento, mantendo a qualidade no centro de cada projeto.</p>
+                  <ul class="gate-pillars-badges" aria-label="Pilares de gestão de projetos">${IRON_TRIANGLE_PILLARS.map((p) => `<li>${p}</li>`).join('')}</ul>
+                  <div class="gate-pillars-arch">
+                    <h4 class="gate-pillars-subtitle">Arquitetura &amp; Boas Práticas Adotadas:</h4>
+                    <ul class="gate-pillars-arch-list" aria-label="Arquitetura e boas práticas adotadas">${ARCHITECTURE_PRACTICES.map((item) => `<li${item.highlight ? ' class="is-highlight"' : ''}>${item.label}</li>`).join('')}</ul>
+                  </div>
+                </div>
+              </section>
               <div class="gate-trust">${ic('messages-square')}<span>Comunicação direta para transformar sua ideia em software pronto para produção.</span></div>
-              <a class="gate-ext" href="https://maxcode42.com.br" target="_blank" rel="noopener noreferrer">Conhecer a MAXCODE42${ic('external-link')}<span class="gate-sr">(abre em nova aba)</span></a>
+              <div class="gate-info-foot">
+                <ul class="gate-seals" aria-label="Diferenciais"><li>Sprints Previsíveis</li><li>Arquitetura Escalável</li><li>Segurança &amp; LGPD</li></ul>
+                <a class="gate-ext" href="https://maxcode42.com.br" target="_blank" rel="noopener noreferrer">Conhecer a MAXCODE42${ic('external-link')}<span class="gate-sr">(abre em nova aba)</span></a>
+              </div>
             </div>
           </details>
         </aside>`;

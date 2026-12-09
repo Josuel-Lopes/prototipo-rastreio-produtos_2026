@@ -20,6 +20,7 @@
 
 body:not(.is-demo) .demo-ribbon,
 body:not(.is-demo) .demo-seal,
+body:not(.is-demo) .demo-proposal-version-badge,
 body:not(.is-demo) .demo-print-watermark,
 body:not(.is-demo) .demo-print-footer {
   display: none !important;
@@ -126,6 +127,34 @@ body.route-demo-shell .demo-ribbon__maxcode > .demo-ribbon__sep {
   user-select: none;
 }
 
+/* Badge discreto de vínculo com versão histórica da proposta (PROP-2026-011 v1.1/v1.0/v0.9) */
+.demo-proposal-version-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 5px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  color: #1E3A8A;
+  background: #EFF6FF;
+  border: 1px solid #93C5FD;
+  border-radius: 4px;
+  vertical-align: middle;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+.demo-ribbon__version-link {
+  color: #93C5FD;
+  font-weight: 600;
+}
+
+.demo-ribbon__version-link[hidden] {
+  display: none;
+}
+
 @media (max-width: 767px) {
   :root {
     --demo-ribbon-h: 24px;
@@ -151,7 +180,8 @@ body.route-demo-shell .demo-ribbon__maxcode > .demo-ribbon__sep {
 /* Impressão / PDF */
 @media print {
   .demo-ribbon,
-  .demo-seal {
+  .demo-seal,
+  .demo-proposal-version-badge {
     display: none !important;
   }
 
