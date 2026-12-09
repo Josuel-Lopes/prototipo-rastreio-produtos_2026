@@ -103,8 +103,8 @@ export function getVersionContextMeta(data, activeVersion) {
 
   const modelTone = perPhase ? 'per-phase' : 'consolidated';
   const modelPillText = perPhase
-    ? `Testes por fase — ${formatNum(testHours)}h (${formatBrl(testPrice)})`
-    : `Testes consolidados na Fase ${consolidatedPhase} — ${formatNum(testHours)}h (${formatBrl(testPrice)})`;
+    ? `Testes por fase · ${formatNum(testHours)}h (${formatBrl(testPrice)})`
+    : `Testes consolidados na Fase ${consolidatedPhase} · ${formatNum(testHours)}h (${formatBrl(testPrice)})`;
 
   const totalSummary = `${formatNum(totalHours)}h · ${formatBrl(totalPrice)}`;
   const summaryText = perPhase

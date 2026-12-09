@@ -19,7 +19,7 @@
         },
         {
           "version": "1.1",
-          "label": "v1.1 (Cenário Ampliado — 15 fases)",
+          "label": "v1.1 (Cenário Ampliado · 15 fases)",
           "isDefault": false,
           "file": "proposta-prop-2026-011-v1.1.json",
           "printsDir": "prints",
@@ -47,7 +47,7 @@
         },
         {
           "version": "0.9",
-          "label": "v0.9 (Inicial — 15 fases)",
+          "label": "v0.9 (Inicial · 15 fases)",
           "isDefault": false,
           "file": "proposta-prop-2026-011-v0.9.json",
           "printsDir": "prints",

@@ -58,12 +58,12 @@ const INFO_PANEL = `
                 <article class="gate-blk"><div class="gate-ib" aria-hidden="true">${ic('shield-check')}</div><h3>Segurança &amp; Privacidade</h3><p>Zero Trust · LGPD: blindagem de dados, chaves criptográficas e controle de acesso.</p></article>
                 <article class="gate-blk"><div class="gate-ib" aria-hidden="true">${ic('check')}</div><h3>Radar de Qualidade &amp; QA</h3><p>Continuous QA: validação contínua e testes automatizados com transparência.</p></article>
               </div>
-              <section class="gate-pillars" aria-label="Escopo, tempo, qualidade e custo">
+              <section class="gate-pillars" aria-label="Nossos 4 Pilares Fundamentais">
                 <div class="gate-pillars-visual">
                   ${renderIronTriangle({ size: 176, className: 'gate-pillars-svg' })}
                 </div>
                 <div class="gate-pillars-body">
-                  <h3>Escopo, tempo, qualidade e custo</h3>
+                  <h3>Nossos 4 Pilares Fundamentais:</h3>
                   <p>Equilíbrio contínuo entre entregas, prazo e investimento, mantendo a qualidade no centro de cada projeto.</p>
                   <ul class="gate-pillars-badges" aria-label="Pilares de gestão de projetos">${IRON_TRIANGLE_PILLARS.map((p) => `<li>${p}</li>`).join('')}</ul>
                   <div class="gate-pillars-arch">
@@ -109,7 +109,7 @@ export class GateView {
       <div class="gate-page">
         <header class="gate-bar" role="banner">
           <div class="gate-bar-in">
-            <img class="gate-bar-logo" src="assets/logo-maxcode42-horizontal.png" alt="MAXCODE42" width="134" height="38" decoding="async">
+            <img class="gate-bar-logo" src="assets/logo-maxcode42-horizontal.svg" alt="MAXCODE42" width="180" height="38" decoding="async">
           </div>
         </header>
         <div class="gate-split">

@@ -167,7 +167,7 @@ class Shell {
     el.className = 'gate-loader';
     el.setAttribute('role', 'status');
     el.setAttribute('aria-live', 'polite');
-    el.innerHTML = '<div class="gate-loader-in"><img src="assets/logo-maxcode42-horizontal.png" alt="MAXCODE42" width="134" height="38"><div class="gate-loader-bar" aria-hidden="true"><i></i></div><p></p></div>';
+    el.innerHTML = '<div class="gate-loader-in"><img src="assets/logo-maxcode42-horizontal.svg" alt="MAXCODE42" width="180" height="38"><div class="gate-loader-bar" aria-hidden="true"><i></i></div><p></p></div>';
     el.querySelector('p').textContent = text;
     document.body.appendChild(el);
     this.loaderAt = Date.now();

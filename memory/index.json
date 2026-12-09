@@ -1,7 +1,7 @@
 {
   "entity": "spool-management-by-project",
-  "version": "2.14.0",
-  "lastUpdated": "2026-12-08T22:16:00Z",
+  "version": "2.15.0",
+  "lastUpdated": "2026-12-08",
   "decisions": [
     {
       "id": "DEC-001",
@@ -74,6 +74,12 @@
       "date": "2026-12-08",
       "subject": "prop-2026-011-versoes-historicas-triangulo-pilares-e-home",
       "summary": "Vinculadas regressivamente a PROP-2026-011 as versões históricas v1.1 (014, 15 fases, 357h, testes por fase 32h), v1.0 (013, 12 fases, 121h, testes consolidados 19h) e v0.9 (012, 15 fases, 134h, testes por fase 32h) preservando v1.2 (proposta-template.json) e PROP-2026-012 intactas; componentizados version-adapters.js, PDF sincronizado e vínculo Demo App (0.5.1–0.6.0 pré-Fase-11); criado componente SVG inline iron-triangle.js em src/web/shell/ (fora de /components/ para não conflitar com demo/bundle.js) com 'Escopo, tempo, qualidade e custo' e '100% humano (artesão) + IA (Inteligência Artificial)' no Detalhado, Resumido, PDF e Home (desktop sem scroll preservando header 64px, logo 38px, ícones, footer e cards 2x2 uniformes); corrigida trava de staticMode em api-client.js."
+    },
+    {
+      "id": "DEC-013",
+      "date": "2026-12-08",
+      "subject": "logo-svg-separador-middot-triangulo-e-home-zero-scroll",
+      "summary": "Logo SVG de alta legibilidade (src/web/assets/logo-maxcode42-horizontal.svg, viewBox='0 0 520 110') embutindo o ícone original src/web/assets/icon-maxcode42.png em base64 data URI + wordmark vetorial, com rasterização via Image + <canvas> em loadPrintHeader() para o cabeçalho @page do PDF; padronizado o separador ponto médio ('·') substituindo '—'/'–' em toda a UI, PDF, diagramas (fase11-*.svg) e proposals/versions.json; ajustado o SVG compartilhado do Triângulo de Ferro (src/web/shell/iron-triangle.js) com vértices Topo CUSTO, Esquerda ESCOPO, Direita TEMPO, Centro QUALIDADE e título 'Nossos 4 Pilares Fundamentais:' na Home e na Proposta (Detalhado, Resumido e PDF); refinado o espaçamento responsivo zero-scroll da Home desktop em src/web/styles/gate.css (0px overflow/clip verificado em 1280×720, 1366×768, 1440×900 e 1920×1080) preservando header, logo, ícones, footer e grade 2×2 de 4 cards de altura uniforme."
     }
   ]
 }

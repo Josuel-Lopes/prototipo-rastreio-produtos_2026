@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 420" width="1180" height="420" role="img" aria-labelledby="t d" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
-  <title id="t">Fase 11 — Fluxo de Módulos: Tela Cadastro → Modal QRCode → Persistência → SpoolCard v1.0 e v2.0</title>
+  <title id="t">Fase 11 · Fluxo de Módulos: Tela Cadastro → Modal QRCode → Persistência → SpoolCard v1.0 e v2.0</title>
   <desc id="d">Fluxo final dos módulos da Fase 11: Tela Cadastro com Processo somente leitura (CA - Caldeiraria) e Componentes opcionais; Modal Ler QRCode com select interativo CA/RV/PI acima de SPOOL; Persistência com processo e semComponentes; e renderização nos SpoolCards v1.0 (badge + package-check/package-x) e v2.0 (Triângulo alert-triangle na linha do Código abaixo do STATUS).</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">
@@ -63,7 +63,7 @@
 
   <!-- Faixa de observação sobre quebra da regra base -->
   <rect x="28" y="254" width="1124" height="64" rx="10" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2"/>
-  <text x="50" y="280" font-size="13.5" font-weight="700" fill="#92400E">REGRA DE NEGÓCIO ALTERADA (FASE 11 — PROP-2026-012):</text>
+  <text x="50" y="280" font-size="13.5" font-weight="700" fill="#92400E">REGRA DE NEGÓCIO ALTERADA (FASE 11 · PROP-2026-012):</text>
   <text x="50" y="302" font-size="13.5" fill="#78350F">Obs.: Altera e quebra a regra base definida no início do projeto de só permitir cadastro com dados completos e apenas para CA - Caldeiraria.</text>
 
   <!-- Legenda -->

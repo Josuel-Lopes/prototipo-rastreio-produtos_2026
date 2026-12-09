@@ -827,7 +827,7 @@ export class PropostaView {
     const id = data?.meta?.id ? String(data.meta.id).trim() : '';
     const ver = this.getEffectiveVersion(data?.meta);
     if (!id) return 'Proposta Comercial · Alvenius';
-    return ver ? `Proposta Comercial ${id} · v${ver} — Alvenius` : `Proposta Comercial ${id} · Alvenius`;
+    return ver ? `Proposta Comercial ${id} · v${ver} · Alvenius` : `Proposta Comercial ${id} · Alvenius`;
   }
 
   renderShell(data, content) {
@@ -881,7 +881,7 @@ export class PropostaView {
         ${data ? `
           <div class="demo-print-watermark print-only" aria-hidden="true">
             <span class="demo-print-watermark__line">${id}${this.getEffectiveVersion(data.meta) ? ` · Versão ${t(this.getEffectiveVersion(data.meta))}` : ''}</span>
-            <span class="demo-print-watermark__brand"><img src="assets/logo-maxcode42-horizontal.png" alt="" class="demo-print-watermark__logo" decoding="async"></span>
+            <span class="demo-print-watermark__brand"><img src="assets/logo-maxcode42-horizontal.svg" alt="" class="demo-print-watermark__logo" decoding="async"></span>
           </div>
         ` : ''}
       </div>
@@ -941,12 +941,15 @@ export class PropostaView {
     const style = this.container?.querySelector('style[data-print-header]');
     if (!style || style.dataset.logoReady) return;
     try {
-      const res = await fetch('assets/logo-maxcode42-horizontal.png');
-      const bmp = await createImageBitmap(await res.blob());
-      // Reduz para ~372×105 (3× o tamanho impresso) para manter a data URI leve
+      const res = await fetch('assets/logo-maxcode42-horizontal.svg');
+      const svgText = await res.text();
+      const img = new Image();
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText);
+      await img.decode();
+      // Rasteriza o SVG em ~520×110 (alta nitidez no @page @top-center do PDF)
       const cv = document.createElement('canvas');
-      cv.width = 372; cv.height = Math.round(372 * bmp.height / bmp.width);
-      cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+      cv.width = 520; cv.height = 110;
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
       const uri = cv.toDataURL('image/png');
       const tag = this.buildPrintHeaderTag(this.data);
       style.textContent = this.buildPrintHeaderCss(tag, uri);
@@ -967,7 +970,7 @@ export class PropostaView {
             <a class="proposal-bar-logo" href="${link.href}"${link.targetAttr} data-bar-home title="${link.title}" aria-label="${link.logoAriaLabel}">
               <picture>
                 <source media="(max-width: 767px)" srcset="assets/icon-maxcode42.png" width="28" height="28">
-                <img src="assets/logo-maxcode42-horizontal.png" alt="MAXCODE42" class="proposal-bar-logo-img" width="134" height="38" decoding="async">
+                <img src="assets/logo-maxcode42-horizontal.svg" alt="MAXCODE42" class="proposal-bar-logo-img" width="180" height="38" decoding="async">
               </picture>
             </a>
           </div>
@@ -1059,7 +1062,7 @@ export class PropostaView {
     const engineering = getEngineeringItems(proponent.engineering);
     const tag = isSummary ? 'aside' : 'div';
     const cls = isSummary ? 'maxcode-pillars-box maxcode-pillars-box--summary' : 'maxcode-pillars-box';
-    const ariaAttr = isSummary ? ' aria-label="Escopo, tempo, qualidade e custo"' : '';
+    const ariaAttr = isSummary ? ' aria-label="Nossos 4 Pilares Fundamentais"' : '';
     const triangleSize = isSummary ? 136 : 148;
 
     return `
@@ -1068,7 +1071,7 @@ export class PropostaView {
           ${renderIronTriangle({ size: triangleSize })}
         </div>
         <div class="maxcode-pillars-content">
-          <div class="pillars-title">Escopo, tempo, qualidade e custo</div>
+          <div class="pillars-title">Nossos 4 Pilares Fundamentais:</div>
           <div class="pillars-list">
             ${IRON_TRIANGLE_PILLARS.map(p => `<span class="pillar-badge">${t(p)}</span>`).join('')}
           </div>
@@ -1126,7 +1129,7 @@ export class PropostaView {
         <div class="sum-footer-brand">
           <picture class="sum-footer-logo-picture">
             <source media="(max-width: 767px)" srcset="assets/logo-maxcode42-stacked.png">
-            <img src="assets/logo-maxcode42-horizontal.png" alt="MaxCode42" class="sum-footer-logo" width="800" height="227" decoding="async">
+            <img src="assets/logo-maxcode42-horizontal.svg" alt="MaxCode42" class="sum-footer-logo" width="520" height="110" decoding="async">
           </picture>
           ${proponent.slogan ? `<p class="sum-footer-slogan">${t(proponent.slogan)}</p>` : ''}
         </div>
@@ -2123,7 +2126,7 @@ export class PropostaView {
       phase.breakdown.forEach(r => { if (['tests', 'adjustments', 'deploy'].includes(r.area)) breakdown[r.area] = { hours: r.hours, price: r.price }; });
     }
     const composition = (Array.isArray(phase.breakdown) ? phase.breakdown : []).filter(r => r.note);
-    const tableTitle = `Fase ${t(num_)} – Testes, ajustes e deploy (entrega final, cobrança única)`;
+    const tableTitle = `Fase ${t(num_)} · Testes, ajustes e deploy (entrega final, cobrança única)`;
     return `
       <article class="proposal-feature-card is-new is-delivery-phase ${expanded ? '' : 'is-collapsed'}" id="card-${key}" tabindex="-1" data-feature-card="${key}">
         <header class="feature-card-header" data-feature-toggle-area>
@@ -2719,14 +2722,14 @@ export class PropostaView {
         <span class="brand-maxcode-logo-plate ${modifier}">
           <picture>
             <source media="(max-width: 767px)" srcset="assets/logo-maxcode42-stacked.png">
-            <img src="assets/logo-maxcode42-horizontal.png" alt="MAXCODE42" class="brand-maxcode-logo" width="800" height="227" decoding="async">
+            <img src="assets/logo-maxcode42-horizontal.svg" alt="MAXCODE42" class="brand-maxcode-logo" width="520" height="110" decoding="async">
           </picture>
         </span>
       `;
     }
     return `
       <span class="brand-maxcode-logo-plate ${modifier}">
-        <img src="assets/logo-maxcode42-horizontal.png" alt="MAXCODE42" class="brand-maxcode-logo" width="800" height="227" decoding="async">
+        <img src="assets/logo-maxcode42-horizontal.svg" alt="MAXCODE42" class="brand-maxcode-logo" width="520" height="110" decoding="async">
       </span>
     `;
   }
@@ -2827,7 +2830,7 @@ export class PropostaView {
               item(`incluso-${f.id}`, 'Inclusos sem custo')
             ])
           });
-        }), item('card-entrega-final', deliveryNum !== undefined ? `Fase ${t(deliveryNum)} – Testes, ajustes e deploy (entrega final)` : 'Testes, ajustes e deploy (entrega final)', {
+        }), item('card-entrega-final', deliveryNum !== undefined ? `Fase ${t(deliveryNum)} · Testes, ajustes e deploy (entrega final)` : 'Testes, ajustes e deploy (entrega final)', {
           dot: 'new',
           children: clean([item('tad-entrega-final', 'Breakdown testes / ajustes / deploy')])
         })])
@@ -2852,7 +2855,7 @@ export class PropostaView {
         items: clean([
           item('topico-premissas', 'Premissas do projeto'),
           item('topico-fora-escopo', 'Fora do escopo', {
-            children: clean([erpItem ? item('topico-fora-escopo-erp', 'Protheus/ADVPL – responsabilidade do cliente') : null])
+            children: clean([erpItem ? item('topico-fora-escopo-erp', 'Protheus/ADVPL · responsabilidade do cliente') : null])
           })
         ])
       },
