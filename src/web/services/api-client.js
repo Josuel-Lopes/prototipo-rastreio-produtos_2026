@@ -104,8 +104,14 @@ let staticMode = ACCESS_MODE === 'static'
 let apiConfirmed = false; // a API respondeu (qualquer status ≠ 404/405): não cai mais no estático
 
 const enterStaticMode = () => { staticMode = true; storage.set(MODE_KEY, '1'); };
-const canFallback = (err) => ACCESS_MODE === 'auto' && !apiConfirmed && !staticMode
-  && (err.network || err.status === 404 || err.status === 405);
+const exitStaticMode = () => { staticMode = false; storage.del(MODE_KEY); };
+const canProbeApi = () => ACCESS_MODE === 'auto' && !isGithubPages();
+const isFallbackError = (err) => Boolean(err && (err.network || err.status === 404 || err.status === 405));
+const canFallback = (err) => ACCESS_MODE === 'auto' && !apiConfirmed && isFallbackError(err);
+const hasStaticToken = () => {
+  const token = storage.get(TOKEN_KEY);
+  return Boolean(token && token.startsWith(STATIC_PREFIX));
+};
 
 const baseText = (v) => String(v ?? '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase();
 const normCompany = (v) => baseText(v).replace(/\s+/g, ' ').trim();
@@ -325,16 +331,23 @@ export const api = {
   /** POST /api/acesso/validar. 401/400/429 propagam como ApiError (sem tratar como sessão expirada). */
   async validar(company, proposalId) {
     let data;
-    if (staticMode) {
+    if (staticMode && !canProbeApi()) {
       data = await staticValidar(company, proposalId);
     } else {
       try {
         data = await request('/api/acesso/validar', {
           method: 'POST', auth: false, handle401: false, body: { company, proposalId }
         });
+        exitStaticMode();
         apiConfirmed = true;
       } catch (err) {
-        if (!canFallback(err)) { if (!err.network && err.status !== 404 && err.status !== 405) apiConfirmed = true; throw err; }
+        if (!canFallback(err)) {
+          if (!isFallbackError(err)) {
+            exitStaticMode();
+            apiConfirmed = true;
+          }
+          throw err;
+        }
         enterStaticMode();
         data = await staticValidar(company, proposalId);
       }
@@ -351,13 +364,20 @@ export const api = {
 
   /** GET /api/acesso/sessao -> { authenticated, reason?, expiresAt? } */
   async sessao() {
-    if (staticMode) return staticSession();
+    if (staticMode && (!canProbeApi() || hasStaticToken())) return staticSession();
     try {
       const data = await request('/api/acesso/sessao', { handle401: false });
+      exitStaticMode();
       apiConfirmed = true;
       return data;
     } catch (err) {
-      if (!canFallback(err)) throw err;
+      if (!canFallback(err)) {
+        if (!isFallbackError(err)) {
+          exitStaticMode();
+          apiConfirmed = true;
+        }
+        throw err;
+      }
       enterStaticMode();
       return staticSession();
     }
@@ -399,7 +419,17 @@ export const api = {
       const manifest = await loadStaticManifest();
       const entry = resolveStaticVersionEntry(manifest, versao);
       const file = sanitizeRelPath(entry?.file || 'proposta-template.json') || 'proposta-template.json';
-      return staticFetch(file, 'text');
+      const rawText = await staticFetch(file, 'text');
+      if (entry?.version) {
+        try {
+          const parsed = JSON.parse(rawText);
+          if (parsed && typeof parsed === 'object' && parsed.meta && parsed.meta.version !== entry.version) {
+            parsed.meta.version = entry.version;
+            return JSON.stringify(parsed);
+          }
+        } catch { /* mantém texto original se não for JSON válido */ }
+      }
+      return rawText;
     }
     const qs = versao ? `?versao=${encodeURIComponent(versao)}` : '';
     return request(`/api/proposta${qs}`, { as: 'text' });

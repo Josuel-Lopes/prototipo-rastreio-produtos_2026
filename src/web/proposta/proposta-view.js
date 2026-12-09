@@ -6,6 +6,14 @@
  */
 
 import { api } from '../services/api-client.js';
+import { IRON_TRIANGLE_PILLARS, renderIronTriangle } from '../shell/iron-triangle.js';
+import {
+  hasSummaryView,
+  isHistoricalVersion,
+  isPerPhaseTestMode,
+  isTestPhase,
+  renderHistoricalContextBanner
+} from './version-adapters.js';
 
 /**
  * Ícones: `components/icons.js` pertence ao bundle protegido do demo; o shell injeta `lucide`
@@ -47,6 +55,16 @@ const getPrintViews = (pr = {}) => [
 const printPaths = (pr = {}) => [pr.path, pr.mobilePath, pr.mobilePath2].filter(Boolean).map(resolvePrintSrc);
 
 const OUTCOME_ICONS = ['circle-check', 'zap', 'scan-line', 'layers'];
+
+const HUMAN_AI_ENGINEERING_BADGE = '100% humano (artesão) + IA (Inteligência Artificial)';
+
+/** Retorna os itens de engenharia com a badge humano + IA garantida sem duplicatas. */
+const getEngineeringItems = (items = []) => {
+  const list = Array.isArray(items) ? items.filter(Boolean) : [];
+  const target = HUMAN_AI_ENGINEERING_BADGE.toLowerCase();
+  const exists = list.some((item) => String(item).trim().toLowerCase() === target);
+  return exists ? list : [...list, HUMAN_AI_ENGINEERING_BADGE];
+};
 
 const DISCIPLINE_ICONS = {
   backend: 'layers',
@@ -576,7 +594,7 @@ export class PropostaView {
 
   /** Modo de visualização atual: lido da URL (?view=resumido|detalhado); padrão resumido (detalhado se não houver summaryView). */
   getViewMode(data = this.data) {
-    if (!data?.summaryView || data.summaryView.enabled === false) return 'detalhado';
+    if (!hasSummaryView(data)) return 'detalhado';
     const v = String(new URLSearchParams(window.location.search).get('view') || '').toLowerCase();
     return v === 'detalhado' ? 'detalhado' : 'resumido';
   }
@@ -722,8 +740,8 @@ export class PropostaView {
   }
 
   renderViewSwitch(data) {
-    const sv = data?.summaryView;
-    if (!sv || sv.enabled === false) return '';
+    if (!hasSummaryView(data)) return '';
+    const sv = data.summaryView;
     const mode = this.getViewMode(data);
     const opt = (key, label, icon) => `<button type="button" class="view-switch-btn" data-view-mode="${key}" aria-pressed="${mode === key ? 'true' : 'false'}" aria-label="${t(label)}" title="${t(label)}"><span class="view-switch-icon" aria-hidden="true">${lucide(icon, { size: 16, strokeWidth: 2.2 })}</span><span class="view-switch-text">${t(label)}</span></button>`;
     return `<div class="view-switch" role="group" aria-label="Modo de visualização da proposta">${opt('resumido', sv.label || 'Resumido', 'file-text')}${opt('detalhado', sv.detailedLabel || 'Detalhado', 'layout-list')}</div>`;
@@ -758,10 +776,11 @@ export class PropostaView {
       const rawVer = String(v.version || '').trim();
       const shortLabel = /^v/i.test(rawVer) ? rawVer : `v${rawVer}`;
       const isActive = rawVer === activeRawVer;
+      const optionTitle = v.label ? t(v.label) : (isActive ? `Versão ativa (${t(shortLabel)})` : `Exibir versão ${t(shortLabel)}`);
       if (isActive) {
-        return `<button type="button" class="proposal-version-option is-active" role="option" aria-selected="true" disabled title="Versão ativa (${t(shortLabel)})"><span class="proposal-version-dot" aria-hidden="true"></span><span class="proposal-version-option-label">${t(shortLabel)}</span><span class="proposal-version-option-badge">Atual</span></button>`;
+        return `<button type="button" class="proposal-version-option is-active" role="option" aria-selected="true" disabled title="${optionTitle}"><span class="proposal-version-dot" aria-hidden="true"></span><span class="proposal-version-option-label">${t(shortLabel)}</span><span class="proposal-version-option-badge">Atual</span></button>`;
       }
-      return `<button type="button" class="proposal-version-option" role="option" aria-selected="false" data-version-value="${t(rawVer)}" title="Exibir versão ${t(shortLabel)}"><span class="proposal-version-dot proposal-version-dot--placeholder" aria-hidden="true"></span><span class="proposal-version-option-label">${t(shortLabel)}</span></button>`;
+      return `<button type="button" class="proposal-version-option" role="option" aria-selected="false" data-version-value="${t(rawVer)}" title="${optionTitle}"><span class="proposal-version-dot proposal-version-dot--placeholder" aria-hidden="true"></span><span class="proposal-version-option-label">${t(shortLabel)}</span></button>`;
     }).join('');
 
     return `
@@ -784,19 +803,37 @@ export class PropostaView {
     const appBuild = this.getActiveAppBuild(data);
     const isExternal = this.isExternalBuild(appBuild);
     const buildVer = appBuild.version ? String(appBuild.version).replace(/^v/i, '') : '';
+    const historical = isHistoricalVersion(data, this.activeVersion);
+    const propVer = this.getEffectiveVersion(data?.meta);
     const href = t(appBuild.url || '?route=app-demo');
     const targetAttr = (isExternal || appBuild.target === '_blank')
       ? ' target="_blank" rel="noopener noreferrer"'
       : '';
-    const title = buildVer ? `Acessar demo app - Build v${t(buildVer)}` : 'Acessar demo app';
-    const ariaLabel = buildVer ? `Acessar demo app (build v${t(buildVer)})` : 'Acessar demo app';
+    const title = buildVer
+      ? (historical && propVer ? `Acessar demo app - Build v${t(buildVer)} (Proposta v${t(propVer)})` : `Acessar demo app - Build v${t(buildVer)}`)
+      : 'Acessar demo app';
+    const ariaLabel = buildVer
+      ? (historical && propVer ? `Acessar demo app (build v${t(buildVer)}, proposta v${t(propVer)})` : `Acessar demo app (build v${t(buildVer)})`)
+      : 'Acessar demo app';
     const logoAriaLabel = buildVer ? `MAXCODE42 - Acessar demo app (build v${t(buildVer)})` : 'MAXCODE42 - Acessar demo app';
-    return { appBuild, isExternal, buildVer, href, targetAttr, title, ariaLabel, logoAriaLabel };
+    const buildBadgeHtml = historical && buildVer
+      ? `<span class="proposal-bar-build-badge">v${t(buildVer)}</span>`
+      : '';
+    return { appBuild, isExternal, buildVer, href, targetAttr, title, ariaLabel, logoAriaLabel, buildBadgeHtml };
+  }
+
+  /** Monta o rótulo do cabeçalho A4 de impressão sincronizado com a versão ativa. */
+  buildPrintHeaderTag(data = this.data) {
+    const id = data?.meta?.id ? String(data.meta.id).trim() : '';
+    const ver = this.getEffectiveVersion(data?.meta);
+    if (!id) return 'Proposta Comercial · Alvenius';
+    return ver ? `Proposta Comercial ${id} · v${ver} · Alvenius` : `Proposta Comercial ${id} · Alvenius`;
   }
 
   renderShell(data, content) {
     const id = data?.meta?.id ? t(data.meta.id) : '';
     const tag = id ? `Proposta Comercial ${id} · Alvenius` : 'Proposta Comercial · Alvenius';
+    const printTag = this.buildPrintHeaderTag(data);
     const summary = data ? this.getViewMode(data) === 'resumido' : false;
     const versionSelectorHtml = this.renderVersionSelector(data);
     const demoLink = this.buildDemoLinkMeta(data);
@@ -806,7 +843,7 @@ export class PropostaView {
           ${this.renderBarBrand(tag, demoLink, versionSelectorHtml)}
           <div class="proposal-bar-right">
             ${this.renderViewSwitch(data)}
-            <a class="proposal-bar-link" id="btn-back-menu" href="${demoLink.href}"${demoLink.targetAttr} data-bar-home title="${demoLink.title}" aria-label="${demoLink.ariaLabel}"><span class="proposal-bar-link-icon" aria-hidden="true">${lucide('monitor-play', { size: 16, strokeWidth: 2.2 })}</span><span class="proposal-bar-link-text">Acessar demo app</span></a>
+            <a class="proposal-bar-link" id="btn-back-menu" href="${demoLink.href}"${demoLink.targetAttr} data-bar-home title="${demoLink.title}" aria-label="${demoLink.ariaLabel}"><span class="proposal-bar-link-icon" aria-hidden="true">${lucide('monitor-play', { size: 16, strokeWidth: 2.2 })}</span><span class="proposal-bar-link-text">Acessar demo app</span>${demoLink.buildBadgeHtml}</a>
             <button type="button" class="proposal-bar-link proposal-bar-share" id="btn-share-link" title="Compartilhar link de acesso" aria-label="Compartilhar link de acesso"><span class="proposal-bar-link-icon" aria-hidden="true">${lucide('share-2', { size: 16, strokeWidth: 2.2 })}</span><span class="proposal-bar-link-text">Compartilhar link</span></button>
             <button type="button" class="proposal-bar-link proposal-bar-exit" id="btn-sair-acesso" data-sair-acesso aria-label="Sair do acesso" title="Sair do acesso"><span class="proposal-bar-link-icon" aria-hidden="true">${lucide('log-out', { size: 16, strokeWidth: 2.2 })}</span><span class="proposal-bar-link-text">Sair</span></button>
           </div>
@@ -826,7 +863,7 @@ export class PropostaView {
         </button>
         <span id="fab-drag-hint" hidden>Arraste para mover. Com o foco no botão, as setas movem 10 pixels (Shift: 40) e Home restaura a posição.</span>
         ${data ? this.renderPrintFooterStyle(id, this.getEffectiveVersion(data.meta)) : ''}
-        ${data ? `<style data-print-header>${this.buildPrintHeaderCss(tag)}</style>` : ''}
+        ${data ? `<style data-print-header>${this.buildPrintHeaderCss(printTag)}</style>` : ''}
 
         ${data && !summary ? '<div class="proposal-toc-overlays no-print" data-toc-slot="overlays"></div>' : ''}
 
@@ -844,7 +881,7 @@ export class PropostaView {
         ${data ? `
           <div class="demo-print-watermark print-only" aria-hidden="true">
             <span class="demo-print-watermark__line">${id}${this.getEffectiveVersion(data.meta) ? ` · Versão ${t(this.getEffectiveVersion(data.meta))}` : ''}</span>
-            <span class="demo-print-watermark__brand"><img src="assets/logo-maxcode42-horizontal.png" alt="" class="demo-print-watermark__logo" decoding="async"></span>
+            <span class="demo-print-watermark__brand"><img src="assets/logo-maxcode42-horizontal.svg" alt="" class="demo-print-watermark__logo" decoding="async"></span>
           </div>
         ` : ''}
       </div>
@@ -904,14 +941,17 @@ export class PropostaView {
     const style = this.container?.querySelector('style[data-print-header]');
     if (!style || style.dataset.logoReady) return;
     try {
-      const res = await fetch('assets/logo-maxcode42-horizontal.png');
-      const bmp = await createImageBitmap(await res.blob());
-      // Reduz para ~372×105 (3× o tamanho impresso) para manter a data URI leve
+      const res = await fetch('assets/logo-maxcode42-horizontal.svg');
+      const svgText = await res.text();
+      const img = new Image();
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText);
+      await img.decode();
+      // Rasteriza o SVG em ~520×110 (alta nitidez no @page @top-center do PDF)
       const cv = document.createElement('canvas');
-      cv.width = 372; cv.height = Math.round(372 * bmp.height / bmp.width);
-      cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+      cv.width = 520; cv.height = 110;
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
       const uri = cv.toDataURL('image/png');
-      const tag = this.data?.meta?.id ? `Proposta Comercial ${this.data.meta.id} · Alvenius` : 'Proposta Comercial · Alvenius';
+      const tag = this.buildPrintHeaderTag(this.data);
       style.textContent = this.buildPrintHeaderCss(tag, uri);
       // Pré-decodifica o SVG do header (evita logo em branco no PDF)
       const warm = new Image(); warm.src = style.textContent.match(/url\("([^"]+)"\)/)?.[1] || ''; await warm.decode().catch(() => {});
@@ -930,7 +970,7 @@ export class PropostaView {
             <a class="proposal-bar-logo" href="${link.href}"${link.targetAttr} data-bar-home title="${link.title}" aria-label="${link.logoAriaLabel}">
               <picture>
                 <source media="(max-width: 767px)" srcset="assets/icon-maxcode42.png" width="28" height="28">
-                <img src="assets/logo-maxcode42-horizontal.png" alt="MAXCODE42" class="proposal-bar-logo-img" width="134" height="38" decoding="async">
+                <img src="assets/logo-maxcode42-horizontal.svg" alt="MAXCODE42" class="proposal-bar-logo-img" width="180" height="38" decoding="async">
               </picture>
             </a>
           </div>
@@ -1010,8 +1050,43 @@ export class PropostaView {
         </aside>
         ${this.renderRuleBreakNotice(d.ruleBreakNotice, { variant: 'summary' })}
         ${body}
+        ${this.renderPillarsBox(d.proponent, { variant: 'summary' })}
         ${this.renderSummaryFooter(d)}
       </article>
+    `;
+  }
+
+  /** Bloco institucional: Triângulo de Gestão de Projetos + 4 pilares + Arquitetura & Boas Práticas (Detalhado e Resumido). */
+  renderPillarsBox(proponent = {}, { variant = 'detailed' } = {}) {
+    const isSummary = variant === 'summary';
+    const engineering = getEngineeringItems(proponent.engineering);
+    const tag = isSummary ? 'aside' : 'div';
+    const cls = isSummary ? 'maxcode-pillars-box maxcode-pillars-box--summary' : 'maxcode-pillars-box';
+    const ariaAttr = isSummary ? ' aria-label="Nossos 4 Pilares Fundamentais"' : '';
+    const triangleSize = isSummary ? 136 : 148;
+
+    return `
+      <${tag} class="${cls}"${ariaAttr}>
+        <div class="maxcode-pillars-visual">
+          ${renderIronTriangle({ size: triangleSize })}
+        </div>
+        <div class="maxcode-pillars-content">
+          <div class="pillars-title">Nossos 4 Pilares Fundamentais:</div>
+          <div class="pillars-list">
+            ${IRON_TRIANGLE_PILLARS.map(p => `<span class="pillar-badge">${t(p)}</span>`).join('')}
+          </div>
+
+          <div class="pillars-title" style="margin-top: 14px;">Arquitetura & Boas Práticas Adotadas:</div>
+          <div class="engineering-tags-box">
+            ${engineering.map(eng => `
+              <span class="engineering-tag">
+                ${lucide('check', { size: 14, strokeWidth: 2.2, stroke: '#12B76A' })}
+                ${t(eng)}
+              </span>
+            `).join('')}
+          </div>
+        </div>
+      </${tag}>
     `;
   }
 
@@ -1054,7 +1129,7 @@ export class PropostaView {
         <div class="sum-footer-brand">
           <picture class="sum-footer-logo-picture">
             <source media="(max-width: 767px)" srcset="assets/logo-maxcode42-stacked.png">
-            <img src="assets/logo-maxcode42-horizontal.png" alt="MaxCode42" class="sum-footer-logo" width="800" height="227" decoding="async">
+            <img src="assets/logo-maxcode42-horizontal.svg" alt="MaxCode42" class="sum-footer-logo" width="520" height="110" decoding="async">
           </picture>
           ${proponent.slogan ? `<p class="sum-footer-slogan">${t(proponent.slogan)}</p>` : ''}
         </div>
@@ -1389,6 +1464,8 @@ export class PropostaView {
           </div>
         </section>
 
+        ${renderHistoricalContextBanner(d, this.activeVersion)}
+
         <!-- BLOCO 2: Sumário Executivo -->
         <section class="proposal-section" id="topico-sumario" tabindex="-1">
           <div class="proposal-section-header">
@@ -1424,22 +1501,7 @@ export class PropostaView {
             `).join('')}
           </div>
 
-          <div class="maxcode-pillars-box">
-            <div class="pillars-title">Nossos ${(proponent.pillars || []).length} Pilares Fundamentais:</div>
-            <div class="pillars-list">
-              ${(proponent.pillars || []).map(p => `<span class="pillar-badge">${t(p)}</span>`).join('')}
-            </div>
-
-            <div class="pillars-title" style="margin-top: 14px;">Arquitetura & Boas Práticas Adotadas:</div>
-            <div class="engineering-tags-box">
-              ${(proponent.engineering || []).map(eng => `
-                <span class="engineering-tag">
-                  ${lucide('check', { size: 14, strokeWidth: 2.2, stroke: '#12B76A' })}
-                  ${t(eng)}
-                </span>
-              `).join('')}
-            </div>
-          </div>
+          ${this.renderPillarsBox(proponent, { variant: 'detailed' })}
 
           <div class="lead-profile-card">
             ${this.renderDevAvatar(responsible.name, 'dev-avatar--lg')}
@@ -1479,7 +1541,11 @@ export class PropostaView {
               <div><dt>Do zero</dt><dd>Horas que a área levaria para construir a entrega sem nenhuma base existente.</dd></div>
               <div><dt>Reaproveitado (−)</dt><dd>Horas economizadas por já existirem telas, componentes, rotas, login e padrões no sistema atual.</dd></div>
               <div><dt>Ajustes (+)</dt><dd>Horas para adaptar o que foi reaproveitado ao novo caso.</dd></div>
-              <div><dt>Testes</dt><dd>Limitados a 1 h por fase (smoke test), conforme aviso FORA DO ESCOPO.</dd></div>
+              <div><dt>Testes</dt><dd>${isPerPhaseTestMode(d)
+                ? `Calculados por fase alternada (Fases 8, 10, 12 e 14 - ${num(d.investment?.testsAdjustDeploy?.total?.hours || 32)} h no total).`
+                : (isHistoricalVersion(d, this.activeVersion)
+                  ? `Consolidados na Fase ${t(d.investment?.testsAdjustDeploy?.phase ?? 11)} (entrega final - ${num(d.investment?.testsAdjustDeploy?.total?.hours || 19)} h).`
+                  : 'Limitados a 1 h por fase (smoke test), conforme aviso FORA DO ESCOPO.')}</dd></div>
               <div><dt>Validado</dt><dd>Estimativa conferida pelo comercial com apoio dos times técnicos.</dd></div>
             </dl>
             <p class="calc-legend-example"><strong>Exemplo (Backend, Fase 7):</strong> 9 h − 3 h + 2 h = <strong>8 h</strong> → 8 × ${brl(meta.hourlyRate)} = <strong>${brl(8 * (Number(meta.hourlyRate) || 0))}</strong></p>
@@ -1677,6 +1743,8 @@ export class PropostaView {
           ${Array.isArray(feature.disciplines) && feature.disciplines.length ? this.renderDisciplines(feature) : ''}
 
           ${!existing && feature.deliveryNote ? this.renderDeliveryNote(feature) : ''}
+
+          ${!existing && feature.testsAdjustDeploy ? this.renderTestsAdjustDeploy(feature.testsAdjustDeploy, 'Testes, ajustes e deploy (por fase)', `tad-${feature.id}`) : ''}
 
           ${!existing && feature.development ? `
             <div class="feature-total-box" role="group" aria-label="Total da funcionalidade">
@@ -2025,6 +2093,7 @@ export class PropostaView {
    * sem funcionalidade vinculada (featureId null), preferindo a indicada em investment.testsAdjustDeploy.phase.
    */
   resolveDeliveryPhase(d = {}) {
+    if (isPerPhaseTestMode(d)) return null;
     const inv = d.investment || {};
     const phases = (Array.isArray(inv.phases) ? inv.phases : []).filter(p => !isSuperseded(p));
     const featurePhases = new Set((d.features || []).map(f => f.phase));
@@ -2057,7 +2126,7 @@ export class PropostaView {
       phase.breakdown.forEach(r => { if (['tests', 'adjustments', 'deploy'].includes(r.area)) breakdown[r.area] = { hours: r.hours, price: r.price }; });
     }
     const composition = (Array.isArray(phase.breakdown) ? phase.breakdown : []).filter(r => r.note);
-    const tableTitle = `Fase ${t(num_)} – Testes, ajustes e deploy (entrega final, cobrança única)`;
+    const tableTitle = `Fase ${t(num_)} · Testes, ajustes e deploy (entrega final, cobrança única)`;
     return `
       <article class="proposal-feature-card is-new is-delivery-phase ${expanded ? '' : 'is-collapsed'}" id="card-${key}" tabindex="-1" data-feature-card="${key}">
         <header class="feature-card-header" data-feature-toggle-area>
@@ -2419,10 +2488,11 @@ export class PropostaView {
                     <td class="text-right cell-group-num is-price" data-label="Valor (R$)">${brl(0)}</td>
                   </tr>` : '';
                 return `${groupRow}
-                  <tr class="${existing ? `row-existing ${this.deliveredExpanded ? '' : 'is-group-collapsed'}` : ''}" ${existing ? `data-delivered-body id="delivered-row-${t(item.phase)}"` : ''}>
+                  <tr class="${existing ? `row-existing ${this.deliveredExpanded ? '' : 'is-group-collapsed'}` : (isTestPhase(item, d) ? 'is-test-phase' : '')}" ${existing ? `data-delivered-body id="delivered-row-${t(item.phase)}"` : ''}>
                     <td class="text-center cell-phase" data-label="Fase"><strong>${t(item.phase)}</strong></td>
                     <td class="cell-name" data-label="Etapa / Módulo">
                       <span>${t(existing ? stripExistingSuffix(item.name) : item.name)}</span>
+                      ${!existing && isTestPhase(item, d) ? `<span class="prop-badge phase-test-badge">${lucide('circle-check', { size: 11, strokeWidth: 2.2 })}Testes / Ajustes / Deploy</span>` : ''}
                       ${!existing && isInDevelopment(item) ? `<span class="prop-badge in-development">${lucide('zap', { size: 12, strokeWidth: 2.2 })}${t(item.statusLabel || 'Em desenvolvimento')}</span>` : ''}
                       ${item.note ? `<span class="cell-note">${t(item.note)}</span>` : ''}
                       ${this.renderRuleBreakNotice(item.ruleBreakNotice, { variant: 'compact' })}
@@ -2466,9 +2536,15 @@ export class PropostaView {
           `;
         })()}
 
-        ${inv.testsAdjustDeploy && !this.deliveryPhase ? this.renderTestsAdjustDeploy(inv.testsAdjustDeploy, 'Testes, ajustes e deploy (entrega final, cobrança única)', 'tad-consolidado') : ''}
+        ${inv.testsAdjustDeploy && !this.deliveryPhase ? this.renderTestsAdjustDeploy(
+          inv.testsAdjustDeploy,
+          isPerPhaseTestMode(d)
+            ? 'Consolidado de Testes, ajustes e deploy (por fase)'
+            : 'Testes, ajustes e deploy (entrega final, cobrança única)',
+          'tad-consolidado'
+        ) : ''}
 
-        ${sprints.length ? this.renderSprints(sprints, phases) : ''}
+        ${sprints.length ? this.renderSprints(sprints, phases, d) : ''}
 
         ${payments.length ? `
           <div class="payment-milestones-box" id="topico-pagamento" tabindex="-1">
@@ -2500,8 +2576,9 @@ export class PropostaView {
    * Classificação dinâmica: a sprint é existente quando todas as suas fases são existentes
    * (status/scope 'existing' ou sem horas/valor) e não há dias úteis; horas e valor vêm das fases.
    */
-  renderSprints(sprints, phases = []) {
+  renderSprints(sprints, phases = [], d = this.data) {
     const phaseOf = (n) => phases.find(p => p.phase === n) || {};
+    const perPhaseTests = isPerPhaseTestMode(d);
     const items = sprints.filter(sp => !isSuperseded(sp)).map(sp => {
       const sPhases = Array.isArray(sp.phases) ? sp.phases : [];
       // Status explícito da sprint (se houver) prevalece; senão deriva das fases
@@ -2509,7 +2586,8 @@ export class PropostaView {
       const existing = explicit || (!toNumber(sp.businessDays) && sPhases.length > 0 && sPhases.every(n => isExisting(phaseOf(n))));
       const hours = sp.hours !== undefined ? toNumber(sp.hours) : sPhases.reduce((acc, n) => acc + toNumber(phaseOf(n).hours), 0);
       const price = sp.price !== undefined ? toNumber(sp.price) : sPhases.reduce((acc, n) => acc + toNumber(phaseOf(n).price), 0);
-      return { sp, sPhases, existing, hours, price };
+      const hasTestPhase = !existing && perPhaseTests && sPhases.some(n => isTestPhase(phaseOf(n), d));
+      return { sp, sPhases, existing, hours, price, hasTestPhase };
     });
 
     const groups = [
@@ -2543,16 +2621,17 @@ export class PropostaView {
                   </div>
                 </header>
                 <div class="sprints-grid">
-                  ${g.list.map(({ sp, sPhases, existing, hours: h, price: pr }) => {
+                  ${g.list.map(({ sp, sPhases, existing, hours: h, price: pr, hasTestPhase }) => {
                     const deliverables = sPhases.map(n => stripExistingSuffix(phaseOf(n).name)).filter(Boolean);
                     return `
-                      <div class="sprint-card ${existing ? 'is-existing' : ''} ${sp.note ? 'has-note' : ''}">
+                      <div class="sprint-card ${existing ? 'is-existing' : ''} ${hasTestPhase ? 'has-test-phase' : ''} ${sp.note ? 'has-note' : ''}">
                         ${sp.note ? `<button type="button" class="sprint-note-toggle" aria-expanded="false" aria-controls="sprint-note-${t(sp.sprint)}" aria-label="Mostrar observação da Sprint ${t(sp.sprint)}">${lucide('info', { size: 14, strokeWidth: 2 })}</button>` : ''}
                         <div class="sprint-tag">Sprint ${t(sp.sprint)}</div>
                         <div class="sprint-phases">${sPhases.length ? joinPhases(sPhases) : t(sp.phases)}</div>
                         <div class="sprint-days">${existing ? existingBadge() : `${num(sp.businessDays)} dias úteis · ${num(h)} h`}</div>
                         ${!existing ? `<div class="sprint-price">${brl(pr)}</div>` : ''}
                         ${sp.startDate || sp.endDate ? `<div class="sprint-dates">${formatShortRange(sp.startDate, sp.endDate)}</div>` : ''}
+                        ${hasTestPhase ? `<div class="sprint-test-badge-wrap"><span class="prop-badge phase-test-badge sprint-test-badge">${lucide('circle-check', { size: 11, strokeWidth: 2.2 })}Testes / Ajustes / Deploy</span></div>` : ''}
                         ${sp.deliverables || deliverables.length ? `<div class="sprint-deliverables">${t(sp.deliverables || deliverables.join('; '))}</div>` : ''}
                         ${sp.note ? `<div class="sprint-note" id="sprint-note-${t(sp.sprint)}">${lucide('info', { size: 13, strokeWidth: 2, className: 'sprint-note-icon' })}<span class="sprint-note-text">${t(sp.note)}</span></div>` : ''}
                       </div>
@@ -2643,14 +2722,14 @@ export class PropostaView {
         <span class="brand-maxcode-logo-plate ${modifier}">
           <picture>
             <source media="(max-width: 767px)" srcset="assets/logo-maxcode42-stacked.png">
-            <img src="assets/logo-maxcode42-horizontal.png" alt="MAXCODE42" class="brand-maxcode-logo" width="800" height="227" decoding="async">
+            <img src="assets/logo-maxcode42-horizontal.svg" alt="MAXCODE42" class="brand-maxcode-logo" width="520" height="110" decoding="async">
           </picture>
         </span>
       `;
     }
     return `
       <span class="brand-maxcode-logo-plate ${modifier}">
-        <img src="assets/logo-maxcode42-horizontal.png" alt="MAXCODE42" class="brand-maxcode-logo" width="800" height="227" decoding="async">
+        <img src="assets/logo-maxcode42-horizontal.svg" alt="MAXCODE42" class="brand-maxcode-logo" width="520" height="110" decoding="async">
       </span>
     `;
   }
@@ -2751,7 +2830,7 @@ export class PropostaView {
               item(`incluso-${f.id}`, 'Inclusos sem custo')
             ])
           });
-        }), item('card-entrega-final', deliveryNum !== undefined ? `Fase ${t(deliveryNum)} – Testes, ajustes e deploy (entrega final)` : 'Testes, ajustes e deploy (entrega final)', {
+        }), item('card-entrega-final', deliveryNum !== undefined ? `Fase ${t(deliveryNum)} · Testes, ajustes e deploy (entrega final)` : 'Testes, ajustes e deploy (entrega final)', {
           dot: 'new',
           children: clean([item('tad-entrega-final', 'Breakdown testes / ajustes / deploy')])
         })])
@@ -2776,7 +2855,7 @@ export class PropostaView {
         items: clean([
           item('topico-premissas', 'Premissas do projeto'),
           item('topico-fora-escopo', 'Fora do escopo', {
-            children: clean([erpItem ? item('topico-fora-escopo-erp', 'Protheus/ADVPL – responsabilidade do cliente') : null])
+            children: clean([erpItem ? item('topico-fora-escopo-erp', 'Protheus/ADVPL · responsabilidade do cliente') : null])
           })
         ])
       },
@@ -3212,15 +3291,18 @@ export class PropostaView {
   renderPhaseSheetItem(p, meta) {
     const existing = isExisting(p);
     const inDev = !existing && isInDevelopment(p);
+    const testPhase = !existing && isTestPhase(p, this.data);
     const key = `sheet-phase-${t(p.phase)}`;
     const expanded = this.isCollapsibleExpanded(key, existing);
     const title = t(existing ? stripExistingSuffix(p.name) : p.name);
     return `
-      <article class="proposal-feature-card phase-sheet-card ${existing ? 'is-existing' : (inDev ? 'is-in-development' : 'is-new')} ${expanded ? '' : 'is-collapsed'}" id="${key}" ${existing ? 'aria-disabled="true"' : ''} tabindex="-1" data-feature-card="${key}">
+      <article class="proposal-feature-card phase-sheet-card ${existing ? 'is-existing' : (inDev ? 'is-in-development' : 'is-new')} ${testPhase ? 'is-test-phase' : ''} ${expanded ? '' : 'is-collapsed'}" id="${key}" ${existing ? 'aria-disabled="true"' : ''} tabindex="-1" data-feature-card="${key}">
         <header class="feature-card-header" data-feature-toggle-area>
           <div class="feature-header-left">
             <span class="feature-phase-badge">Fase ${t(p.phase)}</span>
-            ${this.renderStatusSeal(existing, p)}
+            ${testPhase
+              ? `<span class="prop-badge phase-test-badge">${lucide('circle-check', { size: 11, strokeWidth: 2.2 })}Testes / Ajustes / Deploy</span>`
+              : this.renderStatusSeal(existing, p)}
             <h4 class="feature-title" id="feature-title-${key}">${title}</h4>
           </div>
           <div class="feature-metrics-badges">

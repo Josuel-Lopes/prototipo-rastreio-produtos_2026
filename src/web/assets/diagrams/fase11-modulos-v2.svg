@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 430" width="1180" height="430" role="img" aria-labelledby="t d" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
-  <title id="t">Fase 11 (v2.0) — Arquitetura e Fluxo de Módulos: Cadastro + Modal QRCode + SpoolCard v2.0 (Triângulo)</title>
+  <title id="t">Fase 11 (v2.0) · Arquitetura e Fluxo de Módulos: Cadastro + Modal QRCode + SpoolCard v2.0 (Triângulo)</title>
   <desc id="d">Diagrama de módulos da v2.0 da Fase 11: CadastroView exibe Processo somente leitura (CA - Caldeiraria) e Componentes opcionais; ModalQrCodeComponent remove a faixa superior e posiciona o select interativo CA/RV/PI acima de SPOOL com callback onProcessoChange; Persistência grava processo e semComponentes; SpoolCard v2.0 mantém cards com componentes limpos e exibe exclusivamente o ícone Triângulo alert-triangle na linha do Código abaixo do STATUS com title Cadastro sem componentes.</desc>
   <defs>
     <marker id="arrow-v2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">
@@ -14,7 +14,7 @@
   <rect width="1180" height="430" fill="#FFFFFF"/>
 
   <!-- Título de contexto -->
-  <text x="28" y="34" font-size="16" font-weight="700" fill="#0B2545">Arquitetura e Fluxo de Módulos — Fase 11 · PROP-2026-012 (v2.0)</text>
+  <text x="28" y="34" font-size="16" font-weight="700" fill="#0B2545">Arquitetura e Fluxo de Módulos · Fase 11 · PROP-2026-012 (v2.0)</text>
 
   <!-- Setas entre módulos -->
   <g stroke="#0B2545" stroke-width="3" fill="none" marker-end="url(#arrow-v2)">
@@ -72,7 +72,7 @@
 
   <!-- Faixa de regra alterada -->
   <rect x="28" y="282" width="1124" height="62" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
-  <text x="50" y="308" font-size="13" font-weight="700" fill="#991B1B">REGRA DE NEGÓCIO ALTERADA (FASE 11 — PROP-2026-012 · v2.0):</text>
+  <text x="50" y="308" font-size="13" font-weight="700" fill="#991B1B">REGRA DE NEGÓCIO ALTERADA (FASE 11 · PROP-2026-012 · v2.0):</text>
   <text x="50" y="330" font-size="13" fill="#7F1D1D">Obs.: Altera e quebra a regra base definida no início do projeto de só permitir cadastro com dados completos e apenas para CA - Caldeiraria.</text>
 
   <!-- Legenda -->

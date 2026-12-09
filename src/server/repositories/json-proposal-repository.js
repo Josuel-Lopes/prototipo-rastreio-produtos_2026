@@ -2,8 +2,7 @@ const fs = require('fs/promises');
 const path = require('path');
 const { companyAliases, normalizeProposalId, digest } = require('../auth/normalize');
 const { RepositoryUnavailableError } = require('./proposal-repository');
-
-const VERSION_RE = /^[a-zA-Z0-9._-]{1,32}$/;
+const { isValidVersion } = require('../handlers/version-param');
 
 const PRINT_TYPES = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
@@ -135,7 +134,7 @@ function createJsonProposalRepository({
     for (const item of spec.versions) {
       if (!item || typeof item !== 'object') throw new Error('invalid version item');
       const version = String(item.version ?? '');
-      if (!VERSION_RE.test(version) || versionsMap.has(version)) {
+      if (!isValidVersion(version) || versionsMap.has(version)) {
         throw new Error('invalid or duplicate version');
       }
       if (!isSafeRelPath(item.file)) throw new Error('invalid version file');
@@ -358,6 +357,12 @@ function createJsonProposalRepository({
         const record = await readProposalFile(entry.file);
         if (!record) return null;
         if (!state.isFallback && record.pid !== pid) return null;
+        if (entry.version && record.pv !== entry.version) {
+          return JSON.stringify({
+            ...record.json,
+            meta: { ...record.json.meta, version: entry.version },
+          });
+        }
         return record.raw;
       } catch {
         throw new RepositoryUnavailableError();
@@ -366,6 +371,8 @@ function createJsonProposalRepository({
 
     async getPrint(pid, pv, relPath) {
       const state = await loadState();
+      const proposal = state.proposalsByPid.get(pid);
+      if (!proposal) return null;
       const entry = resolveVersionEntry(state, pid, pv);
       if (!entry) return null;
       if (!isSafeRelPath(relPath)) return null;
@@ -386,8 +393,10 @@ function createJsonProposalRepository({
 
       const fromVersion = await tryReadFrom(entry.printsDir);
       if (fromVersion) return fromVersion;
-      if (entry.printsDir !== 'prints') {
-        return tryReadFrom('prints');
+      const defaultEntry = proposal.versionsMap.get(proposal.defaultVersion);
+      const fallbackDir = (defaultEntry && defaultEntry.printsDir) || 'prints';
+      if (entry.printsDir !== fallbackDir) {
+        return tryReadFrom(fallbackDir);
       }
       return null;
     },

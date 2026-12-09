@@ -1,7 +1,8 @@
 {
   "entity": "spool-management-by-project",
-  "version": "2.13.1",
-  "lastUpdated": "2026-12-08T19:08:00Z",
+  "version": "2.15.1",
+  "lastUpdated": "2026-12-08",
+  "lastCommitNote": "Sem nova decisão arquitetural neste commit; apenas finalização de STATUS.md marcando Etapas 0-5 e tarefas T0.1-T5.2 como [x] Concluído.",
   "decisions": [
     {
       "id": "DEC-001",
@@ -68,6 +69,18 @@
       "date": "2026-12-08",
       "subject": "prop-2026-012-isolamento-e-fase11-cadastro-processo",
       "summary": "Regra de isolamento estrito por PROP-YYYY-NNN (cada proposta acessa apenas suas próprias versões em API e proposals/versions.json); criada PROP-2026-012 (v2.0 padrão e v1.0, Fases 7–10 em 'Em desenvolvimento' R$ 0,00, Fase 12 Entrega final R$ 0,00, Nova Fase 11 = 24h / R$ 2.160,00 pagamento único 15/01/2027 com alerta ruleBreakNotice); APP_VERSION = 0.7.0 com select de processo (CA - Caldeiraria, RV - Revestimento, PI - Pintura) na modal Ler QRCode acima de SPOOL, cadastro sem componentes opcional, SpoolCard v1.0 (verde/âmbar) e v2.0 (Triângulo na linha do Código), badge 'Software Architect House', prints fase-5 e diagramas SVG. Isolamento de build no Demo App via isFase11Enabled() em src/web/version.js: PROP-2026-011 (v1.2 / 0.6.0) executa estritamente o fluxo original sem Fase 11, enquanto PROP-2026-012 (v1.0/v2.0 / 0.7.0) habilita a Fase 11."
+    },
+    {
+      "id": "DEC-012",
+      "date": "2026-12-08",
+      "subject": "prop-2026-011-versoes-historicas-triangulo-pilares-e-home",
+      "summary": "Vinculadas regressivamente a PROP-2026-011 as versões históricas v1.1 (014, 15 fases, 357h, testes por fase 32h), v1.0 (013, 12 fases, 121h, testes consolidados 19h) e v0.9 (012, 15 fases, 134h, testes por fase 32h) preservando v1.2 (proposta-template.json) e PROP-2026-012 intactas; componentizados version-adapters.js, PDF sincronizado e vínculo Demo App (0.5.1–0.6.0 pré-Fase-11); criado componente SVG inline iron-triangle.js em src/web/shell/ (fora de /components/ para não conflitar com demo/bundle.js) com 'Escopo, tempo, qualidade e custo' e '100% humano (artesão) + IA (Inteligência Artificial)' no Detalhado, Resumido, PDF e Home (desktop sem scroll preservando header 64px, logo 38px, ícones, footer e cards 2x2 uniformes); corrigida trava de staticMode em api-client.js."
+    },
+    {
+      "id": "DEC-013",
+      "date": "2026-12-08",
+      "subject": "logo-svg-separador-middot-triangulo-e-home-zero-scroll",
+      "summary": "Logo SVG de alta legibilidade (src/web/assets/logo-maxcode42-horizontal.svg, viewBox='0 0 520 110') embutindo o ícone original src/web/assets/icon-maxcode42.png em base64 data URI + wordmark vetorial, com rasterização via Image + <canvas> em loadPrintHeader() para o cabeçalho @page do PDF; padronizado o separador ponto médio ('·') substituindo '—'/'–' em toda a UI, PDF, diagramas (fase11-*.svg) e proposals/versions.json; ajustado o SVG compartilhado do Triângulo de Ferro (src/web/shell/iron-triangle.js) com vértices Topo CUSTO, Esquerda ESCOPO, Direita TEMPO, Centro QUALIDADE e título 'Nossos 4 Pilares Fundamentais:' na Home e na Proposta (Detalhado, Resumido e PDF); refinado o espaçamento responsivo zero-scroll da Home desktop em src/web/styles/gate.css (0px overflow/clip verificado em 1280×720, 1366×768, 1440×900 e 1920×1080) preservando header, logo, ícones, footer e grade 2×2 de 4 cards de altura uniforme."
     }
   ]
 }

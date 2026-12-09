@@ -10,6 +10,7 @@ import { shellToast } from './shell/toast.js';
 import { GateView } from './shell/gate-view.js';
 import { captureSharedAccess, clearCredentials, shareAccessLink } from './shell/share-link.js';
 import { PropostaView, configurePropostaView } from './proposta/proposta-view.js';
+import { getHistoricalDemoBadgeInfo } from './version.js';
 
 /**
  * Rotas do nível da aplicação: `proposta` (padrão) e `app-demo` (canônica: `?route=app-demo`).
@@ -30,6 +31,7 @@ const RIBBON_HTML = `
     <span class="demo-ribbon__maxcode"><span class="demo-ribbon__sep">·</span> <span class="demo-ribbon__maxcode-text">MAXCODE42 → Alvenius</span></span>
     <span class="demo-ribbon__proposal-only" data-ribbon-version hidden><span class="demo-ribbon__sep">·</span> <span data-ribbon-version-text></span></span>
     <span class="demo-ribbon__demo-only"><span class="demo-ribbon__sep">·</span> Dados fictícios</span>
+    <span class="demo-ribbon__demo-only demo-ribbon__version-link" data-ribbon-demo-version hidden><span class="demo-ribbon__sep">·</span> <span data-ribbon-demo-version-text></span></span>
   </span>`;
 
 class Shell {
@@ -165,7 +167,7 @@ class Shell {
     el.className = 'gate-loader';
     el.setAttribute('role', 'status');
     el.setAttribute('aria-live', 'polite');
-    el.innerHTML = '<div class="gate-loader-in"><img src="assets/logo-maxcode42-horizontal.png" alt="MAXCODE42" width="134" height="38"><div class="gate-loader-bar" aria-hidden="true"><i></i></div><p></p></div>';
+    el.innerHTML = '<div class="gate-loader-in"><img src="assets/logo-maxcode42-horizontal.svg" alt="MAXCODE42" width="180" height="38"><div class="gate-loader-bar" aria-hidden="true"><i></i></div><p></p></div>';
     el.querySelector('p').textContent = text;
     document.body.appendChild(el);
     this.loaderAt = Date.now();
@@ -393,6 +395,22 @@ class Shell {
     document.title = 'Rastreio de Produtos | Alvenius';
 
     this.mountRibbon('Ambiente de demonstração. MAXCODE42 para Alvenius. Dados fictícios.'); // rodapé (substitui a faixa superior)
+    const demoBadgeInfo = getHistoricalDemoBadgeInfo({
+      proposalId: this.activeProposalId || sessionStorage.getItem('acesso_proposta_id') || '',
+      buildVersion: this.activeBuildVersion || '',
+      versao: this.activeVersion || ''
+    });
+    const ribbonVerWrap = document.querySelector('[data-ribbon-demo-version]');
+    const ribbonVerText = document.querySelector('[data-ribbon-demo-version-text]');
+    if (ribbonVerWrap && ribbonVerText) {
+      if (demoBadgeInfo) {
+        ribbonVerText.textContent = demoBadgeInfo.ribbonText;
+        ribbonVerWrap.hidden = false;
+      } else {
+        ribbonVerText.textContent = '';
+        ribbonVerWrap.hidden = true;
+      }
+    }
 
     if (!this.demo) {
       this.demo = new this.runtime.DemoApp({
