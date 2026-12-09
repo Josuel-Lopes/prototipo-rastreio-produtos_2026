@@ -1,7 +1,8 @@
 {
   "entity": "spool-management-by-project",
-  "version": "2.15.0",
+  "version": "2.15.1",
   "lastUpdated": "2026-12-08",
+  "lastCommitNote": "Sem nova decisão arquitetural neste commit; apenas finalização de STATUS.md marcando Etapas 0-5 e tarefas T0.1-T5.2 como [x] Concluído.",
   "decisions": [
     {
       "id": "DEC-001",
